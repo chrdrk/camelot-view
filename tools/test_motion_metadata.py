@@ -14,7 +14,9 @@ Usage:
     python test_motion_metadata.py 192.168.1.100 1 60      # channel 1, listen 60s
 
 While it runs, walk in front of the camera of the chosen channel: you should
-see the events state=true (motion) and state=false (end) appear.
+see events with state=true appear, repeated for as long as the motion lasts.
+These devices never send a state=false: the end of the motion is the events
+stopping.
 """
 import socket, base64, re, time, sys
 

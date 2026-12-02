@@ -115,7 +115,7 @@ def main():
     if previews:
         os.makedirs(previews, exist_ok=True)
         for size, frame in zip(SIZES, frames):
-            frame.save(os.path.join(previews, 'icona-%d.png' % size))
+            frame.save(os.path.join(previews, 'icon-%d.png' % size))
         # a sheet with all the sizes, on a light and a dark background, to judge them at a glance
         sheet = Image.new('RGBA', (sum(SIZES) + 20 * (len(SIZES) + 1), 2 * 296), (240, 240, 240, 255))
         ImageDraw.Draw(sheet).rectangle((0, 296, sheet.width, sheet.height), fill=(32, 32, 32, 255))
@@ -124,7 +124,7 @@ def main():
             for row in (0, 1):
                 sheet.alpha_composite(frame, (x, row * 296 + (296 - size) // 2))
             x += size + 20
-        sheet.save(os.path.join(previews, 'icona-tutte.png'))
+        sheet.save(os.path.join(previews, 'icon-all.png'))
 
 
 if __name__ == '__main__':

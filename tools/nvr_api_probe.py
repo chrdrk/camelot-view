@@ -39,7 +39,7 @@ hashes = {}
 
 # --- HTTP Digest implemented by hand (RFC 2617, qop=auth, MD5): the requests
 #     library fails on this firmware's challenge, and this way the script
-#     replicates exactly NvrApiService.BuildDigestAuthHeader of the C# project.
+#     does the same computation as HttpDigest in the C# project.
 chal = {}
 nc = 0
 
@@ -122,15 +122,7 @@ with open(out, "w", encoding="utf-8") as f:
     json.dump(dump, f, ensure_ascii=False, indent=2)
 print(f"\nFull dump: {out}")
 
-# --- clean shutdown: logout (like the web UI: form POST on formLogoutCtrl) and
-#     closing of the keep-alive socket. The devices handle few simultaneous
-#     sessions, so never leave connections hanging.
-try:
-    r = sess.post(f"{BASE}/digest/formLogoutCtrl",
-                  headers={**hashes, "Authorization": digest_header("POST", "/digest/formLogoutCtrl"),
-                           "Connection": "close"}, timeout=5)
-    print(f"[logout] HTTP {r.status_code}")
-except Exception as ex:
-    print(f"[logout] error (ignored): {ex}")
-finally:
-    sess.close()
+# --- clean shutdown: close the keep-alive socket. There is no logout to call: this
+#     firmware has no working one (see docs/PROTOCOL.md), so every run of this script
+#     leaves one more entry in the recorder's list of online users. Run it sparingly.
+sess.close()
