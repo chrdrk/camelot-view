@@ -5,8 +5,8 @@ using LibVLCSharp.Shared;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Servizio per cattura frame in memoria senza scritture su disco.
-/// Usa video callbacks di LibVLC per intercettare i frame direttamente.
+/// Service that captures frames in memory without writing to disk.
+/// Uses LibVLC video callbacks to intercept the frames directly.
 /// </summary>
 public sealed class FrameCaptureService : IDisposable
 {
@@ -20,13 +20,13 @@ public sealed class FrameCaptureService : IDisposable
     {
         _config = config;
 
-        // Inizializza LibVLC per la cattura frame (istanza separata)
-        Log.Debug("FrameCapture", "Inizializzazione LibVLC per cattura frame...");
+        // Initialize LibVLC for frame capture (separate instance)
+        Log.Debug("FrameCapture", "Initializing LibVLC for frame capture...");
         _libVLC = VlcEngine.CreateCaptureInstance();
     }
 
     /// <summary>
-    /// Abilita la cattura frame per un canale
+    /// Enables frame capture for a channel
     /// </summary>
     public void EnableCapture(int channel, int width = 160, int height = 120)
     {
@@ -35,20 +35,20 @@ public sealed class FrameCaptureService : IDisposable
             if (_capturePlayers.ContainsKey(channel))
                 return;
 
-            // SubStream: per l'analisi a bassa risoluzione il MainStream 1080p
-            // sprecherebbe banda/CPU e occuperebbe un secondo slot main
-            // sul dispositivo (le telecamere reggono poche connessioni)
+            // SubStream: for low-resolution analysis the 1080p MainStream
+            // would waste bandwidth/CPU and would take a second main slot
+            // on the device (the cameras handle few connections)
             var url = _config.GetRtspUrl(channel, StreamQuality.SubStream);
             var player = new FrameCapturePlayer(_libVLC, url, width, height);
             _capturePlayers[channel] = player;
             player.Start();
 
-            Log.Info("FrameCapture", $"Avviato CH{channel} ({width}x{height})");
+            Log.Info("FrameCapture", $"Started CH{channel} ({width}x{height})");
         }
     }
 
     /// <summary>
-    /// Disabilita la cattura frame per un canale
+    /// Disables frame capture for a channel
     /// </summary>
     public void DisableCapture(int channel)
     {
@@ -57,13 +57,13 @@ public sealed class FrameCaptureService : IDisposable
             if (_capturePlayers.Remove(channel, out var player))
             {
                 player.Dispose();
-                Log.Info("FrameCapture", $"Fermato CH{channel}");
+                Log.Info("FrameCapture", $"Stopped CH{channel}");
             }
         }
     }
 
     /// <summary>
-    /// Ottiene l'ultimo frame catturato per un canale (grayscale)
+    /// Gets the last frame captured for a channel (grayscale)
     /// </summary>
     public byte[]? GetLastFrame(int channel)
     {
@@ -78,7 +78,7 @@ public sealed class FrameCaptureService : IDisposable
     }
 
     /// <summary>
-    /// Ottiene il timestamp dell'ultimo frame catturato
+    /// Gets the timestamp of the last captured frame
     /// </summary>
     public DateTime? GetLastFrameTime(int channel)
     {
@@ -104,8 +104,8 @@ public sealed class FrameCaptureService : IDisposable
             _capturePlayers.Clear();
         }
 
-        // Stop in parallelo e fuori dal lock: ogni Stop invia il TEARDOWN RTSP
-        // e libera lo slot di connessione su NVR/telecamera
+        // Stop in parallel and outside the lock: each Stop sends the RTSP TEARDOWN
+        // and frees the connection slot on the NVR/camera
         Parallel.ForEach(players, p =>
         {
             try
@@ -114,7 +114,7 @@ public sealed class FrameCaptureService : IDisposable
             }
             catch (Exception ex) when (ExpectedFailures.IsVlc(ex))
             {
-                // Teardown best-effort: il processo deve comunque poter uscire
+                // Best-effort teardown: the process must be able to exit anyway
             }
         });
 
@@ -123,7 +123,7 @@ public sealed class FrameCaptureService : IDisposable
 }
 
 /// <summary>
-/// Player dedicato per cattura frame in memoria usando video callbacks
+/// Dedicated player for in-memory frame capture using video callbacks
 /// </summary>
 internal sealed class FrameCapturePlayer : IDisposable
 {
@@ -148,17 +148,17 @@ internal sealed class FrameCapturePlayer : IDisposable
         _pitch = width * 4; // BGRA32
         _frameSize = _pitch * height;
 
-        // Alloca buffer per il frame
+        // Allocate the buffer for the frame
         _frameBuffer = Marshal.AllocHGlobal(_frameSize);
 
-        // Crea player con video callbacks
+        // Create the player with video callbacks
         _player = new MediaPlayer(libVLC);
 
-        // Imposta formato video e callbacks
+        // Set video format and callbacks
         _player.SetVideoFormat("BGRA", (uint)width, (uint)height, (uint)_pitch);
         _player.SetVideoCallbacks(Lock, null, Display);
 
-        // Media senza audio, decodificato dal processore
+        // Media without audio, decoded by the CPU
         _media = VlcEngine.CreateCaptureMedia(libVLC, rtspUrl);
     }
 
@@ -174,7 +174,7 @@ internal sealed class FrameCapturePlayer : IDisposable
 
         try
         {
-            // Converti BGRA in grayscale
+            // Convert BGRA to grayscale
             var grayscale = new byte[_width * _height];
 
             unsafe
@@ -198,9 +198,9 @@ internal sealed class FrameCapturePlayer : IDisposable
         }
         catch (Exception ex)
         {
-            // Siamo dentro una chiamata di LibVLC, una per fotogramma: un errore qui non deve
-            // risalire nel codice nativo. Il fotogramma si perde, il successivo riprova.
-            Log.Debug("FrameCapture", $"Conversione del fotogramma non riuscita: {ex.GetType().Name}: {ex.Message}");
+            // We are inside a LibVLC call, one per frame: an error here must not
+            // propagate into the native code. The frame is lost, the next one tries again.
+            Log.Debug("FrameCapture", $"Frame conversion failed: {ex.GetType().Name}: {ex.Message}");
         }
     }
 

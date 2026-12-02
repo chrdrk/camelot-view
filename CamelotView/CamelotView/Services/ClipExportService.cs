@@ -5,16 +5,16 @@ using LibVLCSharp.Shared;
 
 namespace CamelotView.Services;
 
-/// <summary>Esito di un'esportazione clip.</summary>
+/// <summary>Outcome of a clip export.</summary>
 public enum ClipExportOutcome
 {
-    /// <summary>Il server ha chiuso lo stream: intervallo scaricato per intero.</summary>
+    /// <summary>The server closed the stream: interval downloaded in full.</summary>
     Completed,
-    /// <summary>Durata raggiunta ma nessun EndReached: fermato dal cronometro locale.</summary>
+    /// <summary>Duration reached but no EndReached: stopped by the local stopwatch.</summary>
     CompletedByTimeout,
-    /// <summary>Fermato dall'utente (o dal cambio vista/chiusura app): file parziale.</summary>
+    /// <summary>Stopped by the user (or by a view change/app exit): partial file.</summary>
     Cancelled,
-    /// <summary>Errore di rete o del muxer.</summary>
+    /// <summary>Network or muxer error.</summary>
     Failed
 }
 
@@ -29,32 +29,32 @@ public class ClipExportResult
 }
 
 /// <summary>
-/// Esportazione su file di un intervallo registrato dell'NVR, **senza ricodifica**:
-/// il flusso H.264 che arriva via RTSP viene rimuxato da LibVLC in MP4 (o MPEG-TS)
-/// con un output <c>sout</c>.
+/// Export to file of a recorded interval of the NVR, **without re-encoding**:
+/// the H.264 stream that arrives over RTSP is remuxed by LibVLC into MP4 (or MPEG-TS)
+/// with a <c>sout</c> output.
 ///
-/// Vincoli del dispositivo rispettati:
-/// - una sola sessione RTSP per volta (istanza LibVLC dedicata, un solo MediaPlayer);
-///   chi chiama deve fermare prima l'eventuale riproduzione in corso;
-/// - <see cref="Stop"/> invia il TEARDOWN e chiude il muxer (per MP4 è lì che viene
-///   scritta la <c>moov</c>: senza Stop il file resta illeggibile).
+/// Device constraints respected:
+/// - only one RTSP session at a time (dedicated LibVLC instance, a single MediaPlayer);
+///   the caller must first stop any playback in progress;
+/// - <see cref="Stop"/> sends the TEARDOWN and closes the muxer (for MP4 that is where the
+///   <c>moov</c> is written: without Stop the file stays unreadable).
 ///
-/// Tempi: sul path normale il server invia **a tempo reale** (un intervallo di 3 minuti
-/// richiede 3 minuti) e <c>player.Time</c> non avanza: l'avanzamento è stimato con un
-/// cronometro locale avviato al primo frame.
+/// Timing: on the normal path the server sends **in real time** (a 3-minute interval
+/// takes 3 minutes) and <c>player.Time</c> does not advance: progress is estimated with a
+/// local stopwatch started at the first frame.
 ///
-/// Se chi chiama passa anche l'URL del path veloce (<c>recording_comb</c>), l'export lo
-/// usa: una <see cref="FastPlaybackSession"/> scarica l'intervallo alla velocità che il
-/// registratore concede (20-45 volte il tempo reale) e LibVLC lo rimuxa allo stesso modo.
-/// L'avanzamento è allora l'ora di registrazione dell'ultimo fotogramma scaricato. Se la
-/// sessione veloce non parte si ripiega sul path normale.
+/// If the caller also passes the URL of the fast path (<c>recording_comb</c>), the export
+/// uses it: a <see cref="FastPlaybackSession"/> downloads the interval at the speed the
+/// recorder allows (20-45 times real time) and LibVLC remuxes it the same way.
+/// Progress is then the recording time of the last downloaded frame. If the fast
+/// session does not start, it falls back to the normal path.
 /// </summary>
 public sealed class ClipExportService : IDisposable
 {
-    /// <summary>Margine oltre la durata nominale prima di chiudere per cronometro.</summary>
+    /// <summary>Margin beyond the nominal duration before closing by stopwatch.</summary>
     public const double GraceSeconds = 3.0;
 
-    /// <summary>Tempo massimo di attesa del primo frame prima di dichiarare fallita la connessione.</summary>
+    /// <summary>Maximum wait for the first frame before declaring the connection failed.</summary>
     public const double ConnectTimeoutSeconds = 25.0;
 
     private LibVLC? _libVLC;
@@ -62,33 +62,33 @@ public sealed class ClipExportService : IDisposable
     private Media? _media;
     private bool _disposed;
 
-    private readonly Stopwatch _wall = new();   // dall'avvio (include la connessione)
-    private readonly Stopwatch _clock = new();  // dal primo frame: stima dei secondi registrati
+    private readonly Stopwatch _wall = new();   // since the start (includes the connection)
+    private readonly Stopwatch _clock = new();  // since the first frame: estimate of the seconds recorded
     private string _path = string.Empty;
-    private int _finished;                      // 0 = export in corso
+    private int _finished;                      // 0 = export in progress
 
-    // Export dal path veloce (null = path normale a tempo reale)
+    // Export from the fast path (null = normal real-time path)
     private FastPlaybackSession? _fast;
     private DateTime _fastStart;
-    private double _fastSeconds;                // ultimo avanzamento noto, resta valido dopo la chiusura
-    private double _fastStallAt;                // WallSeconds dell'ultimo avanzamento visto da Poll
+    private double _fastSeconds;                // last known progress, stays valid after closing
+    private double _fastStallAt;                // WallSeconds of the last progress seen by Poll
 
-    /// <summary>Senza dati per questo tempo, un export veloce viene chiuso come completato.</summary>
+    /// <summary>With no data for this long, a fast export is closed as completed.</summary>
     private const double FastStallSeconds = 30.0;
 
-    /// <summary>True se l'export in corso usa il path veloce.</summary>
+    /// <summary>True if the export in progress uses the fast path.</summary>
     public bool IsFast => _fast != null;
 
-    /// <summary>Esportazione in corso (dall'avvio fino a completamento/annullamento/errore).</summary>
+    /// <summary>Export in progress (from the start until completion/cancellation/error).</summary>
     public bool IsActive { get; private set; }
 
-    /// <summary>Il server ha iniziato a inviare dati.</summary>
+    /// <summary>The server has started sending data.</summary>
     public bool HasStarted => _clock.IsRunning || _clock.Elapsed > TimeSpan.Zero;
 
-    /// <summary>Durata nominale dell'intervallo, in secondi.</summary>
+    /// <summary>Nominal duration of the interval, in seconds.</summary>
     public double DurationSeconds { get; private set; }
 
-    /// <summary>Secondi di video ricevuti (stima locale).</summary>
+    /// <summary>Seconds of video received (local estimate).</summary>
     public double ElapsedSeconds
     {
         get
@@ -101,15 +101,15 @@ public sealed class ClipExportService : IDisposable
         }
     }
 
-    /// <summary>Secondi dall'avvio, connessione inclusa.</summary>
+    /// <summary>Seconds since the start, connection included.</summary>
     public double WallSeconds => _wall.Elapsed.TotalSeconds;
 
-    /// <summary>Avanzamento 0..1 sulla durata dell'intervallo.</summary>
+    /// <summary>Progress 0..1 over the duration of the interval.</summary>
     public double Progress => DurationSeconds <= 0 ? 0 : Math.Clamp(ElapsedSeconds / DurationSeconds, 0, 1);
 
     public string FilePath => _path;
 
-    /// <summary>Byte già scritti sul file (cresce durante l'export).</summary>
+    /// <summary>Bytes already written to the file (grows during the export).</summary>
     public long FileBytes
     {
         get
@@ -119,19 +119,19 @@ public sealed class ClipExportService : IDisposable
         }
     }
 
-    /// <summary>Primo frame ricevuto: da qui parte la stima dell'avanzamento.</summary>
+    /// <summary>First frame received: the progress estimate starts from here.</summary>
     public event EventHandler? Started;
 
-    /// <summary>Esportazione conclusa, in qualunque modo. Sollevato una sola volta per export.</summary>
+    /// <summary>Export finished, in whatever way. Raised only once per export.</summary>
     public event EventHandler<ClipExportResult>? Finished;
 
     /// <summary>
-    /// Avvia l'export. <paramref name="outputPath"/> determina il muxer:
-    /// <c>.ts</c> → MPEG-TS, qualsiasi altra estensione → MP4.
+    /// Starts the export. <paramref name="outputPath"/> determines the muxer:
+    /// <c>.ts</c> → MPEG-TS, any other extension → MP4.
     /// </summary>
-    /// <param name="fastUrl">URL del path veloce per lo stesso intervallo, o null per il path normale.</param>
-    /// <param name="start">Inizio dell'intervallo (serve con <paramref name="fastUrl"/>).</param>
-    /// <param name="stop">Fine dell'intervallo (serve con <paramref name="fastUrl"/>).</param>
+    /// <param name="fastUrl">URL of the fast path for the same interval, or null for the normal path.</param>
+    /// <param name="start">Start of the interval (needed with <paramref name="fastUrl"/>).</param>
+    /// <param name="stop">End of the interval (needed with <paramref name="fastUrl"/>).</param>
     public void Start(string url, double durationSeconds, string outputPath,
         string? fastUrl = null, DateTime start = default, DateTime stop = default)
     {
@@ -150,10 +150,10 @@ public sealed class ClipExportService : IDisposable
         _fastStallAt = 0;
         IsActive = true;
 
-        // Il muxer mp4 scrive l'indice (moov) alla chiusura: serve un file scrivibile
-        // e seekabile. Un residuo di un export precedente va rimosso, altrimenti il
-        // muxer scriverebbe in coda a dati vecchi.
-        try { if (File.Exists(_path)) File.Delete(_path); } catch (Exception ex) when (ExpectedFailures.IsFileSystem(ex)) { /* il sout fallirà e lo segnalerà */ }
+        // The mp4 muxer writes the index (moov) on closing: it needs a writable and
+        // seekable file. A leftover of a previous export must be removed, otherwise the
+        // muxer would write after old data.
+        try { if (File.Exists(_path)) File.Delete(_path); } catch (Exception ex) when (ExpectedFailures.IsFileSystem(ex)) { /* the sout will fail and report it */ }
 
         var mux = Path.GetExtension(_path).Equals(".ts", StringComparison.OrdinalIgnoreCase) ? "ts" : "mp4";
 
@@ -168,24 +168,24 @@ public sealed class ClipExportService : IDisposable
             }
             else
             {
-                Log.Warning("ClipExport", $"Path veloce non disponibile ({session.Error ?? "nessun dato"}): uso quello a tempo reale");
+                Log.Warning("ClipExport", $"Fast path not available ({session.Error ?? "no data"}): using the real-time one");
                 session.Dispose();
             }
         }
 
-        // Nessuna ricodifica, e nessuna finestra video (le uscite dummy dell'istanza sono
-        // un'ulteriore rete di sicurezza, vedi EnsureInitialized)
+        // No re-encoding, and no video window (the instance's dummy outputs are
+        // an additional safety net, see EnsureInitialized)
         _media = VlcEngine.CreateExportMedia(_libVLC!, url, _fast?.Input, mux, _path);
 
-        Log.Info("ClipExport", $"Avvio mux={mux} durata={DurationSeconds:F0}s {(_fast != null ? "path veloce" : "tempo reale")} dst={_path}");
+        Log.Info("ClipExport", $"Start mux={mux} duration={DurationSeconds:F0}s {(_fast != null ? "fast path" : "real time")} dst={_path}");
         Log.Info("ClipExport", $"URL {LogWriter.MaskCredentials(url)}");
         _player!.Play(_media);
     }
 
     /// <summary>
-    /// Da chiamare periodicamente (timer della UI): chiude l'export quando la durata
-    /// è stata raggiunta o quando il server non risponde. Il server non sempre manda
-    /// EndReached, quindi il cronometro locale è l'unica terminazione affidabile.
+    /// To be called periodically (UI timer): closes the export when the duration
+    /// has been reached or when the server does not respond. The server does not always send
+    /// EndReached, so the local stopwatch is the only reliable termination.
     /// </summary>
     public void Poll()
     {
@@ -199,8 +199,8 @@ public sealed class ClipExportService : IDisposable
         var fast = _fast;
         if (fast != null)
         {
-            // La fine arriva da LibVLC (EndReached) quando la sessione ha consegnato tutto.
-            // Qui si coprono i due casi in cui non arriverebbe: sessione caduta, o ferma.
+            // The end comes from LibVLC (EndReached) when the session has delivered everything.
+            // Here the two cases in which it would not arrive are covered: session dropped, or stalled.
             if (fast.Error != null)
             {
                 Complete(ClipExportOutcome.Failed, fast.Error);
@@ -222,13 +222,13 @@ public sealed class ClipExportService : IDisposable
             Complete(ClipExportOutcome.CompletedByTimeout, null);
     }
 
-    /// <summary>Annulla l'export in corso: chiude comunque il file (resta la parte scaricata).</summary>
+    /// <summary>Cancels the export in progress: closes the file anyway (the downloaded part remains).</summary>
     public void Cancel() => Complete(ClipExportOutcome.Cancelled, null);
 
     /// <summary>
-    /// Ferma la sessione RTSP senza sollevare <see cref="Finished"/> (chiusura app).
-    /// Sincrono: al termine il TEARDOWN è partito e il file è chiuso.
-    /// NON va chiamato da un handler di evento LibVLC (vedi <see cref="Complete"/>).
+    /// Stops the RTSP session without raising <see cref="Finished"/> (app exit).
+    /// Synchronous: when it returns the TEARDOWN has been sent and the file is closed.
+    /// It must NOT be called from a LibVLC event handler (see <see cref="Complete"/>).
     /// </summary>
     public void Stop()
     {
@@ -245,21 +245,21 @@ public sealed class ClipExportService : IDisposable
         _player.Playing += (s, e) =>
         {
             if (!_clock.IsRunning) _clock.Start();
-            Log.Info("ClipExport", "Primo frame: registrazione in corso");
+            Log.Info("ClipExport", "First frame: recording in progress");
             Started?.Invoke(this, EventArgs.Empty);
         };
         _player.EndReached += (s, e) => Complete(ClipExportOutcome.Completed, null);
         _player.EncounteredError += (s, e) => Complete(ClipExportOutcome.Failed, RecordingsText.RtspStreamError);
-        Log.Debug("ClipExport", "LibVLC inizializzato");
+        Log.Debug("ClipExport", "LibVLC initialized");
     }
 
     /// <summary>
-    /// Conclude l'export una sola volta, da qualunque thread (eventi LibVLC inclusi).
+    /// Finishes the export only once, from any thread (LibVLC events included).
     ///
-    /// ATTENZIONE (verificato): chiamare <c>MediaPlayer.Stop()</c> dal thread che
-    /// esegue gli eventi LibVLC (EndReached/EncounteredError) manda in stallo la
-    /// chiusura della catena sout — l'MP4 resta **senza atomo moov**, quindi
-    /// illeggibile. Lo Stop viene perciò sempre eseguito su un thread separato.
+    /// WARNING (verified): calling <c>MediaPlayer.Stop()</c> from the thread that
+    /// runs the LibVLC events (EndReached/EncounteredError) stalls the closing
+    /// of the sout chain — the MP4 is left **without the moov atom**, hence
+    /// unreadable. The Stop is therefore always run on a separate thread.
     /// </summary>
     private void Complete(ClipExportOutcome outcome, string? error)
     {
@@ -271,8 +271,8 @@ public sealed class ClipExportService : IDisposable
 
         Task.Run(() =>
         {
-            // Lo Stop invia il TEARDOWN e chiude il muxer: la dimensione definitiva
-            // del file (per MP4 completo di moov) si conosce solo dopo.
+            // The Stop sends the TEARDOWN and closes the muxer: the final size
+            // of the file (for MP4, complete with moov) is known only afterwards.
             StopPlayer();
             IsActive = false;
 
@@ -284,7 +284,7 @@ public sealed class ClipExportService : IDisposable
                 SecondsRecorded = seconds,
                 Error = error
             };
-            Log.Info("ClipExport", $"Fine: {outcome} {result.FileBytes} byte, {seconds:F1}s registrati{(error != null ? $" — {error}" : "")}");
+            Log.Info("ClipExport", $"End: {outcome} {result.FileBytes} bytes, {seconds:F1}s recorded{(error != null ? $" — {error}" : "")}");
             Finished?.Invoke(this, result);
         });
     }
@@ -298,7 +298,7 @@ public sealed class ClipExportService : IDisposable
         {
             try
             {
-                // PRIMA si sblocca la lettura: LibVLC non si ferma se è bloccato a leggere dalla sessione
+                // FIRST unblock the read: LibVLC does not stop if it is blocked reading from the session
                 _fast?.Abort();
                 if (_player != null && _player.State != VLCState.NothingSpecial && _player.State != VLCState.Stopped)
                     VlcEngine.StopAndWait(_player);
@@ -312,9 +312,9 @@ public sealed class ClipExportService : IDisposable
             var fast = _fast;
             if (fast != null)
             {
-                _ = ElapsedSeconds;            // fissa l'ultimo avanzamento prima di chiudere
+                _ = ElapsedSeconds;            // pins the last progress before closing
                 _fast = null;
-                fast.Dispose();                // TEARDOWN della sessione veloce
+                fast.Dispose();                // TEARDOWN of the fast session
             }
             _fastProgressSeen = 0;
         }

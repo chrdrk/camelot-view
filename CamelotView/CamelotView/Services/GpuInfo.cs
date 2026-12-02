@@ -4,19 +4,19 @@ using CamelotView.Localization;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Su quale scheda video lavora il programma, nei PC che ne hanno due (integrata e dedicata).
+/// Which graphics card the program works on, on PCs that have two (integrated and dedicated).
 ///
-/// Il programma non la sceglie: la decide Windows all'avvio, per utente e per percorso
-/// dell'eseguibile (Impostazioni di Windows → Schermo → Grafica, o il programma del
-/// produttore della scheda). Qui la si legge soltanto, per scriverla nel registro e nella
-/// prova prestazioni: una misura fatta sulla scheda sbagliata non si confronta con le altre
-/// (misurato: stessa app, 0,5 GB di RAM sulla dedicata e 1,6 GB sull'integrata).
+/// The program does not choose it: Windows decides it at start-up, per user and per path
+/// of the executable (Windows Settings → Display → Graphics, or the card
+/// manufacturer's program). Here it is only read, to write it to the log and into the
+/// performance test: a measurement taken on the wrong card cannot be compared with the others
+/// (measured: same app, 0.5 GB of RAM on the dedicated card and 1.6 GB on the integrated one).
 ///
-/// Perché non c'è un'impostazione nel programma: Windows offre «basso consumo» e «alte
-/// prestazioni», ma su un PC fisso con lo schermo collegato alla scheda dedicata le due
-/// voci indicano entrambe la dedicata; per l'integrata serve la forma «scheda specifica»,
-/// il cui formato non è documentato. E una volta scelta una scheda specifica, il programma
-/// vede solo quella: da dentro non può più sapere che il PC ne ha un'altra.
+/// Why there is no setting in the program: Windows offers "power saving" and "high
+/// performance", but on a desktop PC with the screen connected to the dedicated card both
+/// options point to the dedicated card; the integrated one needs the "specific GPU" form,
+/// whose format is not documented. And once a specific card is chosen, the program
+/// sees only that one: from inside it can no longer know that the PC has another.
 /// </summary>
 public static class GpuInfo
 {
@@ -28,13 +28,13 @@ public static class GpuInfo
     private static readonly Lazy<List<string>> Adapters = new(Detect);
 
     /// <summary>
-    /// Le schede video che Windows mostra a questo programma, nell'ordine in cui le propone:
-    /// la prima è quella su cui LibVLC decodifica e disegna il video. Vuota se non si riesce
-    /// a leggerle.
+    /// The graphics cards Windows shows to this program, in the order it offers them:
+    /// the first is the one on which LibVLC decodes and draws the video. Empty if they cannot
+    /// be read.
     /// </summary>
     public static IReadOnlyList<string> VisibleAdapters => Adapters.Value;
 
-    /// <summary>Una frase per la prova prestazioni, nella lingua dell'interfaccia.</summary>
+    /// <summary>A sentence for the performance test, in the interface language.</summary>
     public static string Describe()
     {
         var adapters = VisibleAdapters;
@@ -46,7 +46,7 @@ public static class GpuInfo
         };
     }
 
-    /// <summary>La stessa informazione per il registro, che non dipende dalla lingua dell'interfaccia.</summary>
+    /// <summary>The same information for the log, which does not depend on the interface language.</summary>
     public static string DescribeForLog()
     {
         var adapters = VisibleAdapters;
@@ -74,14 +74,14 @@ public static class GpuInfo
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
         {
-            Log.Error("Gpu", "Elenco delle schede video non disponibile", ex);
+            Log.Error("Gpu", "List of graphics cards not available", ex);
             return [];
         }
     }
 
     /// <summary>
-    /// Le interfacce COM di DXGI si chiamano per posizione nella tabella dei metodi: servono
-    /// due metodi soli, dichiararle intere sarebbero decine di righe.
+    /// The DXGI COM interfaces are called by position in the method table: only two
+    /// methods are needed, declaring them in full would take dozens of lines.
     /// </summary>
     private static unsafe List<string> Enumerate(IntPtr factory)
     {
@@ -100,7 +100,7 @@ public static class GpuInfo
                 AdapterDesc1 desc;
                 if (getDesc1(adapter, &desc) < 0) continue;
 
-                // Non contano le schede simulate da Windows (Microsoft Basic Render Driver)
+                // Cards simulated by Windows (Microsoft Basic Render Driver) do not count
                 if ((desc.Flags & SoftwareAdapterFlag) != 0) continue;
 
                 var name = new string(desc.Description).Trim();

@@ -12,21 +12,21 @@ using LibVLCSharp.Shared;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Gli errori che ci si aspetta da ciascun tipo di operazione, per i filtri dei <c>catch</c>:
-/// <c>catch (Exception ex) when (ExpectedFailures.IsNetwork(ex))</c>. Chi cattura dice così cosa
-/// sa gestire; tutto il resto è un difetto del programma e deve arrivare al gestore generale
-/// invece di sparire. Gli elenchi stanno in un posto solo perché le stesse operazioni si
-/// ripetono in molti punti.
+/// The errors expected from each kind of operation, for the filters of the <c>catch</c> clauses:
+/// <c>catch (Exception ex) when (ExpectedFailures.IsNetwork(ex))</c>. This way whoever catches says
+/// what it can handle; everything else is a defect of the program and must reach the general handler
+/// instead of disappearing. The lists live in one place only because the same operations
+/// recur in many places.
 /// </summary>
 public static class ExpectedFailures
 {
-    /// <summary>File e cartelle: assenti, occupati, senza permesso, percorso non valido.</summary>
+    /// <summary>Files and folders: missing, in use, without permission, invalid path.</summary>
     public static bool IsFileSystem(Exception ex) =>
         ex is IOException or UnauthorizedAccessException or NotSupportedException or SecurityException or ArgumentException;
 
     /// <summary>
-    /// Rete: dispositivo che non risponde, collegamento caduto, attesa scaduta o annullata.
-    /// Guarda anche dentro le eccezioni raggruppate delle attese sincrone.
+    /// Network: device not responding, connection dropped, wait timed out or cancelled.
+    /// It also looks inside the aggregated exceptions of synchronous waits.
     /// </summary>
     public static bool IsNetwork(Exception ex) => ex switch
     {
@@ -35,26 +35,26 @@ public static class ExpectedFailures
                  or OperationCanceledException or ObjectDisposedException or InvalidOperationException
     };
 
-    /// <summary>LibVLC: player già rilasciato o in uno stato che non accetta il comando.</summary>
+    /// <summary>LibVLC: player already released or in a state that does not accept the command.</summary>
     public static bool IsVlc(Exception ex) =>
         ex is VLCException or ObjectDisposedException or InvalidOperationException;
 
-    /// <summary>Avvio di un altro programma o apertura di un file con il programma associato.</summary>
+    /// <summary>Starting another program or opening a file with the associated program.</summary>
     public static bool IsProcessStart(Exception ex) =>
         ex is Win32Exception or InvalidOperationException or FileNotFoundException or PlatformNotSupportedException;
 
-    /// <summary>Cifratura della password con DPAPI, e lettura di ciò che era stato cifrato.</summary>
+    /// <summary>Encryption of the password with DPAPI, and reading of what had been encrypted.</summary>
     public static bool IsCrypto(Exception ex) =>
         ex is CryptographicException or FormatException or PlatformNotSupportedException;
 
-    /// <summary>Risposta di un dispositivo che non ha la forma attesa.</summary>
+    /// <summary>A device response that does not have the expected shape.</summary>
     public static bool IsJson(Exception ex) =>
         ex is JsonException or KeyNotFoundException or InvalidOperationException or FormatException;
 
-    /// <summary>Domanda a un dispositivo: la rete può cadere e la risposta può non avere la forma attesa.</summary>
+    /// <summary>Request to a device: the network can drop and the response may not have the expected shape.</summary>
     public static bool IsDeviceRequest(Exception ex) => IsNetwork(ex) || IsJson(ex);
 
-    /// <summary>Componenti di Windows usati da fuori: COM, appunti, chiamate per nome.</summary>
+    /// <summary>Windows components used from outside: COM, clipboard, calls by name.</summary>
     public static bool IsInterop(Exception ex) =>
         ex is ExternalException or InvalidComObjectException or TargetInvocationException
             or MissingMemberException or InvalidCastException or NullReferenceException;

@@ -3,23 +3,23 @@ using CamelotView.Models;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Le disposizioni con nome: una fotografia di come sono messe le telecamere (posizione e
-/// visibilità di ognuna, telecamera principale, tipo di disposizione) che si può richiamare.
-/// Lavora sulla configurazione e basta: chi la usa salva e ridisegna.
+/// The named layouts: a photo of how the cameras are arranged (position and
+/// visibility of each, main camera, layout type) that can be recalled.
+/// It works on the configuration and nothing else: the caller saves and redraws.
 /// </summary>
 public static class LayoutPresets
 {
-    /// <summary>La disposizione con quel nome, senza distinguere maiuscole e minuscole.</summary>
+    /// <summary>The layout with that name, case-insensitively.</summary>
     public static LayoutPreset? Find(AppConfig config, string? name) => name == null
         ? null
         : config.LayoutPresets.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>I nomi nell'ordine in cui vanno mostrati.</summary>
+    /// <summary>The names in the order in which they are to be shown.</summary>
     public static List<string> Names(AppConfig config) =>
         config.LayoutPresets.Select(p => p.Name).OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).ToList();
 
-    /// <summary>Fotografa lo stato corrente in una disposizione.</summary>
-    /// <param name="layoutType">Il tipo di disposizione a video, nella forma salvata in configurazione.</param>
+    /// <summary>Captures the current state in a layout.</summary>
+    /// <param name="layoutType">The type of the layout on screen, in the form saved in the configuration.</param>
     public static LayoutPreset Capture(AppConfig config, string name, string layoutType) => new()
     {
         Name = name,
@@ -30,8 +30,8 @@ public static class LayoutPresets
     };
 
     /// <summary>
-    /// Salva una disposizione; una con lo stesso nome viene sostituita, tenendo il nome com'era
-    /// scritto la prima volta. Ritorna quella salvata.
+    /// Saves a layout; one with the same name is replaced, keeping the name as it was
+    /// written the first time. Returns the saved one.
     /// </summary>
     public static LayoutPreset Save(AppConfig config, string name, string layoutType)
     {
@@ -44,8 +44,8 @@ public static class LayoutPresets
     }
 
     /// <summary>
-    /// Riporta posizioni, visibilità e telecamera principale a quelle della disposizione. Le
-    /// telecamere aggiunte dopo che è stata salvata restano come sono.
+    /// Restores positions, visibility and main camera to those of the layout. The
+    /// cameras added after it was saved stay as they are.
     /// </summary>
     public static void Apply(AppConfig config, LayoutPreset preset)
     {
@@ -59,8 +59,8 @@ public static class LayoutPresets
     }
 
     /// <summary>
-    /// Vero se telecamera principale, posizioni e visibilità sono ancora quelle della disposizione
-    /// (il tipo di disposizione a video lo confronta chi chiama).
+    /// True if main camera, positions and visibility are still those of the layout
+    /// (the type of the layout on screen is compared by the caller).
     /// </summary>
     public static bool Matches(AppConfig config, LayoutPreset preset) =>
         preset.FocusCamera == config.Layout.FocusCamera

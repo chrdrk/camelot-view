@@ -2,39 +2,39 @@ using CamelotView.Models;
 
 namespace CamelotView.Services;
 
-/// <summary>Cosa è cambiato scambiando due telecamere.</summary>
+/// <summary>What changed by swapping two cameras.</summary>
 public enum ArrangementChange
 {
-    /// <summary>Niente: una delle due telecamere non esiste, o sono la stessa.</summary>
+    /// <summary>Nothing: one of the two cameras does not exist, or they are the same.</summary>
     None,
 
-    /// <summary>È cambiata la telecamera principale della disposizione.</summary>
+    /// <summary>The main camera of the layout changed.</summary>
     FocusChanged,
 
-    /// <summary>Le due telecamere si sono scambiate di posto.</summary>
+    /// <summary>The two cameras swapped places.</summary>
     Swapped
 }
 
-/// <param name="Change">Cosa è cambiato.</param>
-/// <param name="FocusCamera">La nuova telecamera principale, se è cambiata.</param>
-/// <param name="FirstName">Nome della prima telecamera scambiata.</param>
-/// <param name="SecondName">Nome della seconda.</param>
+/// <param name="Change">What changed.</param>
+/// <param name="FocusCamera">The new main camera, if it changed.</param>
+/// <param name="FirstName">Name of the first swapped camera.</param>
+/// <param name="SecondName">Name of the second.</param>
 public sealed record ArrangementResult(ArrangementChange Change, int FocusCamera = 0, string FirstName = "", string SecondName = "");
 
 /// <summary>
-/// Lo scambio di due telecamere nella disposizione, chiesto trascinando un riquadro su un altro o
-/// dal menu di un riquadro. Lavora sulla configurazione e basta: chi la chiama salva e ridisegna.
+/// The swap of two cameras in the layout, requested by dragging a tile onto another or from a
+/// tile's menu. It works on the configuration and nothing else: the caller saves and redraws.
 /// </summary>
 public static class CameraArrangement
 {
-    /// <param name="config">La configurazione da modificare.</param>
-    /// <param name="hasMainCamera">Vero nelle disposizioni con una telecamera principale più grande delle altre.</param>
-    /// <param name="source">La telecamera trascinata (o quella da cui parte lo scambio).</param>
-    /// <param name="target">La telecamera su cui la si porta.</param>
+    /// <param name="config">The configuration to modify.</param>
+    /// <param name="hasMainCamera">True in layouts with a main camera larger than the others.</param>
+    /// <param name="source">The dragged camera (or the one the swap starts from).</param>
+    /// <param name="target">The camera it is dropped onto.</param>
     /// <remarks>
-    /// Nelle disposizioni con una principale, scambiare con la principale, in un verso o
-    /// nell'altro, rende principale l'altra telecamera: le posizioni non cambiano. Due telecamere
-    /// secondarie, e qualunque coppia in una griglia, si scambiano di posto.
+    /// In layouts with a main camera, swapping with the main camera, in either direction, makes
+    /// the other camera the main one: the positions do not change. Two secondary cameras, and
+    /// any pair in a grid, swap places.
     /// </remarks>
     public static ArrangementResult Exchange(AppConfig config, bool hasMainCamera, int source, int target)
     {

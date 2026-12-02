@@ -4,15 +4,15 @@ using CamelotView.Localization;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Avvio automatico all'accesso a Windows tramite collegamento nella cartella
-/// Esecuzione automatica dell'utente (shell:startup), come da linee guida Windows:
-/// nessuna scrittura nel registro, nessun privilegio amministrativo, l'utente lo
-/// vede e lo può rimuovere anche a mano.
+/// Start with Windows at sign-in through a shortcut in the user's Startup
+/// folder (shell:startup), as the Windows guidelines recommend: no writes to the
+/// registry, no administrative privileges, the user sees it and can also remove
+/// it by hand.
 ///
-/// Il collegamento avvia l'app con l'argomento <c>--autostart</c>: l'app riconosce
-/// l'avvio automatico e applica il ritardo configurato prima di connettersi
-/// (il PC appena acceso può non avere ancora la rete). Il tutto schermo è una
-/// impostazione separata (<c>startFullscreen</c>), non un argomento del collegamento.
+/// The shortcut starts the app with the <c>--autostart</c> argument: the app recognizes
+/// the automatic start and applies the configured delay before connecting
+/// (a PC that has just been switched on may not have the network yet). Full screen is a
+/// separate setting (<c>startFullscreen</c>), not an argument of the shortcut.
 /// </summary>
 public static class AutostartService
 {
@@ -22,7 +22,7 @@ public static class AutostartService
     private static string ShortcutPath =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), ShortcutName);
 
-    /// <summary>Vero se il collegamento in Esecuzione automatica esiste.</summary>
+    /// <summary>True if the shortcut in the Startup folder exists.</summary>
     public static bool IsEnabled
     {
         get
@@ -32,7 +32,7 @@ public static class AutostartService
         }
     }
 
-    /// <summary>Crea (o aggiorna) il collegamento. Ritorna null se riuscito, altrimenti il messaggio d'errore.</summary>
+    /// <summary>Creates (or updates) the shortcut. Returns null on success, otherwise the error message.</summary>
     public static string? Enable()
     {
         try
@@ -41,7 +41,7 @@ public static class AutostartService
             if (string.IsNullOrEmpty(exe) || !File.Exists(exe))
                 return SettingsText.AutostartNoExecutablePath;
 
-            // WScript.Shell via COM late-binding: evita dipendenze aggiuntive
+            // WScript.Shell via COM late binding: avoids extra dependencies
             var shellType = Type.GetTypeFromProgID("WScript.Shell");
             if (shellType == null) return SettingsText.AutostartNoWScript;
             dynamic shell = Activator.CreateInstance(shellType)!;
@@ -52,17 +52,17 @@ public static class AutostartService
             shortcut.Description = SettingsText.AutostartShortcutDescription;
             shortcut.IconLocation = exe + ",0";
             shortcut.Save();
-            Log.Info("Autostart", $"Collegamento creato: {ShortcutPath} → {exe} {AutostartArgument}");
+            Log.Info("Autostart", $"Shortcut created: {ShortcutPath} → {exe} {AutostartArgument}");
             return null;
         }
         catch (Exception ex) when (ExpectedFailures.IsInterop(ex) || ExpectedFailures.IsFileSystem(ex))
         {
-            Log.Warning("Autostart", $"Creazione collegamento fallita: {ex.Message}");
+            Log.Warning("Autostart", $"Shortcut creation failed: {ex.Message}");
             return ex.Message;
         }
     }
 
-    /// <summary>Rimuove il collegamento. Ritorna null se riuscito (o già assente), altrimenti l'errore.</summary>
+    /// <summary>Removes the shortcut. Returns null on success (or if already absent), otherwise the error.</summary>
     public static string? Disable()
     {
         try
@@ -70,13 +70,13 @@ public static class AutostartService
             if (File.Exists(ShortcutPath))
             {
                 File.Delete(ShortcutPath);
-                Log.Info("Autostart", $"Collegamento rimosso: {ShortcutPath}");
+                Log.Info("Autostart", $"Shortcut removed: {ShortcutPath}");
             }
             return null;
         }
         catch (Exception ex) when (ExpectedFailures.IsFileSystem(ex))
         {
-            Log.Warning("Autostart", $"Rimozione collegamento fallita: {ex.Message}");
+            Log.Warning("Autostart", $"Shortcut removal failed: {ex.Message}");
             return ex.Message;
         }
     }

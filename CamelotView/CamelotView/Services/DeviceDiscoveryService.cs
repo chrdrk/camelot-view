@@ -7,7 +7,7 @@ using CamelotView.Models;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Servizio per la scoperta di dispositivi RTSP in rete
+/// Service that discovers RTSP devices on the network
 /// </summary>
 public class DeviceDiscoveryService
 {
@@ -19,7 +19,7 @@ public class DeviceDiscoveryService
     public event EventHandler<string>? StatusChanged;
 
     /// <summary>
-    /// Rileva automaticamente la subnet locale
+    /// Detects the local subnet automatically
     /// </summary>
     public static (string subnet, string localIp)? GetLocalSubnet()
     {
@@ -58,7 +58,7 @@ public class DeviceDiscoveryService
     }
 
     /// <summary>
-    /// Scansiona la subnet per dispositivi con porta RTSP aperta
+    /// Scans the subnet for devices with the RTSP port open
     /// </summary>
     public async Task ScanSubnetAsync(CancellationToken ct = default)
     {
@@ -82,7 +82,7 @@ public class DeviceDiscoveryService
 
             var ip = $"{subnet}.{i}";
 
-            // Skip il proprio IP
+            // Skip our own IP
             if (ip == localIp)
             {
                 Interlocked.Increment(ref scannedCount);
@@ -114,7 +114,7 @@ public class DeviceDiscoveryService
                 }
             }, ct));
 
-            // Limita il parallelismo per non sovraccaricare la rete
+            // Limit the parallelism so as not to overload the network
             if (tasks.Count >= 50)
             {
                 await Task.WhenAny(tasks);
@@ -128,7 +128,7 @@ public class DeviceDiscoveryService
     }
 
     /// <summary>
-    /// Testa se la porta RTSP è aperta su un IP
+    /// Tests whether the RTSP port is open on an IP
     /// </summary>
     public static async Task<bool> TestRtspPortAsync(string ip, CancellationToken ct = default)
     {
@@ -148,7 +148,7 @@ public class DeviceDiscoveryService
     }
 
     /// <summary>
-    /// Testa la connessione a un dispositivo specifico
+    /// Tests the connection to a specific device
     /// </summary>
     public static async Task<bool> TestDeviceAsync(DeviceInfo device, CancellationToken ct = default)
     {
@@ -156,9 +156,9 @@ public class DeviceDiscoveryService
     }
 
     /// <summary>
-    /// Analizza un dispositivo trovato. Senza credenziali non possiamo
-    /// distinguere un NVR da una telecamera: restituiamo un dispositivo
-    /// generico con la porta RTSP aperta (in futuro: ONVIF discovery)
+    /// Analyzes a device found. Without credentials we cannot
+    /// tell an NVR from a camera: we return a generic device
+    /// with the RTSP port open (in the future: ONVIF discovery)
     /// </summary>
     public static Task<DeviceInfo?> ProbeDeviceAsync(string ip)
     {
@@ -174,13 +174,13 @@ public class DeviceDiscoveryService
     }
 
     /// <summary>
-    /// Testa le credenziali RTSP per un dispositivo
+    /// Tests the RTSP credentials for a device
     /// </summary>
     public static async Task<bool> TestCredentialsAsync(DeviceInfo device, string username, string password, CancellationToken ct = default)
     {
-        // Per un test completo delle credenziali servirebbe tentare
-        // una connessione RTSP reale, che è più complesso.
-        // Per ora ritorniamo true se la porta è aperta
+        // A complete test of the credentials would require attempting
+        // a real RTSP connection, which is more complex.
+        // For now we return true if the port is open
         return await TestRtspPortAsync(device.Ip, ct);
     }
 

@@ -2,25 +2,25 @@ using CamelotView.Models;
 
 namespace CamelotView.Services;
 
-/// <summary>Una telecamera come esce dalla scheda «Telecamere» delle Impostazioni.</summary>
+/// <summary>A camera as it comes out of the "Cameras" tab of the Settings.</summary>
 public sealed record CameraEdit(
     int Channel, string Name, string RecorderName, bool Enabled, bool MotionDetectionEnabled,
     string Quality, double MotionSensitivity, string DirectIp);
 
 /// <summary>
-/// Porta nella configurazione l'elenco delle telecamere modificato nelle Impostazioni: quali
-/// canali ci sono, le opzioni di ognuno, e il numero di canali scritto a mano. Lavora solo sulla
-/// configurazione, senza interfaccia.
+/// Carries into the configuration the camera list edited in the Settings: which channels
+/// there are, the options of each one, and the number of channels typed by hand. It works only
+/// on the configuration, without interface.
 /// </summary>
 public static class CameraListEditor
 {
-    /// <param name="config">La configurazione da aggiornare.</param>
-    /// <param name="edits">Le telecamere del pannello: quelle che non ci sono vengono tolte, le nuove aggiunte in fondo.</param>
+    /// <param name="config">The configuration to update.</param>
+    /// <param name="edits">The cameras of the panel: those missing are removed, new ones are added at the end.</param>
     /// <param name="desiredCount">
-    /// Il «Numero canali» scritto a mano, se è un numero valido. Se differisce dall'elenco, aggiunge
-    /// canali in fondo alla numerazione o toglie quelli con il numero più alto.
+    /// The "Number of channels" typed by hand, if it is a valid number. If it differs from the list,
+    /// it adds channels at the end of the numbering or removes those with the highest number.
     /// </param>
-    /// <param name="detectedNames">I nomi letti dal registratore, per i canali aggiunti dal numero.</param>
+    /// <param name="detectedNames">The names read from the recorder, for the channels added by the number.</param>
     public static void Apply(AppConfig config, IReadOnlyList<CameraEdit> edits, int? desiredCount, IReadOnlyDictionary<int, string> detectedNames)
     {
         SyncChannels(config, edits);
@@ -29,7 +29,7 @@ public static class CameraListEditor
         CompactPositions(config);
     }
 
-    /// <summary>L'elenco dei canali diventa quello del pannello; i nuovi vanno in fondo alla disposizione.</summary>
+    /// <summary>The channel list becomes the panel's; new ones go at the end of the layout.</summary>
     private static void SyncChannels(AppConfig config, IReadOnlyList<CameraEdit> edits)
     {
         var kept = edits.Select(e => e.Channel).ToHashSet();
@@ -67,14 +67,14 @@ public static class CameraListEditor
             });
         }
 
-        // In eccesso: via quelle con il numero di canale più alto
+        // Too many: remove those with the highest channel number
         foreach (var camera in config.Cameras.OrderByDescending(c => c.Channel).Take(config.Cameras.Count - count).ToList())
             config.Cameras.Remove(camera);
     }
 
     private static int NextPosition(AppConfig config) => config.Cameras.Count > 0 ? config.Cameras.Max(c => c.Position) + 1 : 0;
 
-    /// <summary>Le posizioni tornano 0, 1, 2… nello stesso ordine.</summary>
+    /// <summary>The positions go back to 0, 1, 2… in the same order.</summary>
     private static void CompactPositions(AppConfig config)
     {
         var ordered = config.Cameras.OrderBy(c => c.Position).ToList();

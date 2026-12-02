@@ -6,26 +6,26 @@ using System.Text.RegularExpressions;
 
 namespace CamelotView.Services;
 
-/// <summary>Quanto conta una riga del registro.</summary>
+/// <summary>How much a log line matters.</summary>
 public enum LogLevel
 {
-    /// <summary>Dettaglio utile solo a chi indaga (clic, passi interni): scritto solo con <c>--verbose</c>.</summary>
+    /// <summary>Detail useful only to whoever investigates (clicks, internal steps): written only with <c>--verbose</c>.</summary>
     Debug,
 
-    /// <summary>Cosa sta facendo il programma.</summary>
+    /// <summary>What the program is doing.</summary>
     Info,
 
-    /// <summary>Qualcosa non è andato come previsto, ma il programma ha continuato.</summary>
+    /// <summary>Something did not go as expected, but the program carried on.</summary>
     Warning,
 
-    /// <summary>Un'operazione è fallita.</summary>
+    /// <summary>An operation failed.</summary>
     Error
 }
 
 /// <summary>
-/// Scrive le righe del registro su una destinazione: ora, livello, chi scrive, messaggio.
-/// Toglie da ogni riga le credenziali che compaiono negli indirizzi (rtsp://utente:password@…),
-/// così nessuna chiamata può scriverle per sbaglio. Sta a sé, senza stato globale, per poterla provare.
+/// Writes the log lines to a target: time, level, who writes, message.
+/// Removes from every line the credentials that appear in addresses (rtsp://user:password@…),
+/// so no call can write them by mistake. It stands on its own, without global state, so it can be tested.
 /// </summary>
 public sealed partial class LogWriter
 {
@@ -39,13 +39,13 @@ public sealed partial class LogWriter
         _now = now ?? (() => DateTime.Now);
     }
 
-    /// <summary>Le righe sotto questo livello non vengono scritte.</summary>
+    /// <summary>Lines below this level are not written.</summary>
     public LogLevel MinimumLevel { get; set; } = LogLevel.Info;
 
     [GeneratedRegex(@"(\b[a-zA-Z][a-zA-Z0-9+.-]*://)[^/@\s""']+@")]
     private static partial Regex Credentials();
 
-    /// <summary>L'indirizzo senza la parte «utente:password@».</summary>
+    /// <summary>The address without the "user:password@" part.</summary>
     public static string MaskCredentials(string text) => Credentials().Replace(text, "$1***@");
 
     public void Write(LogLevel level, string source, string message, Exception? exception = null)
@@ -75,26 +75,26 @@ public sealed partial class LogWriter
             }
             catch (Exception ex) when (ex is IOException or ObjectDisposedException)
             {
-                // Un errore di scrittura sul registro non deve fermare il programma
+                // An error writing to the log must not stop the program
             }
         }
     }
 }
 
 /// <summary>
-/// Il registro del programma: un file al giorno nella cartella dei log, tenuto per una settimana.
-/// Ogni riga dice chi scrive (<c>source</c>: il nome del componente) e con che livello. Tutto il
-/// codice scrive da qui, mai con <c>Console.WriteLine</c>.
+/// The program's log: one file per day in the log folder, kept for a week.
+/// Every line says who writes (<c>source</c>: the component name) and at which level. All the
+/// code writes through here, never with <c>Console.WriteLine</c>.
 /// </summary>
 public static class Log
 {
-    // Finché Initialize non apre il file (o nei test e negli strumenti, che non lo chiamano)
-    // le righe vanno sull'uscita normale del processo
+    // Until Initialize opens the file (or in tests and tools, which do not call it)
+    // the lines go to the process's standard output
     private static LogWriter _writer = new(Console.Out);
 
     /// <summary>
-    /// Cartella in cui vengono scritti i file di log. Quella solita, salvo che l'avvio ne indichi
-    /// un'altra (<c>--log-dir</c>: serve alle prove, per non scrivere nel registro dell'utente).
+    /// Folder in which the log files are written. The usual one, unless the start-up names
+    /// another (<c>--log-dir</c>: used by the tests, so as not to write into the user's log).
     /// </summary>
     public static string LogDirectory { get; private set; } =
         Path.Combine(
@@ -102,10 +102,10 @@ public static class Log
             "CamelotView",
             "logs");
 
-    /// <summary>Percorso del file di log aperto nella sessione corrente (null se non inizializzato).</summary>
+    /// <summary>Path of the log file open in the current session (null if not initialized).</summary>
     public static string? CurrentLogFile { get; private set; }
 
-    /// <summary>Le righe sotto questo livello non vengono scritte. Di serie <see cref="LogLevel.Info"/>.</summary>
+    /// <summary>Lines below this level are not written. By default <see cref="LogLevel.Info"/>.</summary>
     public static LogLevel MinimumLevel
     {
         get => _writer.MinimumLevel;
@@ -113,10 +113,10 @@ public static class Log
     }
 
     /// <summary>
-    /// Apre il file del giorno e da lì in poi ci scrive. Se non ci riesce il programma parte lo
-    /// stesso, senza registro su file.
+    /// Opens the day's file and from then on writes into it. If it cannot, the program starts
+    /// anyway, without a log file.
     /// </summary>
-    /// <param name="directory">Un'altra cartella per i file, o null per quella solita.</param>
+    /// <param name="directory">Another folder for the files, or null for the usual one.</param>
     public static void Initialize(string? directory = null)
     {
         try
@@ -127,19 +127,19 @@ public static class Log
 
             var logPath = Path.Combine(LogDirectory, $"camelotview-{DateTime.Now:yyyyMMdd}.log");
 
-            // In aggiunta; FileShare.Read lascia aprire il file con un editor mentre il programma gira
+            // Appending; FileShare.Read lets the file be opened in an editor while the program runs
             var stream = new FileStream(logPath, FileMode.Append, FileAccess.Write, FileShare.Read);
             var file = new StreamWriter(stream, Encoding.UTF8) { AutoFlush = true };
 
             _writer = new LogWriter(file) { MinimumLevel = _writer.MinimumLevel };
             CurrentLogFile = logPath;
 
-            // Ciò che qualcun altro scrive sull'uscita del processo finisce nel registro
+            // What someone else writes to the process's output ends up in the log
             Console.SetOut(new ConsoleToLog());
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or System.Security.SecurityException)
         {
-            // Il programma deve partire anche senza registro
+            // The program must start even without a log
         }
     }
 
@@ -155,7 +155,7 @@ public static class Log
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                // Un file che non si lascia cancellare resta lì
+                // A file that cannot be deleted stays there
             }
         }
     }
@@ -171,8 +171,8 @@ public static class Log
         _writer.Write(LogLevel.Error, source, message, exception);
 
     /// <summary>
-    /// Riceve ciò che viene scritto sull'uscita del processo (per esempio da una libreria) e lo
-    /// porta nel registro, una riga per volta.
+    /// Receives what is written to the process's output (for example by a library) and
+    /// carries it into the log, one line at a time.
     /// </summary>
     private sealed class ConsoleToLog : TextWriter
     {

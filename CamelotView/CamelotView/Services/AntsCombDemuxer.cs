@@ -2,66 +2,66 @@ using System.Buffers.Binary;
 
 namespace CamelotView.Services;
 
-/// <summary>Un fotogramma video estratto dal contenitore AntsComb.</summary>
-/// <param name="IsKeyFrame">Fotogramma chiave (porta anche SPS e PPS).</param>
-/// <param name="Number">Numero progressivo del fotogramma sul registratore.</param>
-/// <param name="Time">Istante di registrazione, nell'ora locale del registratore.</param>
-/// <param name="Timestamp90k">Orologio a 90 kHz del flusso (come il timestamp RTP).</param>
-/// <param name="Width">Larghezza in pixel.</param>
-/// <param name="Height">Altezza in pixel.</param>
-/// <param name="Data">H.264 in formato Annex B (NAL preceduti da start code).</param>
+/// <summary>A video frame extracted from the AntsComb container.</summary>
+/// <param name="IsKeyFrame">Key frame (also carries SPS and PPS).</param>
+/// <param name="Number">Sequence number of the frame on the recorder.</param>
+/// <param name="Time">Recording instant, in the recorder's local time.</param>
+/// <param name="Timestamp90k">90 kHz clock of the stream (like the RTP timestamp).</param>
+/// <param name="Width">Width in pixels.</param>
+/// <param name="Height">Height in pixels.</param>
+/// <param name="Data">H.264 in Annex B format (NAL units preceded by a start code).</param>
 public readonly record struct AntsCombFrame(
     bool IsKeyFrame, uint Number, DateTime Time, uint Timestamp90k, int Width, int Height, byte[] Data);
 
 /// <summary>
-/// Demuxer del contenitore «AntsComb» (payload RTP 110), con cui i registratori
-/// antsvision inviano le registrazioni sul path <c>recording_comb</c>: a differenza
-/// del path <c>recording</c>, qui il flusso arriva senza limite di velocità, ed è
-/// ciò che permette la riproduzione a x2/x4/x8.
+/// Demuxer of the "AntsComb" container (RTP payload 110), in which antsvision
+/// recorders send recordings on the <c>recording_comb</c> path: unlike the
+/// <c>recording</c> path, here the stream arrives with no speed limit, and that is
+/// what makes x2/x4/x8 playback possible.
 ///
-/// Formato ricavato osservando il flusso di un IPNVR116D (firmware 1.2.2) e
-/// verificato decodificando l'H.264 estratto:
+/// Format worked out by observing the stream of an IPNVR116D (firmware 1.2.2) and
+/// verified by decoding the extracted H.264:
 ///
-/// Pacchetto RTP: header standard con bit di estensione; l'estensione ha profilo
-/// <c>0xC4DB</c> e 4 parole di dati (il primo byte vale 0x40 sul primo pacchetto di
-/// un fotogramma, 0x80 sull'ultimo). Dopo l'estensione, i payload messi in fila
-/// formano una sequenza di record, tutti con intestazione di 36 byte little-endian:
+/// RTP packet: standard header with the extension bit; the extension has profile
+/// <c>0xC4DB</c> and 4 data words (the first byte is 0x40 on the first packet of
+/// a frame, 0x80 on the last). After the extension, the payloads placed one after
+/// another form a sequence of records, all with a 36-byte little-endian header:
 ///
 /// <code>
-///  +0  magic        00 00 01 AB  (un record con magic 0 è un riempitivo di 36 byte)
-///  +4  tipo         flusso principale: 1 = fotogramma chiave, 9 = predetto;
-///                   flusso secondario (stream=1): 18 = chiave, 19 = predetto
-///  +8  numero       progressivo del fotogramma
-/// +12  secondi      ora locale del registratore, come secondi dal 1970
-/// +16  microsecondi dentro il secondo
-/// +20  lunghezza    byte di H.264 che seguono l'intestazione
-/// +24  larghezza (16 bit), +26 altezza (16 bit)
-/// +28  (non interpretato, osservato 8)
-/// +32  timestamp a 90 kHz
+///  +0  magic        00 00 01 AB  (a record with magic 0 is a 36-byte filler)
+///  +4  type         main stream: 1 = key frame, 9 = predicted;
+///                   sub stream (stream=1): 18 = key, 19 = predicted
+///  +8  number       sequence number of the frame
+/// +12  seconds      recorder's local time, as seconds since 1970
+/// +16  microseconds within the second
+/// +20  length       bytes of H.264 that follow the header
+/// +24  width (16 bit), +26 height (16 bit)
+/// +28  (not interpreted, observed 8)
+/// +32  90 kHz timestamp
 /// </code>
 ///
-/// La classe non fa I/O: riceve i pacchetti RTP e restituisce i fotogrammi.
+/// The class does no I/O: it receives the RTP packets and returns the frames.
 /// </summary>
 public sealed class AntsCombDemuxer
 {
     public const int PayloadType = 110;
 
     private const int RecordHeaderSize = 36;
-    private const uint FrameMagic = 0xAB010000;       // 00 00 01 AB letto little-endian
+    private const uint FrameMagic = 0xAB010000;       // 00 00 01 AB read little-endian
     private const uint KeyFrameType = 1;
     private const uint DeltaFrameType = 9;
     private const uint SubKeyFrameType = 18;
     private const uint SubDeltaFrameType = 19;
-    private const int MaxFrameSize = 16 * 1024 * 1024;   // oltre è un flusso desincronizzato
+    private const int MaxFrameSize = 16 * 1024 * 1024;   // beyond this the stream is out of sync
 
     private byte[] _buffer = new byte[512 * 1024];
     private int _start;
     private int _end;
 
-    /// <summary>Byte scartati per riallinearsi dopo dati non riconosciuti (0 in un flusso sano).</summary>
+    /// <summary>Bytes discarded to realign after unrecognized data (0 in a healthy stream).</summary>
     public long SkippedBytes { get; private set; }
 
-    /// <summary>Accoda il payload di un pacchetto RTP (header ed estensione vengono tolti qui).</summary>
+    /// <summary>Queues the payload of an RTP packet (header and extension are removed here).</summary>
     public void PushRtpPacket(ReadOnlySpan<byte> packet)
     {
         if (packet.Length < 12 || (packet[0] >> 6) != 2) return;
@@ -81,8 +81,8 @@ public sealed class AntsCombDemuxer
     }
 
     /// <summary>
-    /// Estrae il prossimo fotogramma completo, se c'è. I record che non sono video
-    /// (riempitivi, tipi sconosciuti) vengono saltati.
+    /// Extracts the next complete frame, if there is one. Records that are not video
+    /// (fillers, unknown types) are skipped.
     /// </summary>
     public bool TryReadFrame(out AntsCombFrame frame)
     {
@@ -93,7 +93,7 @@ public sealed class AntsCombDemuxer
 
             if (magic == 0)
             {
-                _start += RecordHeaderSize;      // riempitivo
+                _start += RecordHeaderSize;      // filler
                 continue;
             }
             if (magic != FrameMagic)
@@ -106,19 +106,19 @@ public sealed class AntsCombDemuxer
             uint length = BinaryPrimitives.ReadUInt32LittleEndian(header[20..]);
             if (length > MaxFrameSize)
             {
-                _start += 4;                      // intestazione non credibile: cerca la prossima
+                _start += 4;                      // implausible header: look for the next one
                 SkippedBytes += 4;
                 Resync();
                 continue;
             }
             if (_end - _start < RecordHeaderSize + (int)length)
-                break;                            // fotogramma non ancora arrivato per intero
+                break;                            // frame not yet fully arrived
 
             int dataStart = _start + RecordHeaderSize;
             _start = dataStart + (int)length;
             bool isKey = type is KeyFrameType or SubKeyFrameType;
             if (!isKey && type is not (DeltaFrameType or SubDeltaFrameType))
-                continue;                         // record non video: saltato con la sua lunghezza
+                continue;                         // non-video record: skipped by its length
 
             uint seconds = BinaryPrimitives.ReadUInt32LittleEndian(header[12..]);
             uint micros = BinaryPrimitives.ReadUInt32LittleEndian(header[16..]);
@@ -160,7 +160,7 @@ public sealed class AntsCombDemuxer
         _end += data.Length;
     }
 
-    /// <summary>Avanza fino alla prossima sequenza 00 00 01 AB (o tiene gli ultimi 3 byte).</summary>
+    /// <summary>Advances to the next 00 00 01 AB sequence (or keeps the last 3 bytes).</summary>
     private void Resync()
     {
         ReadOnlySpan<byte> magic = [0x00, 0x00, 0x01, 0xAB];

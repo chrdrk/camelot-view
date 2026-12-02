@@ -8,24 +8,24 @@ using CamelotView.Models;
 
 namespace CamelotView.Services;
 
-/// <summary>Com'è andata l'ultima lettura della configurazione.</summary>
+/// <summary>How the last read of the configuration went.</summary>
 public enum ConfigLoadOutcome
 {
-    /// <summary>File letto (o primo avvio): niente da segnalare.</summary>
+    /// <summary>File read (or first run): nothing to report.</summary>
     Normal,
 
-    /// <summary>Il file non si leggeva: la configurazione viene dalla copia di riserva, più vecchia di un salvataggio.</summary>
+    /// <summary>The file could not be read: the configuration comes from the backup copy, one save older.</summary>
     RestoredFromBackup,
 
-    /// <summary>Né il file né la copia di riserva si leggevano: si riparte da quella di serie.</summary>
+    /// <summary>Neither the file nor the backup copy could be read: it starts over from the default one.</summary>
     ResetToDefaults
 }
 
 /// <summary>
-/// Servizio per caricamento e salvataggio della configurazione.
-/// Il file non viene mai lasciato a metà: si scrive su un file temporaneo accanto e poi lo si
-/// sostituisce, tenendo il precedente come copia di riserva (<c>.bak</c>). Un file che non si
-/// legge non viene mai sovrascritto: si ripiega sulla copia di riserva e lo si mette da parte.
+/// Service that loads and saves the configuration.
+/// The file is never left half-written: it is written to a temporary file next to it and then
+/// replaced, keeping the previous one as the backup copy (<c>.bak</c>). A file that cannot be
+/// read is never overwritten: it falls back to the backup copy and the file is set aside.
 /// </summary>
 public class ConfigService
 {
@@ -38,56 +38,56 @@ public class ConfigService
     private AppConfig? _config;
 
     /// <summary>
-    /// True se un file letto conteneva la password in chiaro (configurazioni di prima della
-    /// cifratura): il prossimo salvataggio non ne tiene la copia di riserva.
+    /// True if a file read contained the password in clear text (configurations from before
+    /// encryption): the next save does not keep a backup copy of it.
     /// </summary>
     private bool _clearPasswordOnDisk;
 
     /// <summary>
-    /// True se al momento del Load() non esistevano né il file di config utente né la sua copia
-    /// di riserva (primo avvio assoluto).
+    /// True if at the time of Load() neither the user config file nor its backup copy
+    /// existed (very first run).
     /// </summary>
     public bool IsFirstRun { get; private set; }
 
-    /// <summary>Com'è andata la lettura: una vista può usarlo per avvisare l'utente.</summary>
+    /// <summary>How the read went: a view can use it to warn the user.</summary>
     public ConfigLoadOutcome LoadOutcome { get; private set; }
 
     /// <summary>
-    /// Versione del formato scritta nel file letto (<see cref="AppConfig.Version"/>): 0 per i file di
-    /// prima del campo e per la configurazione di serie creata in memoria.
+    /// Format version written in the file read (<see cref="AppConfig.Version"/>): 0 for files from
+    /// before the field and for the default configuration created in memory.
     /// </summary>
     public int LoadedVersion { get; private set; }
 
     /// <summary>
-    /// True se il file letto è stato scritto da una versione del programma più recente: i campi
-    /// che questa non conosce vanno persi al prossimo salvataggio.
+    /// True if the file read was written by a newer version of the program: the fields
+    /// this one does not know are lost at the next save.
     /// </summary>
     public bool IsFromNewerVersion => LoadedVersion > AppConfig.CurrentVersion;
 
-    /// <summary>File illeggibili spostati da parte durante la lettura (percorsi completi).</summary>
+    /// <summary>Unreadable files moved aside during the read (full paths).</summary>
     public IReadOnlyList<string> SetAsideFiles => _setAsideFiles;
 
-    /// <param name="configPath">File di configurazione dell'utente. Null = quello dell'applicazione,
-    /// in %LocalAppData%\CamelotView. I test ne passano uno temporaneo: non devono mai toccare
-    /// la configurazione vera.</param>
-    /// <param name="defaultConfigPath">Modello copiato al primo avvio. Null = quello accanto all'eseguibile.</param>
+    /// <param name="configPath">The user's configuration file. Null = the application's one,
+    /// in %LocalAppData%\CamelotView. The tests pass a temporary one: they must never touch
+    /// the real configuration.</param>
+    /// <param name="defaultConfigPath">Template copied at first run. Null = the one next to the executable.</param>
     public ConfigService(string? configPath = null, string? defaultConfigPath = null)
     {
-        // Config utente in AppData/Local (persistente tra rebuild)
+        // User config in AppData/Local (persists across rebuilds)
         var appDataDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "CamelotView");
         _configPath = configPath ?? Path.Combine(appDataDir, "config.json");
         _backupPath = _configPath + ".bak";
 
-        // Config di default nella cartella dell'applicazione
+        // Default config in the application folder
         var appDir = AppDomain.CurrentDomain.BaseDirectory;
         _defaultConfigPath = defaultConfigPath ?? Path.Combine(appDir, "Resources", "config.json");
     }
 
     /// <summary>
-    /// Carica la configurazione dal file JSON. Non lancia eccezioni per un file assente o rotto:
-    /// com'è andata lo dicono <see cref="LoadOutcome"/> e il registro.
+    /// Loads the configuration from the JSON file. It throws no exceptions for a missing or broken
+    /// file: how it went is told by <see cref="LoadOutcome"/> and the log.
     /// </summary>
     public AppConfig Load()
     {
@@ -100,22 +100,22 @@ public class ConfigService
         var (config, mustSave) = ReadOrRecover();
         UpgradeFormat(config);
 
-        // Correggi posizioni duplicate se presenti (da config vecchie)
+        // Fix duplicate positions if present (from old configs)
         mustSave |= FixDuplicatePositions(config);
 
         _config = config;
         if (mustSave)
-            Save(config); // passa da Save() così la password viene cifrata
+            Save(config); // goes through Save() so the password is encrypted
         return config;
     }
 
     /// <summary>
-    /// La lingua scelta (<see cref="AppConfig.Language"/>), letta dal file senza caricare la
-    /// configurazione e senza scrivere niente: serve all'avvio, prima di qualunque testo e prima
-    /// del controllo dell'istanza unica, quando <see cref="Load"/> non si può ancora chiamare (può
-    /// riscrivere il file, mentre un'altra istanza lo usa). Se il file non si legge prova la copia
-    /// di riserva, come <see cref="Load"/>; null se nessuno dei due la dice. Il valore non è
-    /// controllato: lo normalizza <c>AppLanguage</c>.
+    /// The chosen language (<see cref="AppConfig.Language"/>), read from the file without loading the
+    /// configuration and without writing anything: it is needed at start-up, before any text and before
+    /// the single-instance check, when <see cref="Load"/> cannot be called yet (it can
+    /// rewrite the file while another instance is using it). If the file cannot be read it tries the
+    /// backup copy, like <see cref="Load"/>; null if neither of them states it. The value is not
+    /// checked: <c>AppLanguage</c> normalizes it.
     /// </summary>
     public string? ReadLanguage()
     {
@@ -134,15 +134,15 @@ public class ConfigService
             }
             catch (Exception ex) when (ExpectedFailures.IsFileSystem(ex) || ex is JsonException)
             {
-                // File illeggibile: lo dirà Load, che lo mette da parte; qui si prova la copia di riserva
+                // Unreadable file: Load will report it and set it aside; here the backup copy is tried
             }
         }
         return null;
     }
 
     /// <summary>
-    /// Salva la configurazione su file. La password viene cifrata con DPAPI prima
-    /// della serializzazione; in memoria resta sempre in chiaro.
+    /// Saves the configuration to file. The password is encrypted with DPAPI before
+    /// serialization; in memory it always stays in clear text.
     /// </summary>
     public void Save(AppConfig config)
     {
@@ -156,22 +156,22 @@ public class ConfigService
         }
         catch (Exception ex) when (ExpectedFailures.IsFileSystem(ex) || ex is System.Text.Json.JsonException)
         {
-            // Sul log dell'applicazione (Console è rediretta su file), non solo nel debugger:
-            // una configurazione che non si salva deve lasciare traccia
-            Log.Warning("ConfigService", $"Salvataggio della configurazione fallito: {ex.Message}");
+            // In the application log (Console is redirected to a file), not only in the debugger:
+            // a configuration that does not get saved must leave a trace
+            Log.Warning("ConfigService", $"Saving the configuration failed: {ex.Message}");
         }
         finally
         {
-            // In memoria la password resta sempre in chiaro
+            // In memory the password always stays in clear text
             config.Nvr.Password = clearPassword;
         }
     }
 
-    /// <summary>Primo avvio: copia il modello distribuito con il programma, se c'è.</summary>
+    /// <summary>First run: copies the template shipped with the program, if there is one.</summary>
     private void StartFirstRun()
     {
         IsFirstRun = true;
-        Log.Info("ConfigService", "Configurazione non ancora presente: parto da quella di serie");
+        Log.Info("ConfigService", "No configuration yet: starting from the default one");
         if (!File.Exists(_defaultConfigPath))
             return;
         try
@@ -180,19 +180,19 @@ public class ConfigService
             if (!string.IsNullOrEmpty(dir))
                 Directory.CreateDirectory(dir);
             File.Copy(_defaultConfigPath, _configPath);
-            Log.Info("ConfigService", $"Config copiata in {_configPath}");
+            Log.Info("ConfigService", $"Config copied to {_configPath}");
         }
         catch (Exception ex) when (ExpectedFailures.IsFileSystem(ex))
         {
-            Log.Warning("ConfigService", $"Copia del modello di configurazione fallita: {ex.Message}");
+            Log.Warning("ConfigService", $"Copying the configuration template failed: {ex.Message}");
         }
     }
 
     /// <summary>
-    /// Legge il file; se non si legge, la copia di riserva; se nemmeno quella, la configurazione di
-    /// serie. I file illeggibili vengono messi da parte, così il salvataggio che segue non li cancella.
+    /// Reads the file; if it cannot be read, the backup copy; if not even that, the default
+    /// configuration. Unreadable files are set aside, so the save that follows does not delete them.
     /// </summary>
-    /// <returns>La configurazione e se va riscritta subito (ripresa o ricreata).</returns>
+    /// <returns>The configuration and whether it must be rewritten right away (recovered or recreated).</returns>
     private (AppConfig Config, bool MustSave) ReadOrRecover()
     {
         LoadOutcome = ConfigLoadOutcome.Normal;
@@ -201,30 +201,30 @@ public class ConfigService
             return (config, false);
 
         if (problem == null && !File.Exists(_backupPath))
-            return (CreateDefault(), true); // primo avvio senza modello: si scrive quella di serie
+            return (CreateDefault(), true); // first run without a template: the default one is written
 
         Log.Warning("ConfigService", problem == null
-            ? "File di configurazione assente ma c'è la copia di riserva: provo quella"
-            : $"File di configurazione non leggibile ({problem}): provo la copia di riserva");
+            ? "Configuration file missing but the backup copy exists: trying that"
+            : $"Configuration file not readable ({problem}): trying the backup copy");
 
         var backup = TryRead(_backupPath, out var backupProblem);
         SetAside(_configPath);
         if (backup != null)
         {
-            Log.Warning("ConfigService", "Configurazione ripresa dalla copia di riserva: le modifiche dell'ultimo salvataggio sono perse");
+            Log.Warning("ConfigService", "Configuration recovered from the backup copy: the changes of the last save are lost");
             LoadOutcome = ConfigLoadOutcome.RestoredFromBackup;
             return (backup, true);
         }
 
-        Log.Warning("ConfigService", $"Copia di riserva non leggibile ({backupProblem ?? "assente"}): riparto dalla configurazione di serie");
+        Log.Warning("ConfigService", $"Backup copy not readable ({backupProblem ?? "missing"}): starting over from the default configuration");
         SetAside(_backupPath);
         LoadOutcome = ConfigLoadOutcome.ResetToDefaults;
         return (CreateDefault(), true);
     }
 
     /// <summary>
-    /// Legge e decifra un file di configurazione. Null se il file non c'è (<paramref name="problem"/>
-    /// null) o non si legge (<paramref name="problem"/> dice perché: vuoto, troncato, JSON non valido).
+    /// Reads and decrypts a configuration file. Null if the file is not there (<paramref name="problem"/>
+    /// null) or cannot be read (<paramref name="problem"/> says why: empty, truncated, invalid JSON).
     /// </summary>
     private AppConfig? TryRead(string path, out string? problem)
     {
@@ -236,7 +236,7 @@ public class ConfigService
             var config = JsonSerializer.Deserialize<AppConfig>(File.ReadAllText(path));
             if (config == null || !HasAllSections(config))
             {
-                problem = "il file non contiene una configurazione completa";
+                problem = "the file does not contain a complete configuration";
                 return null;
             }
             if (!string.IsNullOrEmpty(config.Nvr.Password))
@@ -252,9 +252,9 @@ public class ConfigService
     }
 
     /// <summary>
-    /// Un JSON valido può avere una sezione scritta come <c>null</c> (file ritoccato a mano o
-    /// scritto a metà da un altro programma): il resto del codice le dà per presenti, quindi un
-    /// file così vale come rotto e si ripiega sulla copia di riserva.
+    /// A valid JSON can have a section written as <c>null</c> (file edited by hand or
+    /// half-written by another program): the rest of the code assumes they are present, so such a
+    /// file counts as broken and it falls back to the backup copy.
     /// </summary>
     private static bool HasAllSections(AppConfig config) =>
         config.Nvr != null && config.Layout != null && config.MotionSound != null
@@ -262,8 +262,8 @@ public class ConfigService
         && config.CustomLayouts != null && config.CustomLayouts.TrueForAll(l => l?.Channels != null);
 
     /// <summary>
-    /// Sposta un file illeggibile accanto, con la data nel nome: resta a disposizione di chi vuole
-    /// recuperarne qualcosa e il salvataggio successivo non lo tocca.
+    /// Moves an unreadable file aside, with the date in the name: it stays available to whoever wants
+    /// to recover something from it and the next save does not touch it.
     /// </summary>
     private void SetAside(string path)
     {
@@ -274,21 +274,21 @@ public class ConfigService
         {
             File.Move(path, target);
             _setAsideFiles.Add(target);
-            Log.Warning("ConfigService", $"File non leggibile messo da parte: {target}");
+            Log.Warning("ConfigService", $"Unreadable file set aside: {target}");
         }
         catch (Exception ex) when (ExpectedFailures.IsFileSystem(ex))
         {
-            Log.Warning("ConfigService", $"Impossibile mettere da parte {path}: {ex.Message}");
+            Log.Warning("ConfigService", $"Cannot set aside {path}: {ex.Message}");
         }
     }
 
     /// <summary>
-    /// Porta al formato corrente una configurazione appena letta. È l'unico punto delle conversioni:
-    /// quando il formato cambia si alza <see cref="AppConfig.CurrentVersion"/> e qui si aggiunge un
-    /// blocco <c>if (config.Version &lt; N) { … }</c> per ogni versione, in ordine. Una conversione
-    /// che deve leggere un campo rinominato o tolto ha bisogno del JSON grezzo: in quel caso la
-    /// lettura in <see cref="TryRead"/> va fatta passare da qui. Fra il formato 0 (file di prima del
-    /// campo) e l'1 non cambia niente.
+    /// Brings a configuration just read to the current format. It is the only place of the conversions:
+    /// when the format changes, <see cref="AppConfig.CurrentVersion"/> is raised and a block
+    /// <c>if (config.Version &lt; N) { … }</c> is added here for each version, in order. A conversion
+    /// that must read a renamed or removed field needs the raw JSON: in that case the
+    /// read in <see cref="TryRead"/> must be routed through here. Between format 0 (files from before
+    /// the field) and 1 nothing changes.
     /// </summary>
     private void UpgradeFormat(AppConfig config)
     {
@@ -296,14 +296,14 @@ public class ConfigService
         if (config.Version > AppConfig.CurrentVersion)
         {
             Log.Warning("ConfigService",
-                $"Configurazione scritta da una versione più recente del programma (formato {config.Version}, conosciuto fino al {AppConfig.CurrentVersion}): " +
-                "la leggo, ma i campi nuovi andranno persi al prossimo salvataggio");
+                $"Configuration written by a newer version of the program (format {config.Version}, known up to {AppConfig.CurrentVersion}): " +
+                "reading it, but the new fields will be lost at the next save");
         }
     }
 
     /// <summary>
-    /// Scrive il file senza mai lasciarlo a metà: testo completo su un file temporaneo, forzato su
-    /// disco, poi sostituzione del file vero. Il file precedente diventa la copia di riserva.
+    /// Writes the file without ever leaving it half-written: full text to a temporary file, flushed to
+    /// disk, then replacement of the real file. The previous file becomes the backup copy.
     /// </summary>
     private void WriteAtomically(string json)
     {
@@ -314,11 +314,11 @@ public class ConfigService
         var tempPath = _configPath + ".tmp";
         using (var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
         {
-            stream.Write(Encoding.UTF8.GetBytes(json)); // UTF-8 senza BOM, come File.WriteAllText
-            stream.Flush(flushToDisk: true);           // a PC spento di colpo i dati devono esserci già
+            stream.Write(Encoding.UTF8.GetBytes(json)); // UTF-8 without BOM, like File.WriteAllText
+            stream.Flush(flushToDisk: true);           // if the PC loses power the data must already be there
         }
 
-        // Un file con la password in chiaro non diventa la copia di riserva: deve sparire
+        // A file with the password in clear text does not become the backup copy: it must disappear
         var backupPath = _clearPasswordOnDisk ? null : _backupPath;
         if (File.Exists(_configPath))
             File.Replace(tempPath, _configPath, backupPath, ignoreMetadataErrors: true);
@@ -327,15 +327,15 @@ public class ConfigService
 
         if (_clearPasswordOnDisk)
         {
-            File.Delete(_backupPath); // anche una copia di riserva letta con la password in chiaro
+            File.Delete(_backupPath); // also a backup copy read with the password in clear text
             _clearPasswordOnDisk = false;
         }
     }
 
     /// <summary>
-    /// Cifra la password prima di scrivere su disco. Se la cifratura non è disponibile la password
-    /// NON viene scritta: una password in chiaro su disco è peggio che doverla reinserire al
-    /// prossimo avvio. Il resto della configurazione si salva comunque.
+    /// Encrypts the password before writing to disk. If encryption is not available the password
+    /// is NOT written: a clear-text password on disk is worse than having to enter it again at the
+    /// next start. The rest of the configuration is saved anyway.
     /// </summary>
     private static void ProtectPassword(AppConfig config)
     {
@@ -353,19 +353,19 @@ public class ConfigService
         }
         catch (Exception ex) when (ExpectedFailures.IsCrypto(ex))
         {
-            Log.Warning("ConfigService", $"Cifratura della password fallita: non viene salvata, andrà reinserita ({ex.Message})");
+            Log.Warning("ConfigService", $"Password encryption failed: it is not saved and must be entered again ({ex.Message})");
             config.Nvr.PasswordProtected = null;
         }
-        config.Nvr.Password = string.Empty; // non scrivere il chiaro su disco
+        config.Nvr.Password = string.Empty; // do not write the clear text to disk
     }
 
     /// <summary>
-    /// Decifra la password con DPAPI se presente nel campo "passwordProtected".
-    /// Migrazione trasparente: se manca il campo cifrato usa il chiaro già presente.
+    /// Decrypts the password with DPAPI if present in the "passwordProtected" field.
+    /// Transparent migration: if the encrypted field is missing it uses the clear text already there.
     /// </summary>
     private static void DecryptPassword(AppConfig config)
     {
-        if (string.IsNullOrEmpty(config.Nvr.PasswordProtected)) return; // config in chiaro (vecchio formato) o password vuota
+        if (string.IsNullOrEmpty(config.Nvr.PasswordProtected)) return; // clear-text config (old format) or empty password
         try
         {
             var encrypted = Convert.FromBase64String(config.Nvr.PasswordProtected);
@@ -374,14 +374,14 @@ public class ConfigService
         }
         catch (Exception ex) when (ExpectedFailures.IsCrypto(ex))
         {
-            // DPAPI fallisce se il file arriva da un altro utente/macchina: l'utente dovrà reinserire la password
-            Log.Warning("ConfigService", $"Impossibile decifrare la password: {ex.Message}");
+            // DPAPI fails if the file comes from another user/machine: the user will have to enter the password again
+            Log.Warning("ConfigService", $"Cannot decrypt the password: {ex.Message}");
             config.Nvr.Password = string.Empty;
         }
     }
 
     /// <summary>
-    /// Crea configurazione di default
+    /// Creates the default configuration
     /// </summary>
     private static AppConfig CreateDefault()
     {
@@ -411,18 +411,18 @@ public class ConfigService
     }
 
     /// <summary>
-    /// Corregge le posizioni duplicate nelle telecamere
+    /// Fixes duplicate positions among the cameras
     /// </summary>
-    /// <returns>True se sono state apportate modifiche</returns>
+    /// <returns>True if changes were made</returns>
     private static bool FixDuplicatePositions(AppConfig config)
     {
         var positions = config.Cameras.Select(c => c.Position).ToList();
         var uniquePositions = positions.Distinct().Count();
 
-        // Se ci sono posizioni duplicate, riassegna in base all'ordine corrente
+        // If there are duplicate positions, reassign them by the current order
         if (uniquePositions < config.Cameras.Count)
         {
-            Log.Info("ConfigService", "Rilevate posizioni duplicate, riassegno...");
+            Log.Info("ConfigService", "Duplicate positions detected, reassigning...");
             for (int i = 0; i < config.Cameras.Count; i++)
             {
                 config.Cameras[i].Position = i;

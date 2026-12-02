@@ -9,32 +9,32 @@ using LibVLCSharp.Shared;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Una sessione RTSP sul path <c>recording_comb</c>: scarica la registrazione nel
-/// contenitore AntsComb (che il registratore invia senza limite di velocità), ne
-/// estrae l'H.264 e lo offre a LibVLC come sorgente (<see cref="Input"/>), impacchettato
-/// in MPEG-TS con il tempo vero di ogni fotogramma.
+/// An RTSP session on the <c>recording_comb</c> path: it downloads the recording in the
+/// AntsComb container (which the recorder sends with no speed limit), extracts
+/// the H.264 from it and offers it to LibVLC as a source (<see cref="Input"/>), packaged
+/// in MPEG-TS with the true time of every frame.
 ///
-/// Il ritmo lo decide chi legge: LibVLC prende i dati alla velocità a cui li
-/// riproduce (x2, x4, x8…); quando la coda interna è piena questa classe smette di
-/// leggere dal socket e il TCP rallenta il registratore. Non serve quindi nessun
-/// comando di velocità verso il dispositivo, che comunque li ignora.
+/// The pace is set by the reader: LibVLC takes the data at the speed at which it
+/// plays it (x2, x4, x8…); when the internal queue is full this class stops
+/// reading from the socket and TCP slows the recorder down. So no speed command
+/// towards the device is needed, and the device ignores them anyway.
 ///
-/// Una sessione = una connessione RTSP sul dispositivo: va sempre chiusa con
-/// <see cref="Dispose"/>, che invia il TEARDOWN.
+/// One session = one RTSP connection on the device: it must always be closed with
+/// <see cref="Dispose"/>, which sends the TEARDOWN.
 /// </summary>
 public sealed class FastPlaybackSession : IDisposable
 {
-    private const int MaxQueuedBytes = 6 * 1024 * 1024;   // circa 12 s di flusso principale a x1
+    private const int MaxQueuedBytes = 6 * 1024 * 1024;   // about 12 s of main stream at x1
     private const int ConnectTimeoutMs = 4000;
     private const int ResponseTimeoutMs = 5000;
-    private const int IdleEndMs = 5000;                    // silenzio del registratore = fine dei dati
-    private const uint DuplicateWindow = 2000;             // fotogrammi all'indietro considerati ripetizione
-    private const int PollMs = 400;                       // ogni quanto il thread di rete ricontrolla la chiusura
+    private const int IdleEndMs = 5000;                    // recorder silence = end of the data
+    private const uint DuplicateWindow = 2000;             // frames backwards considered a repetition
+    private const int PollMs = 400;                       // how often the network thread rechecks for closing
     private const int KeepAliveMs = 25000;
     private const int TeardownTimeoutMs = 1500;
-    private const int TeardownQuietMs = 250;               // silenzio dopo il TEARDOWN che vale come «sessione chiusa»
+    private const int TeardownQuietMs = 250;               // silence after the TEARDOWN that counts as "session closed"
 
-    private readonly string _requestUrl;      // senza credenziali
+    private readonly string _requestUrl;      // without credentials
     private readonly string _authHeader;
     private readonly string _host;
     private readonly int _port;
@@ -43,17 +43,17 @@ public sealed class FastPlaybackSession : IDisposable
     private readonly object _lock = new();
     private readonly Queue<AntsCombFrame> _queue = new();
     private int _queuedBytes;
-    private AntsCombFrame _current;           // fotogramma che LibVLC sta leggendo
+    private AntsCombFrame _current;           // frame LibVLC is reading
     private int _currentOffset;
     private bool _hasCurrent;
-    private bool _completed;                  // il registratore ha finito (o la sessione è caduta)
-    private bool _aborted;                    // chi legge non vuole più dati
+    private bool _completed;                  // the recorder has finished (or the session dropped)
+    private bool _aborted;                    // the reader wants no more data
     private DateTime? _lastPulledTime;
     private long _bytesPulled;
     private int _framesSeen;
 
-    // Impacchettamento in TS: il PTS è il timestamp a 90 kHz del registratore, riportato a
-    // partire da PtsOrigin sul primo fotogramma
+    // Packaging in TS: the PTS is the recorder's 90 kHz timestamp, shifted to
+    // start from PtsOrigin on the first frame
     private const long PtsOrigin = 180000;
     private readonly H264TsMuxer _muxer = new();
     private uint _firstTs;
@@ -65,20 +65,20 @@ public sealed class FastPlaybackSession : IDisposable
     private TcpClient? _client;
     private bool _disposed;
 
-    /// <summary>Sorgente da passare a <c>new Media(libVLC, session.Input, …)</c>.</summary>
+    /// <summary>Source to pass to <c>new Media(libVLC, session.Input, …)</c>.</summary>
     public MediaInput Input { get; }
 
-    /// <summary>Errore che ha chiuso la sessione, se c'è stato.</summary>
+    /// <summary>Error that closed the session, if there was one.</summary>
     public string? Error { get; private set; }
 
-    /// <summary>True finché la connessione con il registratore è in piedi.</summary>
+    /// <summary>True while the connection with the recorder is up.</summary>
     public bool IsConnected { get; private set; }
 
-    /// <summary>Byte di H.264 estratti finora (per il log).</summary>
+    /// <summary>Bytes of H.264 extracted so far (for the log).</summary>
     public long TotalBytes { get; private set; }
 
-    /// <param name="url">URL <c>recording_comb</c> completo, con le credenziali nella forma rtsp://utente:password@host.</param>
-    /// <param name="stopTime">Fine dell'intervallo richiesto (ora locale del registratore).</param>
+    /// <param name="url">Full <c>recording_comb</c> URL, with the credentials in the form rtsp://user:password@host.</param>
+    /// <param name="stopTime">End of the requested interval (recorder's local time).</param>
     public FastPlaybackSession(string url, DateTime stopTime)
     {
         var uri = new Uri(url);
@@ -92,21 +92,21 @@ public sealed class FastPlaybackSession : IDisposable
     }
 
     /// <summary>
-    /// Istante di registrazione del primo fotogramma della sessione: è il punto zero dei
-    /// tempi dati a LibVLC, quindi «posizione = questo istante + tempo riportato dal player».
+    /// Recording instant of the session's first frame: it is the zero point of the
+    /// times given to LibVLC, hence "position = this instant + time reported by the player".
     /// </summary>
     public DateTime? FirstFrameTime
     {
         get { lock (_lock) return _firstFrameTime; }
     }
 
-    /// <summary>Istante di registrazione dell'ultimo fotogramma consegnato a LibVLC.</summary>
+    /// <summary>Recording instant of the last frame delivered to LibVLC.</summary>
     public DateTime? LastPulledTime
     {
         get { lock (_lock) return _lastPulledTime; }
     }
 
-    /// <summary>Apre la connessione in un thread dedicato. Gli errori finiscono in <see cref="Error"/>.</summary>
+    /// <summary>Opens the connection on a dedicated thread. Errors end up in <see cref="Error"/>.</summary>
     public void Start()
     {
         _thread = new Thread(Run) { IsBackground = true, Name = "FastPlayback" };
@@ -114,8 +114,8 @@ public sealed class FastPlaybackSession : IDisposable
     }
 
     /// <summary>
-    /// Aspetta il primo fotogramma. Ritorna false se la sessione non parte entro il tempo dato
-    /// (il motivo, se noto, è in <see cref="Error"/>).
+    /// Waits for the first frame. Returns false if the session does not start within the given time
+    /// (the reason, if known, is in <see cref="Error"/>).
     /// </summary>
     public bool WaitForFirstFrame(int timeoutMs)
     {
@@ -133,8 +133,8 @@ public sealed class FastPlaybackSession : IDisposable
     }
 
     /// <summary>
-    /// Sblocca subito chi sta leggendo (LibVLC riceve fine flusso). Va chiamato PRIMA di
-    /// fermare il player: una lettura bloccata impedirebbe a LibVLC di fermarsi.
+    /// Unblocks the reader right away (LibVLC receives end of stream). It must be called BEFORE
+    /// stopping the player: a blocked read would prevent LibVLC from stopping.
     /// </summary>
     public void Abort()
     {
@@ -146,8 +146,8 @@ public sealed class FastPlaybackSession : IDisposable
     }
 
     /// <summary>
-    /// Chiude la connessione con il registratore (TEARDOWN) lasciando a LibVLC ciò che
-    /// è già in coda: serve per le pause lunghe, per non tenere occupata una sessione.
+    /// Closes the connection with the recorder (TEARDOWN) leaving LibVLC what is
+    /// already queued: it is used for long pauses, so as not to keep a session busy.
     /// </summary>
     public void CloseNetwork()
     {
@@ -167,9 +167,9 @@ public sealed class FastPlaybackSession : IDisposable
         Input.Dispose();
     }
 
-    // ---- thread di rete -----------------------------------------------------------
+    // ---- network thread -----------------------------------------------------------
 
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Maintainability", "CA1502:Avoid excessive complexity", Justification = "Debito contato: metodo con troppi rami, da spezzare")]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Maintainability", "CA1502:Avoid excessive complexity", Justification = "Counted debt: method with too many branches, to be split")]
     private void Run()
     {
         string? session = null;
@@ -220,8 +220,8 @@ public sealed class FastPlaybackSession : IDisposable
             if (!sm.Success) throw new InvalidOperationException(RecordingsText.SetupWithoutSession);
             session = sm.Groups[1].Value.Trim();
 
-            // Niente «Range: npt=0-»: su questo path il registratore lo tratta come un salto,
-            // cioè manda il primo secondo e mezzo, ricomincia da capo e lo rimanda
+            // No "Range: npt=0-": on this path the recorder treats it as a seek,
+            // that is it sends the first second and a half, starts over and sends it again
             Send("PLAY", _requestUrl);
             var play = reader.ReadResponse();
             if (!play.StartsWith("RTSP/1.0 200", StringComparison.Ordinal))
@@ -230,13 +230,13 @@ public sealed class FastPlaybackSession : IDisposable
             IsConnected = true;
             Pump(reader, () => Send("GET_PARAMETER", _requestUrl), token);
         }
-        catch (OperationCanceledException) { /* chiusura richiesta */ }
+        catch (OperationCanceledException) { /* closing requested */ }
         catch (Exception ex) when (ex is IOException or SocketException or TimeoutException or InvalidOperationException or AggregateException)
         {
             if (!_cts.IsCancellationRequested)
             {
                 Error = ex is AggregateException agg ? agg.GetBaseException().Message : ex.Message;
-                Log.Warning("FastPlayback", $"Sessione interrotta: {Error}");
+                Log.Warning("FastPlayback", $"Session interrupted: {Error}");
             }
         }
         finally
@@ -244,14 +244,14 @@ public sealed class FastPlaybackSession : IDisposable
             IsConnected = false;
             if (session != null && stream != null)
             {
-                // TEARDOWN: libera subito la sessione sul dispositivo
+                // TEARDOWN: frees the session on the device right away
                 try
                 {
                     stream.WriteTimeout = TeardownTimeoutMs;
                     Send("TEARDOWN", _requestUrl);
                     DrainAfterTeardown(stream);
                 }
-                catch (IOException) { /* il socket potrebbe già essere caduto */ }
+                catch (IOException) { /* the socket may already have dropped */ }
                 catch (ObjectDisposedException) { }
             }
             try { _client?.Client.Shutdown(SocketShutdown.Both); }
@@ -263,20 +263,20 @@ public sealed class FastPlaybackSession : IDisposable
                 _completed = true;
                 Monitor.PulseAll(_lock);
             }
-            Log.Info("FastPlayback", $"Sessione chiusa, {TotalBytes / 1024} kB di video");
+            Log.Info("FastPlayback", $"Session closed, {TotalBytes / 1024} kB of video");
         }
     }
 
     /// <summary>
-    /// Dopo il TEARDOWN continua a leggere (scartando) finché il registratore smette di
-    /// inviare, e solo allora lascia chiudere il collegamento.
+    /// After the TEARDOWN it keeps reading (discarding) until the recorder stops
+    /// sending, and only then lets the connection close.
     ///
-    /// Su questo path il registratore spinge dati alla massima velocità: se si chiude
-    /// subito, con dati ancora in arrivo, la chiusura parte come RESET e il TEARDOWN può
-    /// non essere mai elaborato. La sessione allora resta contata sul dispositivo fino al
-    /// suo timeout (un minuto circa) e, dopo poche riproduzioni chiuse così, il
-    /// registratore accetta le nuove sessioni ma non manda più nulla. Osservato
-    /// sull'IPNVR116D: 16 sessioni aperte e chiuse in 25 secondi lo hanno bloccato.
+    /// On this path the recorder pushes data at full speed: if the connection is closed
+    /// right away, with data still arriving, the close goes out as a RESET and the TEARDOWN may
+    /// never be processed. The session then stays counted on the device until its
+    /// timeout (about a minute) and, after a few playbacks closed this way, the
+    /// recorder accepts new sessions but no longer sends anything. Observed
+    /// on the IPNVR116D: 16 sessions opened and closed in 25 seconds blocked it.
     /// </summary>
     private static void DrainAfterTeardown(NetworkStream stream)
     {
@@ -287,16 +287,16 @@ public sealed class FastPlaybackSession : IDisposable
         {
             try
             {
-                if (stream.Read(scratch, 0, scratch.Length) <= 0) return;   // chiuso dal registratore
+                if (stream.Read(scratch, 0, scratch.Length) <= 0) return;   // closed by the recorder
             }
             catch (IOException ex) when (ex.InnerException is SocketException { SocketErrorCode: SocketError.TimedOut })
             {
-                return;                                                      // silenzio: ha smesso di inviare
+                return;                                                      // silence: it has stopped sending
             }
         }
     }
 
-    /// <summary>Legge i pacchetti, estrae i fotogrammi e li mette in coda finché c'è posto.</summary>
+    /// <summary>Reads the packets, extracts the frames and queues them while there is room.</summary>
     private void Pump(RtspInterleavedReader reader, Action keepAlive, CancellationToken token)
     {
         var demuxer = new AntsCombDemuxer();
@@ -304,8 +304,8 @@ public sealed class FastPlaybackSession : IDisposable
         long lastData = Environment.TickCount64;
         uint lastNumber = 0;
         bool hasLast = false;
-        // Letture brevi: il thread deve accorgersi presto di una chiusura richiesta, per
-        // mandare il TEARDOWN lui stesso invece di farsi chiudere il socket sotto i piedi
+        // Short reads: the thread must notice a requested close quickly, so that it
+        // sends the TEARDOWN itself instead of having the socket closed under its feet
         reader.Stream.ReadTimeout = PollMs;
 
         while (!token.IsCancellationRequested)
@@ -314,31 +314,31 @@ public sealed class FastPlaybackSession : IDisposable
             try
             {
                 packet = reader.ReadPacket(out int channel);
-                if (packet == null) return;                 // connessione chiusa dal registratore
+                if (packet == null) return;                 // connection closed by the recorder
                 lastData = Environment.TickCount64;
                 if (channel != 0) continue;                 // RTCP
             }
             catch (IOException ex) when (ex.InnerException is SocketException { SocketErrorCode: SocketError.TimedOut })
             {
-                // Lo stato del lettore resta valido: un pacchetto arrivato a metà si completa al giro dopo
-                if (Environment.TickCount64 - lastData >= IdleEndMs) return;   // il registratore ha finito
+                // The reader's state stays valid: a half-arrived packet is completed on the next round
+                if (Environment.TickCount64 - lastData >= IdleEndMs) return;   // the recorder has finished
                 continue;
             }
 
             demuxer.PushRtpPacket(packet);
             while (demuxer.TryReadFrame(out var frame))
             {
-                // Difesa da un flusso che riparte poco più indietro: i fotogrammi già
-                // consegnati (stesso numero progressivo) sarebbero un salto all'indietro a schermo
+                // Defense against a stream that restarts slightly further back: the frames already
+                // delivered (same sequence number) would be a jump backwards on screen
                 if (hasLast && frame.Number <= lastNumber && lastNumber - frame.Number < DuplicateWindow)
                     continue;
                 lastNumber = frame.Number;
                 hasLast = true;
                 if (!Enqueue(frame, token)) return;
-                if (frame.Time >= _stopTime) return;        // oltre la fine richiesta
+                if (frame.Time >= _stopTime) return;        // past the requested end
             }
 
-            lastData = Environment.TickCount64;             // il tempo passato in coda piena non è silenzio
+            lastData = Environment.TickCount64;             // time spent with the queue full is not silence
             if (Environment.TickCount64 - lastKeepAlive > KeepAliveMs)
             {
                 keepAlive();
@@ -347,7 +347,7 @@ public sealed class FastPlaybackSession : IDisposable
         }
     }
 
-    /// <summary>Accoda un fotogramma, aspettando se la coda è piena. False se la sessione va chiusa.</summary>
+    /// <summary>Queues a frame, waiting if the queue is full. False if the session must be closed.</summary>
     private bool Enqueue(AntsCombFrame frame, CancellationToken token)
     {
         lock (_lock)
@@ -361,8 +361,8 @@ public sealed class FastPlaybackSession : IDisposable
                 _firstTs = frame.Timestamp90k;
                 _firstFrameTime = frame.Time;
             }
-            // Differenza a 32 bit con segno: regge il riavvolgimento del contatore. Il PTS non
-            // deve mai tornare indietro, altrimenti LibVLC scarta i fotogrammi.
+            // Signed 32-bit difference: it survives the counter wrapping around. The PTS must
+            // never go backwards, otherwise LibVLC discards the frames.
             long pts = PtsOrigin + (int)(frame.Timestamp90k - _firstTs);
             if (pts <= _lastPts) pts = _lastPts + 1;
             _lastPts = pts;
@@ -377,7 +377,7 @@ public sealed class FastPlaybackSession : IDisposable
         }
     }
 
-    /// <summary>Lettura da parte di LibVLC: copia il flusso TS nel suo buffer. 0 = fine flusso.</summary>
+    /// <summary>Read by LibVLC: copies the TS stream into its buffer. 0 = end of stream.</summary>
     private int Read(IntPtr buffer, int length)
     {
         lock (_lock)
@@ -407,20 +407,20 @@ public sealed class FastPlaybackSession : IDisposable
                 _lastPulledTime = _current.Time;
                 _hasCurrent = false;
                 _current = default;
-                Monitor.PulseAll(_lock);          // c'è di nuovo posto in coda
+                Monitor.PulseAll(_lock);          // there is room in the queue again
             }
             return n;
         }
     }
 
     /// <summary>
-    /// Sorgente LibVLC alimentata dalla coda della sessione.
+    /// LibVLC source fed by the session's queue.
     ///
-    /// Si dichiara riposizionabile anche se non lo è: per una sorgente fornita
-    /// dall'applicazione LibVLC regola il ritmo di lettura (e accetta pausa e cambio di
-    /// velocità) solo se esiste una funzione di riposizionamento; senza, legge tutto alla
-    /// massima velocità come farebbe con una diretta. L'unico «salto» accettato è quello
-    /// sul punto in cui si è già.
+    /// It declares itself seekable even though it is not: for a source provided by the
+    /// application, LibVLC paces the reading (and accepts pause and speed
+    /// changes) only if a seek function exists; without one, it reads everything at
+    /// full speed as it would with a live stream. The only "seek" accepted is the one
+    /// to the point where it already is.
     /// </summary>
     private sealed class QueueInput : MediaInput
     {
@@ -434,7 +434,7 @@ public sealed class FastPlaybackSession : IDisposable
 
         public override bool Open(out ulong size)
         {
-            size = ulong.MaxValue;      // lunghezza non nota
+            size = ulong.MaxValue;      // length not known
             return true;
         }
 

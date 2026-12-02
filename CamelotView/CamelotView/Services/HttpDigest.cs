@@ -7,9 +7,9 @@ using System.Text.RegularExpressions;
 namespace CamelotView.Services;
 
 /// <summary>
-/// L'autenticazione HTTP Digest (RFC 2617, MD5) che l'interfaccia web del registratore chiede a
-/// ogni richiesta: legge la sfida del dispositivo e costruisce l'intestazione di risposta. Solo
-/// calcolo, niente rete.
+/// The HTTP Digest authentication (RFC 2617, MD5) that the recorder's web interface requires on
+/// every request: it reads the device's challenge and builds the response header. Computation
+/// only, no network.
 /// </summary>
 public sealed class HttpDigest
 {
@@ -19,10 +19,10 @@ public sealed class HttpDigest
     private string? _opaque;
     private int _nonceCount;
 
-    /// <summary>Vero quando il dispositivo ha già mandato la sua sfida e si può rispondere.</summary>
+    /// <summary>True when the device has already sent its challenge and an answer can be given.</summary>
     public bool HasChallenge => _realm != null && _nonce != null;
 
-    /// <summary>Legge la sfida dall'intestazione <c>WWW-Authenticate</c> del dispositivo.</summary>
+    /// <summary>Reads the challenge from the device's <c>WWW-Authenticate</c> header.</summary>
     public void ReadChallenge(string wwwAuthenticate)
     {
         var realm = Regex.Match(wwwAuthenticate, @"realm=""([^""]+)""");
@@ -32,16 +32,16 @@ public sealed class HttpDigest
 
         if (realm.Success) _realm = realm.Groups[1].Value;
         if (nonce.Success) _nonce = nonce.Groups[1].Value;
-        if (qop.Success) _qop = qop.Groups[1].Value.Split(',')[0];   // la prima forma offerta
+        if (qop.Success) _qop = qop.Groups[1].Value.Split(',')[0];   // the first form offered
         if (opaque.Success) _opaque = opaque.Groups[1].Value;
 
         _nonceCount = 0;
     }
 
     /// <summary>
-    /// L'intestazione <c>Authorization</c> per una richiesta; vuota se la sfida non è ancora arrivata.
+    /// The <c>Authorization</c> header for a request; empty if the challenge has not arrived yet.
     /// </summary>
-    /// <param name="clientNonce">Il numero casuale del client; di norma generato qui, fissato solo nei test.</param>
+    /// <param name="clientNonce">The client's random number; normally generated here, fixed only in tests.</param>
     public string BuildHeader(string username, string password, string method, string uri, string? clientNonce = null)
     {
         if (!HasChallenge) return string.Empty;
@@ -66,6 +66,6 @@ public sealed class HttpDigest
     }
 
     [SuppressMessage("Security", "CA5351:Do Not Use Broken Cryptographic Algorithms",
-        Justification = "MD5 è imposto dall'autenticazione HTTP Digest del registratore (RFC 2617), non è una scelta del programma")]
+        Justification = "MD5 is imposed by the recorder's HTTP Digest authentication (RFC 2617), it is not the program's choice")]
     private static string Md5(string input) => Convert.ToHexStringLower(MD5.HashData(Encoding.UTF8.GetBytes(input)));
 }

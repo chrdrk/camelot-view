@@ -4,12 +4,12 @@ using CamelotView.Localization;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Le righe «voce: valore» della pagina Dispositivo, composte da ciò che il registratore dichiara.
-/// Solo testo a partire dai dati già letti: niente rete e niente interfaccia, così si può provare.
+/// The "label: value" rows of the Device page, built from what the recorder declares.
+/// Only text from data already read: no network and no interface, so it can be tested.
 /// </summary>
 public static class DeviceSummary
 {
-    /// <summary>La scheda «Dispositivo». Le voci senza valore non compaiono.</summary>
+    /// <summary>The "Device" tab. Labels without a value do not appear.</summary>
     public static List<(string Label, string Value)> DeviceRows(string address, NvrDeviceInfo info, NvrSystemInfo? system)
     {
         var rows = new List<(string, string)>();
@@ -29,8 +29,8 @@ public static class DeviceSummary
         Add(DeviceText.RowChannels, info.ChannelCount.ToString(CultureInfo.InvariantCulture));
         Add(DeviceText.RowPorts, $"HTTP {info.HttpPort} · RTSP {info.RtspPort} · RTMP {info.RtmpPort} · DVR {info.DvrPort}");
 
-        // L'accesso riporta un numero di ingressi d'allarme poco credibile (29 sul dispositivo di
-        // riferimento): quando c'è, si preferisce il valore dei parametri del dispositivo
+        // The login reports an implausible number of alarm inputs (29 on the reference
+        // device): when present, the value from the device parameters is preferred
         var alarmIn = system is { AlarmInCount: > 0 } ? system.AlarmInCount : info.AlarmInCount;
         var alarmOut = system is { AlarmOutCount: > 0 } ? system.AlarmOutCount : info.AlarmOutCount;
         Add(DeviceText.RowAlarmInputsOutputs,
@@ -42,8 +42,8 @@ public static class DeviceSummary
         return rows;
     }
 
-    /// <summary>La scheda «Rete e ora»: prima la rete, poi l'orologio. Ciò che non è stato letto manca.</summary>
-    /// <param name="now">L'ora di questo PC, per dire di quanto si scosta l'orologio del dispositivo.</param>
+    /// <summary>The "Network and time" tab: first the network, then the clock. What was not read is missing.</summary>
+    /// <param name="now">The time of this PC, to tell how far the device's clock drifts.</param>
     public static List<(string Label, string Value)> NetworkRows(NvrNetworkInfo? net, NvrTimeInfo? time, DateTime now)
     {
         var rows = new List<(string, string)>();
@@ -52,7 +52,7 @@ public static class DeviceSummary
         return rows;
     }
 
-    /// <summary>Cosa manca nella scheda «Rete e ora»; vuoto se è stato letto tutto.</summary>
+    /// <summary>What is missing in the "Network and time" tab; empty if everything was read.</summary>
     public static string NetworkStatus(NvrNetworkInfo? net, NvrTimeInfo? time) => (net, time) switch
     {
         (null, null) => DeviceText.NetworkDataNotAvailable,
@@ -61,7 +61,7 @@ public static class DeviceSummary
         _ => string.Empty
     };
 
-    /// <summary>Differenza fra l'ora del dispositivo e quella del PC, se conta (da due minuti in su).</summary>
+    /// <summary>Difference between the device's time and the PC's, if it matters (from two minutes up).</summary>
     public static string DescribeDrift(DateTime deviceTime, DateTime now)
     {
         var delta = deviceTime - now;
@@ -72,7 +72,7 @@ public static class DeviceSummary
             : "  " + TextLookup.Format(DeviceText.DriftHours, delta.TotalHours);
     }
 
-    /// <summary>«attivo» o «disattivo».</summary>
+    /// <summary>"enabled" or "disabled".</summary>
     private static string OnOff(bool enabled) => enabled ? DeviceText.Enabled : DeviceText.Disabled;
 
     private static void AddNetwork(List<(string, string)> rows, NvrNetworkInfo net)
@@ -122,9 +122,9 @@ public static class DeviceSummary
                 : DeviceText.DaylightSavingDisabled));
     }
 
-    // ------------------------------------------------------------------ Dischi
+    // ------------------------------------------------------------------ Disks
 
-    /// <summary>Una dimensione data in MB, nell'unità più leggibile.</summary>
+    /// <summary>A size given in MB, in the most readable unit.</summary>
     public static string FormatSize(long megabytes)
     {
         if (megabytes <= 0) return "0 MB";
@@ -133,10 +133,10 @@ public static class DeviceSummary
         return $"{megabytes} MB";
     }
 
-    /// <summary>Lo spazio occupato di un disco, in MB (mai negativo).</summary>
+    /// <summary>The used space of a disk, in MB (never negative).</summary>
     public static long UsedMb(DiskInfo disk) => Math.Max(0, disk.CapacityMb - disk.FreeMb);
 
-    /// <summary>La riga di dettaglio di un alloggiamento: occupazione o «nessun disco».</summary>
+    /// <summary>The detail row of a slot: usage or "no disk".</summary>
     public static string DiskDetail(DiskInfo disk)
     {
         if (!disk.Present) return DeviceText.DiskSlotEmpty;
@@ -145,7 +145,7 @@ public static class DeviceSummary
                (disk.CapacityMb > 0 ? " " + TextLookup.Format(DeviceText.DiskUsedPercent, (double)used / disk.CapacityMb) : "");
     }
 
-    /// <summary>Lo stato di un alloggiamento, come lo codifica il firmware.</summary>
+    /// <summary>The state of a slot, as the firmware encodes it.</summary>
     public static string DiskState(DiskInfo disk) =>
         (disk.Present ? DescribeDiskStatus(disk.Status) : DeviceText.DiskAbsent) + (disk.Recording ? " · " + DeviceText.DiskRecording : "");
 
@@ -156,7 +156,7 @@ public static class DeviceSummary
         _ => TextLookup.Format(DeviceText.DiskStatusCode, status)
     };
 
-    /// <summary>Il totale della scheda «Dischi» (almeno un alloggiamento).</summary>
+    /// <summary>The total of the "Disks" tab (at least one slot).</summary>
     public static string DisksStatus(IReadOnlyCollection<DiskInfo> disks)
     {
         var present = disks.Where(d => d.Present).ToList();
@@ -167,9 +167,9 @@ public static class DeviceSummary
             : TextLookup.Format(DeviceText.DisksSummary, present.Count, disks.Count, FormatSize(freeMb), FormatSize(totalMb));
     }
 
-    // ------------------------------------------------------------------ Canali, piani, movimento
+    // ------------------------------------------------------------------ Channels, schedules, motion
 
-    /// <summary>Il protocollo con cui il registratore parla con la telecamera di un canale.</summary>
+    /// <summary>The protocol the recorder uses to talk to a channel's camera.</summary>
     public static string Protocol(int protocol) => protocol switch
     {
         0 => "ONVIF",
@@ -180,12 +180,12 @@ public static class DeviceSummary
         _ => TextLookup.Format(DeviceText.TypeNumber, protocol)
     };
 
-    /// <summary>Lo stato delle schede lette canale per canale: quanti letti e quanti no.</summary>
+    /// <summary>The state of the tabs read channel by channel: how many read and how many not.</summary>
     public static string ChannelsRead(int channels, int failed) => failed == 0
         ? TextLookup.Format(DeviceText.ChannelsAll, channels)
         : TextLookup.Format(DeviceText.ChannelsPartial, channels - failed, failed);
 
-    /// <summary>I giorni della settimana abbreviati, da lunedì: letti a ogni uso, nella lingua dell'interfaccia.</summary>
+    /// <summary>The abbreviated days of the week, from Monday: read at every use, in the interface language.</summary>
     private static string[] DayNames =>
     [
         DeviceText.DayMonday, DeviceText.DayTuesday, DeviceText.DayWednesday, DeviceText.DayThursday,
@@ -193,8 +193,8 @@ public static class DeviceSummary
     ];
 
     /// <summary>
-    /// Le fasce di un piano di registrazione: i giorni consecutivi con lo stesso orario vengono
-    /// raggruppati (es. «Lun–Dom 00:00–23:59»).
+    /// The time slots of a recording schedule: consecutive days with the same hours are
+    /// grouped (e.g. "Mon–Sun 00:00–23:59").
     /// </summary>
     public static string Schedule(RecordPlanInfo plan)
     {
@@ -217,7 +217,7 @@ public static class DeviceSummary
     private static string DaySlots(int[][] day)
     {
         var slots = day
-            .Where(slot => slot.Length >= 4 && !(slot[0] == 0 && slot[1] == 0 && slot[2] == 0 && slot[3] == 0)) // fascia vuota
+            .Where(slot => slot.Length >= 4 && !(slot[0] == 0 && slot[1] == 0 && slot[2] == 0 && slot[3] == 0)) // empty slot
             .Select(slot => $"{slot[0]:00}:{slot[1]:00}–{slot[2]:00}:{slot[3]:00}")
             .ToList();
         return slots.Count == 0 ? DeviceText.NoTimeSlot : string.Join(", ", slots);
@@ -229,7 +229,7 @@ public static class DeviceSummary
         return index >= 0 && index < days.Length ? days[index] : TextLookup.Format(DeviceText.DayNumber, index + 1);
     }
 
-    /// <summary>L'area sorvegliata dal rilevamento di movimento, dalla griglia delle celle.</summary>
+    /// <summary>The area watched by motion detection, from the grid of cells.</summary>
     public static string MotionArea(MotionDetectionParams motion)
     {
         var rows = motion.Grid.Length;
@@ -243,11 +243,11 @@ public static class DeviceSummary
             : TextLookup.Format(DeviceText.MotionCells, active, total, rows, cols, (double)active / total);
     }
 
-    // ------------------------------------------------------------------ Sessioni
+    // ------------------------------------------------------------------ Sessions
 
     /// <summary>
-    /// Le sessioni aperte sul registratore raggruppate per origine, la più numerosa per prima:
-    /// quante, con quali utenti e l'ultimo accesso.
+    /// The sessions open on the recorder grouped by origin, the largest first:
+    /// how many, with which users and the last login.
     /// </summary>
     public static List<(string Origin, int Count, string Users, string LastLogin)> SessionGroups(IEnumerable<OnlineUserInfo> sessions) =>
         sessions

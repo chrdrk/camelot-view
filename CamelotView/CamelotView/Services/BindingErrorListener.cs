@@ -4,11 +4,11 @@ using System.Text;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Gli errori dei collegamenti ai dati di WPF (un <c>Binding</c> con un percorso che non esiste,
-/// un tipo che non si converte) finiscono nel registro come avvisi <c>[Binding]</c>. Di suo WPF li
-/// scrive solo nella finestra di output del debugger: senza, un collegamento sbagliato lascia un
-/// campo vuoto senza dire niente. Con questo ascoltatore li vede anche chi legge il registro, e
-/// uno script che guida l'interfaccia può controllare che non ce ne siano.
+/// WPF data binding errors (a <c>Binding</c> with a path that does not exist, a type that does
+/// not convert) end up in the log as <c>[Binding]</c> warnings. On its own WPF writes them only
+/// to the debugger's output window: without one, a wrong binding leaves a field empty without
+/// saying anything. With this listener whoever reads the log sees them too, and a script that
+/// drives the interface can check that there are none.
 /// </summary>
 public sealed class BindingErrorListener : TraceListener
 {
@@ -16,31 +16,31 @@ public sealed class BindingErrorListener : TraceListener
     private readonly StringBuilder _pending = new();
     private readonly object _lock = new();
 
-    /// <param name="write">Dove va ogni errore; di serie il registro, i test passano il loro.</param>
+    /// <param name="write">Where each error goes; by default the log, the tests pass their own.</param>
     public BindingErrorListener(Action<string>? write = null)
     {
         _write = write ?? (message => Log.Warning("Binding", message));
     }
 
     /// <summary>
-    /// Collega un ascoltatore, anche senza debugger. L'applicazione lo chiama una volta all'avvio,
-    /// senza argomenti (scrive nel registro); i test passano <paramref name="write"/> e poi lo
-    /// staccano con <see cref="Unregister"/>.
+    /// Attaches a listener, even without a debugger. The application calls it once at start-up,
+    /// with no arguments (it writes to the log); the tests pass <paramref name="write"/> and then
+    /// detach it with <see cref="Unregister"/>.
     /// </summary>
     public static BindingErrorListener Register(Action<string>? write = null)
     {
-        // Senza debugger WPF non crea nemmeno le sorgenti di tracciamento: Refresh le accende.
-        // Va fatto prima di aggiungere l'ascoltatore, perché rilegge la configurazione delle sorgenti
+        // Without a debugger WPF does not even create the trace sources: Refresh turns them on.
+        // It must be done before adding the listener, because it rereads the sources' configuration
         PresentationTraceSources.Refresh();
         var listener = new BindingErrorListener(write);
         var source = PresentationTraceSources.DataBindingSource;
         source.Listeners.Add(listener);
-        // Errori e avvisi; i messaggi informativi (attivati per un singolo Binding) restano fuori
+        // Errors and warnings; informational messages (turned on for a single Binding) stay out
         source.Switch.Level = SourceLevels.Warning;
         return listener;
     }
 
-    /// <summary>Stacca un ascoltatore collegato con <see cref="Register"/>.</summary>
+    /// <summary>Detaches a listener attached with <see cref="Register"/>.</summary>
     public static void Unregister(BindingErrorListener listener) =>
         PresentationTraceSources.DataBindingSource.Listeners.Remove(listener);
 
@@ -50,7 +50,7 @@ public sealed class BindingErrorListener : TraceListener
     public override void TraceEvent(TraceEventCache? eventCache, string source, TraceEventType eventType, int id, string? format, params object?[]? args) =>
         _write(args is { Length: > 0 } && format != null ? string.Format(System.Globalization.CultureInfo.InvariantCulture, format, args) : format ?? string.Empty);
 
-    // Le scritture libere (non passano da TraceEvent): una riga del registro per ogni riga completa
+    // Free-form writes (they do not go through TraceEvent): one log line for each complete line
     public override void Write(string? message)
     {
         lock (_lock) _pending.Append(message);

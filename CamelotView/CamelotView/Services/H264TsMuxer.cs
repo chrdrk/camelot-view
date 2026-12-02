@@ -1,24 +1,24 @@
 namespace CamelotView.Services;
 
 /// <summary>
-/// Impacchetta fotogrammi H.264 (Annex B) in un flusso MPEG-TS minimo, con un solo
-/// programma e una sola traccia video.
+/// Packages H.264 frames (Annex B) into a minimal MPEG-TS stream, with a single
+/// program and a single video track.
 ///
-/// Serve a dare a LibVLC i tempi veri dei fotogrammi: con l'H.264 «nudo» LibVLC deve
-/// inventarsi una cadenza fissa e non sa dire a che punto è la riproduzione; con il
-/// TS ogni fotogramma porta il suo istante (PTS) e il player riporta la posizione
-/// esatta, anche quando la cadenza è irregolare o la registrazione ha dei buchi.
+/// It gives LibVLC the true times of the frames: with "bare" H.264 LibVLC has to
+/// make up a fixed frame rate and cannot tell where the playback is; with
+/// TS every frame carries its own instant (PTS) and the player reports the exact
+/// position, even when the frame rate is irregular or the recording has gaps.
 ///
-/// Il risultato è una sequenza di pacchetti da 188 byte: tabelle PAT e PMT davanti a
-/// ogni fotogramma chiave, poi il fotogramma in un PES con PTS, con il PCR nel primo
-/// pacchetto.
+/// The result is a sequence of 188-byte packets: PAT and PMT tables before
+/// every key frame, then the frame in a PES with PTS, with the PCR in the first
+/// packet.
 /// </summary>
 public sealed class H264TsMuxer
 {
     private const int PacketSize = 188;
     private const int PmtPid = 0x1000;
     private const int VideoPid = 0x0100;
-    /// <summary>Anticipo del PCR sul PTS, in tick a 90 kHz (100 ms): il PCR deve precedere il fotogramma.</summary>
+    /// <summary>Lead of the PCR over the PTS, in 90 kHz ticks (100 ms): the PCR must precede the frame.</summary>
     private const long PcrLead = 9000;
 
     private static readonly byte[] AccessUnitDelimiter = [0x00, 0x00, 0x00, 0x01, 0x09, 0xF0];
@@ -31,14 +31,14 @@ public sealed class H264TsMuxer
     private bool _tablesSent;
 
     /// <summary>
-    /// Restituisce i pacchetti TS di un fotogramma.
+    /// Returns the TS packets of a frame.
     /// </summary>
-    /// <param name="frame">H.264 Annex B del fotogramma (uno o più NAL con start code).</param>
-    /// <param name="pts">Istante del fotogramma in tick a 90 kHz, crescente.</param>
-    /// <param name="keyFrame">Fotogramma chiave: viene preceduto dalle tabelle e marcato come punto di ingresso.</param>
+    /// <param name="frame">H.264 Annex B of the frame (one or more NAL units with start code).</param>
+    /// <param name="pts">Instant of the frame in 90 kHz ticks, increasing.</param>
+    /// <param name="keyFrame">Key frame: it is preceded by the tables and marked as a random access point.</param>
     public byte[] Mux(ReadOnlySpan<byte> frame, long pts, bool keyFrame)
     {
-        // PES: start code, stream id video, lunghezza 0 (non dichiarata), PTS
+        // PES: start code, video stream id, length 0 (not declared), PTS
         Span<byte> pesHeader =
         [
             0x00, 0x00, 0x01, 0xE0, 0x00, 0x00, 0x84, 0x80, 0x05,
@@ -55,7 +55,7 @@ public sealed class H264TsMuxer
         frame.CopyTo(payload[(pesHeader.Length + AccessUnitDelimiter.Length)..]);
 
         bool tables = keyFrame || !_tablesSent;
-        // Il primo pacchetto porta 8 byte di adaptation field con il PCR: 176 byte utili, poi 184
+        // The first packet carries 8 bytes of adaptation field with the PCR: 176 usable bytes, then 184
         int videoPackets = 1 + Math.Max(0, (payloadLength - 176 + 183) / 184);
         var output = new byte[((tables ? 2 : 0) + videoPackets) * PacketSize];
         int o = 0;
@@ -76,10 +76,10 @@ public sealed class H264TsMuxer
             var packet = output.AsSpan(o, PacketSize);
             o += PacketSize;
             int remaining = payloadLength - offset;
-            int mandatory = first ? 8 : 0;                 // lunghezza + flag + PCR
+            int mandatory = first ? 8 : 0;                 // length + flags + PCR
             int room = PacketSize - 4 - mandatory;
             int take = Math.Min(remaining, room);
-            int stuffing = room - take;                    // byte da riempire nell'adaptation field
+            int stuffing = room - take;                    // bytes to fill in the adaptation field
 
             packet[0] = 0x47;
             packet[1] = (byte)((first ? 0x40 : 0x00) | (VideoPid >> 8));
@@ -91,7 +91,7 @@ public sealed class H264TsMuxer
             int p = 4;
             if (adaptation)
             {
-                int fieldLength = mandatory + stuffing - 1;    // esclude il byte di lunghezza
+                int fieldLength = mandatory + stuffing - 1;    // excludes the length byte
                 packet[p++] = (byte)fieldLength;
                 if (fieldLength > 0)
                 {
@@ -99,7 +99,7 @@ public sealed class H264TsMuxer
                     packet[p++] = 0x00;
                     if (first)
                     {
-                        packet[flagsAt] = (byte)(0x10 | (keyFrame ? 0x40 : 0x00));   // PCR, punto di ingresso
+                        packet[flagsAt] = (byte)(0x10 | (keyFrame ? 0x40 : 0x00));   // PCR, random access point
                         packet[p++] = (byte)(pcr >> 25);
                         packet[p++] = (byte)(pcr >> 17);
                         packet[p++] = (byte)(pcr >> 9);
@@ -131,7 +131,7 @@ public sealed class H264TsMuxer
         section.CopyTo(packet[5..]);
     }
 
-    /// <summary>Aggiunge in coda il CRC-32 MPEG-2 (polinomio 0x04C11DB7, senza riflessione).</summary>
+    /// <summary>Appends the MPEG-2 CRC-32 (polynomial 0x04C11DB7, no reflection).</summary>
     private static byte[] WithCrc(byte[] section)
     {
         uint crc = 0xFFFFFFFF;

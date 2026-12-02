@@ -1,34 +1,34 @@
 namespace CamelotView.Services;
 
 /// <summary>
-/// Sorgente di eventi di rilevamento movimento.
-/// Due implementazioni intercambiabili:
-///   - <see cref="MotionDetectionService"/> (analisi pixel locale, fallback)
-///   - <see cref="MetadataMotionSource"/> (eventi nativi dell'NVR via metadata ONVIF RTSP)
-/// La UI consuma solo <see cref="MotionStateChanged"/> e non sa quale sorgente sia attiva.
+/// Source of motion detection events.
+/// Two interchangeable implementations:
+///   - <see cref="MotionDetectionService"/> (local pixel analysis, fallback)
+///   - <see cref="MetadataMotionSource"/> (native NVR events via ONVIF RTSP metadata)
+/// The UI consumes only <see cref="MotionStateChanged"/> and does not know which source is active.
 /// </summary>
 public interface IMotionSource : IDisposable
 {
     /// <summary>
-    /// Generato quando lo stato di movimento di un canale cambia (true=inizio, false=fine).
-    /// Può arrivare da un thread in background: gli handler devono usare il Dispatcher.
+    /// Raised when the motion state of a channel changes (true=start, false=end).
+    /// It can arrive from a background thread: the handlers must use the Dispatcher.
     /// </summary>
     event EventHandler<MotionEventArgs>? MotionStateChanged;
 
     /// <summary>
-    /// Avvia il monitoraggio per i canali indicati.
+    /// Starts monitoring the given channels.
     /// </summary>
     void Start(IEnumerable<int> channels);
 
     /// <summary>
-    /// Ferma il monitoraggio e rilascia le risorse di rete/cattura associate
-    /// (l'oggetto resta riutilizzabile con una nuova Start).
+    /// Stops monitoring and releases the associated network/capture resources
+    /// (the object stays reusable with a new Start).
     /// </summary>
     void Stop();
 
     /// <summary>
-    /// Imposta la sensibilità per-canale. Rilevante solo per l'analisi pixel;
-    /// nella sorgente metadata la sensibilità vive sulla telecamera (no-op).
+    /// Sets the per-channel sensitivity. Relevant only to the pixel analysis;
+    /// in the metadata source the sensitivity lives on the camera (no-op).
     /// </summary>
     void SetChannelSensitivity(int channel, double sensitivity);
 }
