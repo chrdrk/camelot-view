@@ -34,7 +34,7 @@ public static class GpuInfo
     /// </summary>
     public static IReadOnlyList<string> VisibleAdapters => Adapters.Value;
 
-    /// <summary>Una frase per il registro e per la prova prestazioni.</summary>
+    /// <summary>Una frase per la prova prestazioni, nella lingua dell'interfaccia.</summary>
     public static string Describe()
     {
         var adapters = VisibleAdapters;
@@ -43,6 +43,18 @@ public static class GpuInfo
             0 => LiveText.GpuNotDetected,
             1 => TextLookup.Format(LiveText.GpuInUse, adapters[0]),
             _ => TextLookup.Format(LiveText.GpuInUseWithOthers, adapters[0], string.Join(", ", adapters.Skip(1)))
+        };
+    }
+
+    /// <summary>La stessa informazione per il registro, che non dipende dalla lingua dell'interfaccia.</summary>
+    public static string DescribeForLog()
+    {
+        var adapters = VisibleAdapters;
+        return adapters.Count switch
+        {
+            0 => "Graphics card not detected",
+            1 => $"Graphics card used for video: {adapters[0]}",
+            _ => $"Graphics card used for video: {adapters[0]} (the PC also has: {string.Join(", ", adapters.Skip(1))})"
         };
     }
 

@@ -45,7 +45,7 @@
                             Command="{Binding RefreshCommand}"/>
                 </StackPanel>
                 <StackPanel>
-                    <TextBlock Text="{x:Static loc:DeviceText.PageTitle}" Style="{StaticResource Text.Title}"/>
+                    <TextBlock x:Name="DevicePageTitle" Text="{x:Static loc:DeviceText.PageTitle}" Style="{StaticResource Text.Title}"/>
                     <TextBlock Text="{x:Static loc:DeviceText.PageDescription}"
                                Style="{StaticResource Text.Help}" Margin="0,2,0,0"/>
                 </StackPanel>

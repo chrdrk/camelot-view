@@ -48,9 +48,9 @@ you too.
   without re-encoding.
 - **Device page**: read-only view of the NVR's status and configuration
   (network, time, disks, channels, recording schedules, motion settings, users).
-- **Housekeeping**: first-run wizard, settings UI, start with Windows,
-  scheduled daily exit with optional PC shutdown, log files, the NVR password
-  stored encrypted for the current Windows user (DPAPI).
+- **Housekeeping**: interface in English and Italian, first-run wizard, settings UI,
+  start with Windows, scheduled daily exit with optional PC shutdown, log files, the NVR
+  password stored encrypted for the current Windows user (DPAPI).
 
 ## Tested hardware
 
@@ -141,11 +141,14 @@ another configuration file instead of the usual one; if the file does not exist 
 first-run wizard starts. `--log-dir <folder>` writes the log files there instead of the
 usual folder. `--output-dir <folder>` saves exports (recordings list, clips) and snapshots
 there under their default names, without the "Save as" dialog and without copying to the
-clipboard.
+clipboard. `--lang <en|it>` sets the interface language for that start, whatever Settings
+say (`--lang auto` follows Windows).
 
 ## Good to know
 
-- **The interface is in Italian only.** The technical documentation is in English.
+- **The interface is in English and Italian.** It follows the Windows display language;
+  Settings → "Startup and exit" → "Interface language" picks one, from the next start. The
+  technical documentation is in English.
 - **Few simultaneous connections.** These devices accept only a handful of RTSP
   sessions at a time (about five). The app runs as a single instance and always
   closes its sessions on exit; other clients connected at the same time count

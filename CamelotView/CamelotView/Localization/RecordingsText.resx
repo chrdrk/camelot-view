@@ -151,7 +151,7 @@
     <value> · {0} checked with no recording in this range</value>
   </data>
   <data name="TileQualityTooltip" xml:space="preserve">
-    <value>Show this camera in high quality (one at a time)</value>
+    <value>Shows this camera in high quality (one at a time)</value>
   </data>
   <data name="TileNotStarted" xml:space="preserve">
     <value>{0} · not started</value>
@@ -175,7 +175,7 @@
     <value>Pause / resume</value>
   </data>
   <data name="StopPlaybackTooltip" xml:space="preserve">
-    <value>Stop playback and close the session</value>
+    <value>Stops playback and closes the session</value>
   </data>
   <data name="PositionBarTooltip" xml:space="preserve">
     <value>Click: go to the point · wheel: zoom · right-drag: scroll · double-click: zoom 1:1</value>
@@ -199,7 +199,7 @@
     <value>Snapshot</value>
   </data>
   <data name="SnapshotTooltip" xml:space="preserve">
-    <value>Save a frame to Pictures\CamelotView</value>
+    <value>Saves a frame to Pictures\CamelotView</value>
   </data>
   <data name="StatusConnecting" xml:space="preserve">
     <value>Connecting…</value>
@@ -277,19 +277,19 @@
     <value>Export clip</value>
   </data>
   <data name="ExportClipTooltip" xml:space="preserve">
-    <value>Save the selected segment to a file, without re-encoding. The NVR sends in real time: the wait equals the length of the clip</value>
+    <value>Saves the selected segment to a file, without re-encoding. The NVR sends in real time: the wait equals the length of the clip</value>
   </data>
   <data name="PlayButton" xml:space="preserve">
     <value>Play</value>
   </data>
   <data name="PlayTooltip" xml:space="preserve">
-    <value>Play the selected segment (double-clicking the row does the same)</value>
+    <value>Plays the selected segment (double-clicking the row does the same)</value>
   </data>
   <data name="CancelButton" xml:space="preserve">
     <value>Cancel</value>
   </data>
   <data name="ClipCancelTooltip" xml:space="preserve">
-    <value>Stop the export and close the RTSP session (the part already downloaded is kept)</value>
+    <value>Stops the export and closes the RTSP session (the part already downloaded is kept)</value>
   </data>
   <data name="CsvHeader" xml:space="preserve">
     <value>Date;Channel;Camera;Start;End;Duration;Type</value>
@@ -377,5 +377,20 @@
   </data>
   <data name="RtspStreamError" xml:space="preserve">
     <value>RTSP stream error</value>
+  </data>
+  <data name="ExportAlreadyRunning" xml:space="preserve">
+    <value>An export is already running</value>
+  </data>
+  <data name="RecordingTypeContinuous" xml:space="preserve">
+    <value>Continuous</value>
+  </data>
+  <data name="RecordingTypeMotion" xml:space="preserve">
+    <value>Motion</value>
+  </data>
+  <data name="RecordingTypeAlarm" xml:space="preserve">
+    <value>Alarm</value>
+  </data>
+  <data name="RecordingTypeSmart" xml:space="preserve">
+    <value>Smart (0x{0:X})</value>
   </data>
 </root>

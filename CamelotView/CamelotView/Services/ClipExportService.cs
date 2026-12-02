@@ -136,7 +136,7 @@ public sealed class ClipExportService : IDisposable
         string? fastUrl = null, DateTime start = default, DateTime stop = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (IsActive) throw new InvalidOperationException("Esportazione già in corso");
+        if (IsActive) throw new InvalidOperationException(RecordingsText.ExportAlreadyRunning);
 
         EnsureInitialized();
 

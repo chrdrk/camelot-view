@@ -352,7 +352,7 @@ public partial class ArchitectureRulesTests
     private static readonly Dictionary<string, int> LargeFiles = new()
     {
         ["MainWindow.xaml.cs"] = 1252,
-        ["Services/NvrApiService.cs"] = 695,
+        ["Services/NvrApiService.cs"] = 692,
         ["Services/CameraService.cs"] = 693,
     };
 

@@ -11,7 +11,7 @@ public partial class PromptDialog : Window
 {
     public string Value => InputBox.Text.Trim();
 
-    private PromptDialog(string title, string message, string initialValue)
+    internal PromptDialog(string title, string message, string initialValue)
     {
         InitializeComponent();
         Title = title;

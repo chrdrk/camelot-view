@@ -28,7 +28,7 @@
     <value>RTSP port</value>
   </data>
   <data name="UsernameLabel" xml:space="preserve">
-    <value>Username</value>
+    <value>User name</value>
   </data>
   <data name="HttpPortLabel" xml:space="preserve">
     <value>HTTP port</value>
@@ -109,7 +109,7 @@
     <value>the RTSP port cannot be reached</value>
   </data>
   <data name="ReasonWrongCredentials" xml:space="preserve">
-    <value>username or password rejected</value>
+    <value>user name or password rejected</value>
   </data>
   <data name="ReasonWrongAddress" xml:space="preserve">
     <value>the device does not recognize this address: try another brand in the list</value>

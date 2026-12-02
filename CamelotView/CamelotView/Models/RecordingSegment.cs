@@ -1,3 +1,5 @@
+using CamelotView.Localization;
+
 namespace CamelotView.Models;
 
 /// <summary>
@@ -53,11 +55,11 @@ public class RecordingSegment
     {
         if (t == RecordingType.None) return "—";
         var parts = new List<string>();
-        if (t.HasFlag(RecordingType.Regular)) parts.Add("Continua");
-        if (t.HasFlag(RecordingType.Motion)) parts.Add("Movimento");
-        if (t.HasFlag(RecordingType.Alarm)) parts.Add("Allarme");
+        if (t.HasFlag(RecordingType.Regular)) parts.Add(RecordingsText.RecordingTypeContinuous);
+        if (t.HasFlag(RecordingType.Motion)) parts.Add(RecordingsText.RecordingTypeMotion);
+        if (t.HasFlag(RecordingType.Alarm)) parts.Add(RecordingsText.RecordingTypeAlarm);
         var others = t & ~(RecordingType.Regular | RecordingType.Motion | RecordingType.Alarm);
-        if (others != RecordingType.None) parts.Add($"Smart (0x{(int)others:X})");
+        if (others != RecordingType.None) parts.Add(TextLookup.Format(RecordingsText.RecordingTypeSmart, (int)others));
         return string.Join(" + ", parts);
     }
 }

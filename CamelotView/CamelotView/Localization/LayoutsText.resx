@@ -34,7 +34,7 @@
     <value>Delete</value>
   </data>
   <data name="DeleteButtonTip" xml:space="preserve">
-    <value>Delete the selected layout (built-in layouts stay)</value>
+    <value>Deletes the selected layout (built-in layouts stay)</value>
   </data>
   <data name="SavePhotoButton" xml:space="preserve">
     <value>Save the layout on screen</value>
@@ -145,7 +145,7 @@
     <value>Save the layout on screen</value>
   </data>
   <data name="SavePhotoPrompt" xml:space="preserve">
-    <value>Name of the named layout (an existing name overwrites it):</value>
+    <value>Layout name (an existing name is overwritten):</value>
   </data>
   <data name="NameTakenChooseAnother" xml:space="preserve">
     <value>The name “{0}” is already used by another layout: choose another one</value>

@@ -85,7 +85,7 @@
     <value>More: {0} ▾</value>
   </data>
   <data name="MoreButtonTooltip" xml:space="preserve">
-    <value>The layouts that are not in the bar (chosen on the Layouts page)</value>
+    <value>The layouts that are not in the bar (chosen on the “Layouts” page)</value>
   </data>
   <data name="LayoutButtonTooltip" xml:space="preserve">
     <value>{0} ({1}), Ctrl+{2}</value>
@@ -112,7 +112,7 @@
     <value>Started with Windows: connecting to the NVR in {0} s</value>
   </data>
   <data name="StatusLayoutShown" xml:space="preserve">
-    <value>Layout {0}: {1} cameras</value>
+    <value>Layout “{0}”: {1} cameras</value>
   </data>
   <data name="StatusFullscreenHint" xml:space="preserve">
     <value>Full screen: press Esc (or F11) to exit</value>

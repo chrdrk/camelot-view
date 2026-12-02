@@ -46,7 +46,7 @@
     <value>HTTP port</value>
   </data>
   <data name="UserLabel" xml:space="preserve">
-    <value>User</value>
+    <value>User name</value>
   </data>
   <data name="PasswordLabel" xml:space="preserve">
     <value>Password</value>
@@ -268,13 +268,13 @@
     <value>seconds</value>
   </data>
   <data name="SoundHelp" xml:space="preserve">
-    <value>Plays at the start of every motion on the cameras with “Detect motion” on, even if they are not on screen at that moment. With the field left empty the application's sound is used; with “Browse” you choose a WAV file of your own. The volume above lowers the alert relative to the Windows volume: at 100% the sound plays at the application's level in the Windows mixer, no louder.</value>
+    <value>Plays at the start of every motion on the cameras with “Detect motion” on, even if they are not on screen at that moment. With the field left empty the application's sound is used; with “Browse…” you choose a WAV file of your own. The volume above lowers the alert relative to the Windows volume: at 100% the sound plays at the application's level in the Windows mixer, no louder.</value>
   </data>
   <data name="SensitivitySection" xml:space="preserve">
     <value>Software analysis sensitivity</value>
   </data>
   <data name="SensitivityHelp" xml:space="preserve">
-    <value>Used only with the “Software analysis” source. Lower value = more sensitive.</value>
+    <value>Used only with the “Software frame analysis” source. Lower value = more sensitive.</value>
   </data>
   <data name="SoundDialogTitle" xml:space="preserve">
     <value>Choose the alert sound</value>

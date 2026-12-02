@@ -52,10 +52,10 @@ funzionare anche per te.
 - **Pagina del dispositivo**: stato e configurazione dell'NVR in sola lettura
   (rete, ora, dischi, canali, piani di registrazione, impostazioni del
   movimento, utenti).
-- **Contorno**: procedura guidata al primo avvio, impostazioni dall'interfaccia,
-  avvio con Windows, chiusura giornaliera programmata con spegnimento del PC
-  facoltativo, file di log, password dell'NVR salvata cifrata per l'utente
-  Windows corrente (DPAPI).
+- **Contorno**: interfaccia in inglese e in italiano, procedura guidata al primo
+  avvio, impostazioni dall'interfaccia, avvio con Windows, chiusura giornaliera
+  programmata con spegnimento del PC facoltativo, file di log, password dell'NVR
+  salvata cifrata per l'utente Windows corrente (DPAPI).
 
 ## Hardware provato
 
@@ -148,11 +148,15 @@ file di log riporta anche il dettaglio che serve a indagare un problema. Con
 il file non esiste parte la configurazione iniziale. Con `--log-dir <cartella>` i file di
 log vanno in quella cartella invece che in quella solita. Con `--output-dir <cartella>`
 esportazioni (elenco delle registrazioni, clip) e istantanee vanno in quella cartella con il
-nome di serie, senza la finestra «Salva con nome» e senza copia negli appunti.
+nome di serie, senza la finestra «Salva con nome» e senza copia negli appunti. Con
+`--lang <en|it>` l'interfaccia usa quella lingua per quell'avvio, qualunque cosa dicano le
+Impostazioni (`--lang auto` segue Windows).
 
 ## Da sapere
 
-- **L'interfaccia è solo in italiano.** La documentazione tecnica è in inglese.
+- **L'interfaccia è in inglese e in italiano.** Segue la lingua di visualizzazione di
+  Windows; Impostazioni → «Avvio e chiusura» → «Lingua dell'interfaccia» ne sceglie una, dal
+  prossimo avvio. La documentazione tecnica è in inglese.
 - **Poche connessioni contemporanee.** Questi dispositivi accettano solo una
   manciata di sessioni RTSP alla volta (circa cinque). L'app gira in una sola
   istanza e chiude sempre le sue sessioni all'uscita; gli altri client

@@ -378,4 +378,19 @@
   <data name="RtspStreamError" xml:space="preserve">
     <value>Errore dello stream RTSP</value>
   </data>
+  <data name="ExportAlreadyRunning" xml:space="preserve">
+    <value>Esportazione già in corso</value>
+  </data>
+  <data name="RecordingTypeContinuous" xml:space="preserve">
+    <value>Continua</value>
+  </data>
+  <data name="RecordingTypeMotion" xml:space="preserve">
+    <value>Movimento</value>
+  </data>
+  <data name="RecordingTypeAlarm" xml:space="preserve">
+    <value>Allarme</value>
+  </data>
+  <data name="RecordingTypeSmart" xml:space="preserve">
+    <value>Smart (0x{0:X})</value>
+  </data>
 </root>

@@ -105,7 +105,7 @@ public partial class App : Application
         NoHardwareDecodingArg = e.Args.Any(a => a.Equals("--no-hwdec", StringComparison.OrdinalIgnoreCase));
         if (NoHardwareDecodingArg)
             Log.Info("App", "Argomento --no-hwdec rilevato: decodifica video con il processore");
-        Log.Info("Gpu", GpuInfo.Describe());
+        Log.Info("Gpu", GpuInfo.DescribeForLog());
 
         if (ArgumentValue(e.Args, "--config") is string configPath)
         {

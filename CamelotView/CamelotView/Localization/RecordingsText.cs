@@ -187,6 +187,14 @@ public static class RecordingsText
     public static string SetupWithoutSession => Get();
     public static string NoResponseFromDevice => Get();
     public static string RtspStreamError => Get();
+    public static string ExportAlreadyRunning => Get();
+
+    // Recording types (list, CSV, time bar tooltips)
+    public static string RecordingTypeContinuous => Get();
+    public static string RecordingTypeMotion => Get();
+    public static string RecordingTypeAlarm => Get();
+    /// <summary>{0} = the other type bits, as a number (written in hexadecimal).</summary>
+    public static string RecordingTypeSmart => Get();
 
     private static string Get([CallerMemberName] string key = "") => TextLookup.Get(Resources, key);
 }

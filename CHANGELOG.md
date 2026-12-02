@@ -14,7 +14,7 @@ First public version. What the program does at this point:
 - "Layouts" page: custom layouts built from a catalogue of shapes (uniform grids, and one
   or two large tiles with the others around them, for normal and wide screens), with the
   camera of each tile chosen one by one. The page also decides which layouts sit in the
-  live bar (up to six, the others under "Altre") and in which order; Ctrl+1…9 switches
+  live bar (up to six, the others under "More") and in which order; Ctrl+1…9 switches
   between them.
 - Automatic reconnection; every RTSP session is closed with TEARDOWN on exit.
 - Changing layout or swapping two tiles keeps the streams that stay on screen: only the
@@ -45,8 +45,16 @@ First public version. What the program does at this point:
   motion settings, users.
 - First-run wizard and connection test that say why a connection fails, check the
   video addresses and judge the firmware version.
-- "Update from the recorder" brings in cameras added, removed or renamed on the
+- "Refresh from recorder" brings in cameras added, removed or renamed on the
   recorder without redoing the configuration.
+
+### Languages
+- The interface is in English and Italian. It follows the Windows display language;
+  Settings → "Startup and exit" → "Interface language" picks one, and `--lang <en|it>`
+  on the command line wins over both. A change takes effect at the next start.
+- Exported files follow the interface language: the recordings list CSV (column names,
+  recording types, file name `recordings-<day>.csv` or `registrazioni-<day>.csv`) and the
+  NVR diagnostics report (`nvr-diagnostics-<time>.txt` or `diagnostica-nvr-<time>.txt`).
 
 ### Configuration
 - Settings are written to a temporary file and then swapped in, keeping the previous file
@@ -63,5 +71,4 @@ First public version. What the program does at this point:
 - One recorder per configuration; cameras connected directly use the recorder's
   credentials.
 - No audio in recordings.
-- Interface in Italian only.
 - Developed and tested on a single installation: see "Tested hardware" in the README.
