@@ -2,6 +2,7 @@ using System.IO;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.RegularExpressions;
+using CamelotView.Localization;
 using CamelotView.Models;
 
 namespace CamelotView.Services;
@@ -56,14 +57,14 @@ public static partial class VideoConnectionCheck
         var firstLine = response.Split('\n')[0].Trim();
         var parts = firstLine.Split(' ', 3);
         if (parts.Length < 2 || !parts[0].StartsWith("RTSP/", StringComparison.OrdinalIgnoreCase))
-            return new VideoCheck(VideoCheckOutcome.Unexpected, Detail: "la porta non parla RTSP");
+            return new VideoCheck(VideoCheckOutcome.Unexpected, Detail: SetupText.DetailNotRtsp);
 
         switch (parts[1])
         {
             case "200":
                 var text = response.Replace("\r\n", "\n", StringComparison.Ordinal) + "\n";
                 if (!text.Contains("\nm=video", StringComparison.Ordinal))
-                    return new VideoCheck(VideoCheckOutcome.Unexpected, Detail: "risponde, ma senza una traccia video");
+                    return new VideoCheck(VideoCheckOutcome.Unexpected, Detail: SetupText.DetailNoVideoTrack);
                 var codec = VideoCodecPattern().Match(text);
                 return new VideoCheck(
                     VideoCheckOutcome.Ok,
@@ -80,7 +81,7 @@ public static partial class VideoConnectionCheck
                 return new VideoCheck(VideoCheckOutcome.WrongAddress);
 
             default:
-                return new VideoCheck(VideoCheckOutcome.Unexpected, Detail: $"risposta «{firstLine}»");
+                return new VideoCheck(VideoCheckOutcome.Unexpected, Detail: TextLookup.Format(SetupText.DetailResponse, firstLine));
         }
     }
 
@@ -89,8 +90,8 @@ public static partial class VideoConnectionCheck
     {
         Uri uri;
         try { uri = new Uri(url); }
-        catch (UriFormatException) { return new VideoCheck(VideoCheckOutcome.Unexpected, Detail: "indirizzo non valido"); }
-        if (string.IsNullOrEmpty(uri.Host)) return new VideoCheck(VideoCheckOutcome.Unexpected, Detail: "indirizzo non valido");
+        catch (UriFormatException) { return new VideoCheck(VideoCheckOutcome.Unexpected, Detail: SetupText.DetailInvalidAddress); }
+        if (string.IsNullOrEmpty(uri.Host)) return new VideoCheck(VideoCheckOutcome.Unexpected, Detail: SetupText.DetailInvalidAddress);
 
         var userInfo = Uri.UnescapeDataString(uri.UserInfo);
         var auth = Convert.ToBase64String(Encoding.UTF8.GetBytes(userInfo.Contains(':', StringComparison.Ordinal) ? userInfo : userInfo + ":"));
@@ -146,24 +147,24 @@ public static partial class VideoConnectionCheck
     public static string Summarize(int channel, VideoCheck main, VideoCheck sub)
     {
         if (!main.Answers)
-            return $"Video del canale {channel}: non risponde, {Reason(main)}.";
+            return TextLookup.Format(SetupText.VideoNoAnswer, channel, Reason(main));
 
         var codec = main.Codec.Length > 0 ? $" ({main.Codec})" : string.Empty;
-        var secondary = sub.Answers ? " e anche il secondario" : $"; il secondario no, {Reason(sub)}";
+        var secondary = sub.Answers ? SetupText.SubStreamToo : TextLookup.Format(SetupText.SubStreamNot, Reason(sub));
         var motion = main.HasMotionEvents
-            ? "presenti"
-            : "non dichiarati (resta il rilevamento sull'immagine)";
-        return $"Video del canale {channel}: il flusso principale risponde{codec}{secondary}. " +
-               $"Eventi di movimento: {motion}. Audio: {(main.HasAudio ? "presente" : "assente")}.";
+            ? SetupText.MotionEventsPresent
+            : SetupText.MotionEventsMissing;
+        return TextLookup.Format(SetupText.VideoAnswers, channel, codec, secondary, motion,
+            main.HasAudio ? SetupText.AudioPresent : SetupText.AudioMissing);
     }
 
     private static string Reason(VideoCheck check) => check.Outcome switch
     {
-        VideoCheckOutcome.Unreachable => "la porta RTSP non è raggiungibile",
-        VideoCheckOutcome.WrongCredentials => "nome utente o password rifiutati",
-        VideoCheckOutcome.WrongAddress => "il dispositivo non riconosce questo indirizzo: prova un'altra marca nell'elenco",
-        VideoCheckOutcome.OtherAuthentication => "il dispositivo chiede un tipo di accesso che questa prova non usa (il video potrebbe funzionare lo stesso)",
-        _ => check.Detail.Length > 0 ? check.Detail : "risposta non riconosciuta"
+        VideoCheckOutcome.Unreachable => SetupText.ReasonUnreachable,
+        VideoCheckOutcome.WrongCredentials => SetupText.ReasonWrongCredentials,
+        VideoCheckOutcome.WrongAddress => SetupText.ReasonWrongAddress,
+        VideoCheckOutcome.OtherAuthentication => SetupText.ReasonOtherAuthentication,
+        _ => check.Detail.Length > 0 ? check.Detail : SetupText.ReasonUnrecognized
     };
 
     /// <summary>

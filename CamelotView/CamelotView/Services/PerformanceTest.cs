@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using CamelotView.Localization;
 
 namespace CamelotView.Services;
 
@@ -196,8 +197,8 @@ public sealed class PerformanceTestRun
         var measured = results.Where(r => r.Level != PerformanceLevel.NoData).ToList();
         if (measured.Count == 0)
         {
-            findings.Add("Nessun flusso video misurabile: le telecamere a video non stavano riproducendo.");
-            suggestions.Add("Controlla che le telecamere siano collegate e ripeti la prova.");
+            findings.Add(PerformanceText.NoMeasurableStream);
+            suggestions.Add(PerformanceText.SuggestCheckConnected);
             return Report(PerformanceLevel.NoData);
         }
 
@@ -214,14 +215,14 @@ public sealed class PerformanceTestRun
         if (load.FreeMin < FreeMemoryLowPercent)
         {
             if (verdict == PerformanceLevel.Good) verdict = PerformanceLevel.Borderline;
-            findings.Add(string.Create(CultureInfo.CurrentCulture, $"La memoria è quasi esaurita (libera: {load.FreeMin:0}%)."));
-            suggestions.Add("Chiudi altri programmi; se succede sempre, il PC ha poca RAM per questa disposizione.");
+            findings.Add(TextLookup.Format(PerformanceText.MemoryAlmostFull, load.FreeMin));
+            suggestions.Add(PerformanceText.SuggestCloseProgramsMemory);
         }
 
         DescribeArrival(measured, sharedGaps, findings, suggestions);
         DescribeExcluded(excluded, measuredCount, findings);
         if (missing > 0)
-            findings.Add(string.Create(CultureInfo.CurrentCulture, $"{missing} telecamere a video non stavano riproducendo e non sono state misurate."));
+            findings.Add(TextLookup.Format(PerformanceText.CamerasNotPlaying, missing));
 
         return Report(verdict);
     }
@@ -312,7 +313,6 @@ public sealed class PerformanceTestRun
     /// <summary>Il giudizio sul PC dai flussi che gli arrivano interi, con le frasi che lo spiegano.</summary>
     private static PerformanceLevel JudgePc(List<StreamResult> measured, Load load, List<string> findings, List<string> suggestions)
     {
-        var culture = CultureInfo.CurrentCulture;
         var level = measured.Max(r => r.Level);
         int struggling = measured.Count(r => r.Level != PerformanceLevel.Good);
         bool cpuSaturated = load.SystemCpu >= CpuSaturatedPercent;
@@ -325,72 +325,65 @@ public sealed class PerformanceTestRun
 
         if (isolated)
         {
-            findings.Add(string.Create(culture,
-                $"Questo PC regge la disposizione a video: {measured.Count - struggling} telecamere su {measured.Count} scorrono senza perdere fotogrammi (processore: {load.SystemCpu:0}%)."));
+            findings.Add(TextLookup.Format(PerformanceText.IsolatedHandlesLayout, measured.Count - struggling, measured.Count, load.SystemCpu));
             findings.Add(struggling == 1
-                ? string.Create(culture, $"Una sola va a scatti (persi: {worstLost:0.#}%) pur ricevendo i dati: il difetto è nel suo flusso (come lo codifica la telecamera o come arriva), non in questo PC.")
-                : string.Create(culture, $"Solo {struggling} vanno a scatti (persi fino a {worstLost:0.#}%) pur ricevendo i dati: il difetto è nel loro flusso, non in questo PC."));
-            suggestions.Add("Per le telecamere che vanno a scatti controlla le impostazioni di codifica e la rete; con l'IP diretto il flusso salta il registratore.");
+                ? TextLookup.Format(PerformanceText.IsolatedOneStutters, worstLost)
+                : TextLookup.Format(PerformanceText.IsolatedSomeStutter, struggling, worstLost));
+            suggestions.Add(PerformanceText.SuggestCheckEncoding);
             return cpuHigh ? PerformanceLevel.Borderline : PerformanceLevel.Good;
         }
 
         if (struggling > 0)
         {
-            findings.Add(string.Create(culture,
-                $"{struggling} telecamere su {measured.Count} vanno a scatti anche se i dati arrivano regolari (fotogrammi persi qui: fino a {worstLost:0.#}%): è questo PC a non tenere il passo."));
+            findings.Add(TextLookup.Format(PerformanceText.PcCannotKeepUp, struggling, measured.Count, worstLost));
             DescribeLimit(cpuSaturated, load.SystemCpu, findings, suggestions);
             return level;
         }
 
-        findings.Add(string.Create(culture,
-            $"Questo PC regge la disposizione a video senza scatti: nessun fotogramma perso su {measured.Count} telecamere."));
+        findings.Add(TextLookup.Format(PerformanceText.HandlesLayoutNoStutter, measured.Count));
         if (cpuHigh)
         {
-            findings.Add(string.Create(culture, $"Il processore però è molto impegnato (media: {load.SystemCpu:0}%): resta poco margine."));
-            suggestions.Add("Chiudi gli altri programmi pesanti, oppure usa la qualità «Auto» per alleggerire i riquadri piccoli.");
+            findings.Add(TextLookup.Format(PerformanceText.CpuBusy, load.SystemCpu));
+            suggestions.Add(PerformanceText.SuggestCloseHeavyPrograms);
             return PerformanceLevel.Borderline;
         }
 
-        findings.Add(string.Create(culture, $"C'è margine: carico medio del processore {load.SystemCpu:0}%, di cui {load.AppCpu:0}% per questo programma."));
+        findings.Add(TextLookup.Format(PerformanceText.Headroom, load.SystemCpu, load.AppCpu));
         return level;
     }
 
     /// <summary>Quando è il PC a non tenere il passo: dove sta il limite, processore o scheda video.</summary>
     private static void DescribeLimit(bool cpuSaturated, double systemCpu, List<string> findings, List<string> suggestions)
     {
-        var culture = CultureInfo.CurrentCulture;
         if (cpuSaturated)
         {
-            findings.Add(string.Create(culture, $"Il processore è saturo (media: {systemCpu:0}%): è lui il limite."));
-            suggestions.Add("Imposta la qualità «Auto» o il flusso secondario per i riquadri piccoli.");
-            suggestions.Add("Mostra meno telecamere insieme.");
-            suggestions.Add("Controlla che la decodifica con la scheda video sia attiva (Impostazioni) e aggiorna i driver: senza, tutto pesa sul processore.");
+            findings.Add(TextLookup.Format(PerformanceText.CpuSaturated, systemCpu));
+            suggestions.Add(PerformanceText.SuggestAutoQuality);
+            suggestions.Add(PerformanceText.SuggestFewerCameras);
+            suggestions.Add(PerformanceText.SuggestHardwareDecoding);
         }
         else
         {
-            findings.Add(string.Create(culture, $"Il processore non è saturo (media: {systemCpu:0}%): il limite è nel portare il video a schermo, cioè scheda video o driver."));
-            suggestions.Add("Prova l'altra scheda video, se il PC ne ha due (Impostazioni di Windows → Schermo → Grafica), e ripeti la prova.");
-            suggestions.Add("Prova a spegnere «Decodifica il video con la scheda video» nelle Impostazioni e ripeti la prova.");
-            suggestions.Add("Aggiorna i driver della scheda video.");
+            findings.Add(TextLookup.Format(PerformanceText.CpuNotSaturated, systemCpu));
+            suggestions.Add(PerformanceText.SuggestOtherGpu);
+            suggestions.Add(PerformanceText.SuggestTurnOffHardwareDecoding);
+            suggestions.Add(PerformanceText.SuggestUpdateDrivers);
         }
     }
 
     /// <summary>Dati non arrivati: non cambiano il giudizio sul PC, ma vanno detti perché a video si vedono.</summary>
     private static void DescribeArrival(List<StreamResult> measured, int sharedGaps, List<string> findings, List<string> suggestions)
     {
-        var culture = CultureInfo.CurrentCulture;
         int withGaps = measured.Count(r => r.ArrivalGapSeconds > 0);
         if (sharedGaps > 0)
         {
-            findings.Add(string.Create(culture,
-                $"In {sharedGaps} secondi i dati hanno smesso di arrivare da più telecamere insieme: è il registratore, o la rete, a non tenere il passo. Non dipende da questo PC."));
-            suggestions.Add("Alleggerisci il registratore: meno flussi principali insieme, meno programmi collegati, oppure IP diretto alle telecamere.");
+            findings.Add(TextLookup.Format(PerformanceText.SharedGaps, sharedGaps));
+            suggestions.Add(PerformanceText.SuggestLightenRecorder);
         }
         else if (withGaps > 0)
         {
-            findings.Add(string.Create(culture,
-                $"{withGaps} telecamere hanno avuto secondi in cui i dati non arrivavano: il flusso si interrompe a monte (telecamera, registratore o rete). Non dipende da questo PC."));
-            suggestions.Add("Per quelle telecamere controlla rete e registratore; con l'IP diretto il flusso salta il registratore.");
+            findings.Add(TextLookup.Format(PerformanceText.StreamsWithGaps, withGaps));
+            suggestions.Add(PerformanceText.SuggestCheckNetworkRecorder);
         }
     }
 
@@ -398,19 +391,18 @@ public sealed class PerformanceTestRun
     private static void DescribeExcluded(int excluded, int measuredCount, List<string> findings)
     {
         if (excluded > 0 && excluded < measuredCount)
-            findings.Add(string.Create(CultureInfo.CurrentCulture,
-                $"{excluded} telecamere non contano in questo giudizio: il loro flusso arriva già incompleto, quindi i fotogrammi che perdono non dipendono da questo PC."));
+            findings.Add(TextLookup.Format(PerformanceText.ExcludedSome, excluded));
         else if (excluded > 0)
-            findings.Add("Tutti i flussi arrivano già incompleti: su questo PC non si può dare un giudizio finché la sorgente non li consegna interi.");
+            findings.Add(PerformanceText.ExcludedAll);
     }
 
     /// <summary>Titolo dell'esito, per l'interfaccia e per il testo da copiare.</summary>
     public static string Title(PerformanceLevel level) => level switch
     {
-        PerformanceLevel.Good => "Questo PC regge senza scatti",
-        PerformanceLevel.Borderline => "Questo PC regge, ma al limite",
-        PerformanceLevel.Insufficient => "Questo PC non regge: il video va a scatti",
-        _ => "Prova non riuscita"
+        PerformanceLevel.Good => PerformanceText.TitleGood,
+        PerformanceLevel.Borderline => PerformanceText.TitleBorderline,
+        PerformanceLevel.Insufficient => PerformanceText.TitleInsufficient,
+        _ => PerformanceText.TitleFailed
     };
 
     /// <summary>Il risultato come testo semplice, da incollare in una segnalazione.</summary>
@@ -418,24 +410,25 @@ public sealed class PerformanceTestRun
     {
         var text = new StringBuilder();
         var culture = CultureInfo.CurrentCulture;
-        text.AppendLine(culture, $"Prova prestazioni ({report.DurationSeconds:0} s): {Title(report.Level)}");
+        text.AppendLine(TextLookup.Format(PerformanceText.ReportTitle, report.DurationSeconds, Title(report.Level)));
         foreach (var finding in report.Findings) text.AppendLine(culture, $"- {finding}");
         text.AppendLine();
         foreach (var s in report.Streams)
         {
             string name = names.TryGetValue(s.Channel, out var n) ? n : $"CH{s.Channel}";
             if (s.Level == PerformanceLevel.NoData)
-                text.AppendLine(culture, $"{name}: non misurata");
+                text.AppendLine(TextLookup.Format(PerformanceText.ReportStreamNotMeasured, name));
             else
-                text.AppendLine(culture, $"{name}: {s.ShownPerSecond:0.0} fotogrammi/s, persi {s.LostPercent:0.#}%, scatti {s.LocalStutterSeconds} s{(s.SourceLimited ? " (dalla sorgente: il flusso arriva incompleto)" : string.Empty)}");
+                text.AppendLine(TextLookup.Format(PerformanceText.ReportStream, name, s.ShownPerSecond, s.LostPercent, s.LocalStutterSeconds,
+                    s.SourceLimited ? PerformanceText.ReportFromSource : string.Empty));
         }
         text.AppendLine();
-        text.AppendLine(culture, $"Processore: {report.SystemCpuAverage:0}% in media (massimo {report.SystemCpuPeak:0}%), programma {report.AppCpuAverage:0}%");
-        text.AppendLine(culture, $"Memoria del programma: {report.AppMemoryMb:0} MB; memoria libera del PC: minimo {report.FreeMemoryPercentMin:0}%");
+        text.AppendLine(TextLookup.Format(PerformanceText.ReportProcessor, report.SystemCpuAverage, report.SystemCpuPeak, report.AppCpuAverage));
+        text.AppendLine(TextLookup.Format(PerformanceText.ReportMemory, report.AppMemoryMb, report.FreeMemoryPercentMin));
         if (report.Suggestions.Count > 0)
         {
             text.AppendLine();
-            text.AppendLine("Cosa provare:");
+            text.AppendLine(PerformanceText.ReportSuggestions);
             foreach (var suggestion in report.Suggestions) text.AppendLine(culture, $"- {suggestion}");
         }
         return text.ToString();

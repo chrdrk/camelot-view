@@ -1,4 +1,5 @@
 using System.Globalization;
+using CamelotView.Localization;
 using CamelotView.Models;
 using CamelotView.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -65,11 +66,10 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
     {
         _cameras = cameras;
         _effects = effects;
-        RunningText = $"Misuro la disposizione a video ({cameras.Count} telecamere): prima se questo PC la regge, " +
-                      "poi se i flussi gli arrivano interi. Lascia il programma com'è: niente cambi di vista durante la prova.";
+        RunningText = TextLookup.Format(PerformanceText.RunningText, cameras.Count);
         RemainingText = SystemText = ResultText = string.Empty;
-        CloseLabel = "Annulla";
-        CopyLabel = "Copia risultato";
+        CloseLabel = PerformanceText.CancelButton;
+        CopyLabel = PerformanceText.CopyResultButton;
         Verdict = Arrival = TonedText.Empty;
         Findings = Suggestions = [];
         Streams = [];
@@ -157,9 +157,9 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
         _run = new PerformanceTestRun();
         _warmupLeft = WarmupSeconds;
         Progress = 0;
-        CloseLabel = "Annulla";
-        CopyLabel = "Copia risultato";
-        RemainingText = "Attendo che i flussi siano a regime…";
+        CloseLabel = PerformanceText.CancelButton;
+        CopyLabel = PerformanceText.CopyResultButton;
+        RemainingText = PerformanceText.WaitingForStreams;
         Phase = PerformanceTestPhase.Warmup;
     }
 
@@ -176,7 +176,7 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
     private void Repeat() => Start();
 
     [RelayCommand(CanExecute = nameof(HasResult))]
-    private void Copy() => CopyLabel = _effects.CopyToClipboard(ResultText) ? "Copiato" : "Appunti occupati, riprova";
+    private void Copy() => CopyLabel = _effects.CopyToClipboard(ResultText) ? PerformanceText.Copied : PerformanceText.ClipboardBusy;
 
     // ------------------------------------------------------------------ primo tempo: il PC
 
@@ -212,7 +212,7 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
 
         // La barra copre tutti e due i tempi della prova
         Progress = Math.Min(1, now / TestSeconds) * TestSeconds / TotalSeconds;
-        RemainingText = $"Carico del PC: restano {Math.Max(0, TestSeconds - (int)now)} secondi";
+        RemainingText = TextLookup.Format(PerformanceText.PcLoadRemaining, Math.Max(0, TestSeconds - (int)now));
 
         if (now < TestSeconds) return Task.CompletedTask;
         Phase = PerformanceTestPhase.Arrival;
@@ -245,7 +245,7 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
         var batches = _cameras.Chunk(ContinuityBatch).ToList();
         for (int b = 0; b < batches.Count && !token.IsCancellationRequested; b++)
         {
-            RemainingText = $"Flussi in arrivo: controllo {string.Join(", ", batches[b].Select(c => c.Name))}";
+            RemainingText = TextLookup.Format(PerformanceText.CheckingStreams, string.Join(", ", batches[b].Select(c => c.Name)));
             await CheckBatchAsync(batches[b], b, results, token);
         }
 
@@ -264,7 +264,7 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
         {
             var url = _effects.ActiveUrl(camera.Channel);
             return url == null
-                ? Task.FromResult(ContinuityResult.Failed("La telecamera non sta riproducendo"))
+                ? Task.FromResult(ContinuityResult.Failed(PerformanceText.CameraNotPlaying))
                 : Task.Run(() => _effects.ProbeStream(url, ContinuitySeconds, token), CancellationToken.None);
         }).ToList();
 
@@ -294,7 +294,7 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
         });
 
         var arrival = ContinuitySummary.Build(_cameras.Select(c =>
-            (c.Name, continuity.TryGetValue(c.Channel, out var r) ? r : ContinuityResult.Failed("non controllato"))).ToList());
+            (c.Name, continuity.TryGetValue(c.Channel, out var r) ? r : ContinuityResult.Failed(PerformanceText.NotChecked))).ToList());
         Arrival = new TonedText(arrival.Headline, arrival.AllComplete ? TextTone.Success : TextTone.Warning);
 
         Findings = report.Findings.Concat(arrival.Findings).ToList();
@@ -303,10 +303,8 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
         var measured = report.Streams.ToDictionary(s => s.Channel);
         Streams = _cameras.Select(camera => Row(camera, measured, continuity, culture)).ToList();
 
-        SystemText = string.Create(culture,
-            $"Processore del PC: {report.SystemCpuAverage:0}% in media, massimo {report.SystemCpuPeak:0}% (questo programma: {report.AppCpuAverage:0}%). " +
-            $"Memoria del programma: {report.AppMemoryMb:0} MB; memoria libera del PC: minimo {report.FreeMemoryPercentMin:0}%. ") +
-            gpu + ".";
+        SystemText = TextLookup.Format(PerformanceText.SystemSummary, report.SystemCpuAverage, report.SystemCpuPeak,
+            report.AppCpuAverage, report.AppMemoryMb, report.FreeMemoryPercentMin, gpu);
 
         Suggestions = report.Suggestions.Concat(arrival.Suggestions).Distinct().ToList();
 
@@ -314,7 +312,7 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
         Log.Info("Prestazioni", ResultText.Replace(Environment.NewLine, " | ", StringComparison.Ordinal));
 
         Progress = 1;
-        CloseLabel = "Chiudi";
+        CloseLabel = PerformanceText.CloseButton;
         Phase = PerformanceTestPhase.Done;
     }
 
@@ -324,12 +322,12 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
     {
         string stream = StreamLabel(camera.Channel);
         var received = continuity.TryGetValue(camera.Channel, out var c) ? c : null;
-        var receivedText = new TonedText(received?.Describe() ?? "non controllato",
+        var receivedText = new TonedText(received?.Describe() ?? PerformanceText.NotChecked,
             received == null || !received.Measured ? TextTone.Muted
             : received.IsComplete ? TextTone.Primary : TextTone.Warning);
 
         if (!measured.TryGetValue(camera.Channel, out var s) || s.Level == PerformanceLevel.NoData)
-            return new PerformanceStreamRow(camera.Name, stream, "non misurata", new TonedText("—", TextTone.Muted), "—", receivedText);
+            return new PerformanceStreamRow(camera.Name, stream, PerformanceText.NotMeasured, new TonedText("—", TextTone.Muted), "—", receivedText);
 
         return new PerformanceStreamRow(
             camera.Name,
@@ -356,14 +354,15 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
                + Environment.NewLine + gpu
                + Environment.NewLine + arrival.Headline + Environment.NewLine
                + string.Join(Environment.NewLine, _cameras.Select(c =>
-                     $"{c.Name}: flusso ricevuto {(continuity.TryGetValue(c.Channel, out var r) ? r.Describe() : "non controllato")}"))
+                     TextLookup.Format(PerformanceText.ReceivedLine, c.Name,
+                         continuity.TryGetValue(c.Channel, out var r) ? r.Describe() : PerformanceText.NotChecked)))
                + Environment.NewLine;
     }
 
     private string StreamLabel(int channel) => _effects.ActiveQuality(channel) switch
     {
-        StreamQuality.SubStream => "secondario",
-        StreamQuality.MainStream => "principale",
+        StreamQuality.SubStream => PerformanceText.StreamSub,
+        StreamQuality.MainStream => PerformanceText.StreamMain,
         _ => "—"
     };
 }

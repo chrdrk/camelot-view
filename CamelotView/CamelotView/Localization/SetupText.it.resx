@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="WizardTitle" xml:space="preserve">
+    <value>Benvenuto in Camelot View 101</value>
+  </data>
+  <data name="WizardHeading" xml:space="preserve">
+    <value>Configurazione iniziale</value>
+  </data>
+  <data name="WizardIntro" xml:space="preserve">
+    <value>Inserisci i dati del tuo NVR / registratore. Potrai modificarli in seguito dal pannello Impostazioni.</value>
+  </data>
+  <data name="IpAddressLabel" xml:space="preserve">
+    <value>Indirizzo IP</value>
+  </data>
+  <data name="RtspPortLabel" xml:space="preserve">
+    <value>Porta RTSP</value>
+  </data>
+  <data name="UsernameLabel" xml:space="preserve">
+    <value>Username</value>
+  </data>
+  <data name="HttpPortLabel" xml:space="preserve">
+    <value>Porta HTTP</value>
+  </data>
+  <data name="PasswordLabel" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="CamerasLabel" xml:space="preserve">
+    <value>Telecamere</value>
+  </data>
+  <data name="CamerasToolTip" xml:space="preserve">
+    <value>Quante telecamere (canali) ha il registratore. La prova di connessione lo compila da sola, se il registratore risponde.</value>
+  </data>
+  <data name="BrandModelLabel" xml:space="preserve">
+    <value>Marca / modello</value>
+  </data>
+  <data name="AddressMissingMessage" xml:space="preserve">
+    <value>Inserire l'indirizzo IP dell'NVR.</value>
+  </data>
+  <data name="AddressMissingCaption" xml:space="preserve">
+    <value>Configurazione</value>
+  </data>
+  <data name="ScanButton" xml:space="preserve">
+    <value>Cerca dispositivi in rete</value>
+  </data>
+  <data name="TestButton" xml:space="preserve">
+    <value>Testa connessione e rileva canali</value>
+  </data>
+  <data name="TestHelp" xml:space="preserve">
+    <value>La prova usa l'interfaccia HTTP dei registratori Comelit/antsvision. Con altre marche fallisce, ed è normale: scegli la marca qui sopra, indica quante telecamere ha il registratore e continua.</value>
+  </data>
+  <data name="TestNoAddress" xml:space="preserve">
+    <value>Inserire un indirizzo IP</value>
+  </data>
+  <data name="TestInProgress" xml:space="preserve">
+    <value>Test in corso...</value>
+  </data>
+  <data name="TestError" xml:space="preserve">
+    <value>Errore: {0}</value>
+  </data>
+  <data name="ChannelsToConfigure" xml:space="preserve">
+    <value>{0} — verranno configurati {1} canali{2}</value>
+  </data>
+  <data name="OutOfChannels" xml:space="preserve">
+    <value> (su {0})</value>
+  </data>
+  <data name="SkipButton" xml:space="preserve">
+    <value>Configura più tardi</value>
+  </data>
+  <data name="StartButton" xml:space="preserve">
+    <value>Salva e inizia</value>
+  </data>
+  <data name="VideoNoAnswer" xml:space="preserve">
+    <value>Video del canale {0}: non risponde, {1}.</value>
+  </data>
+  <data name="VideoAnswers" xml:space="preserve">
+    <value>Video del canale {0}: il flusso principale risponde{1}{2}. Eventi di movimento: {3}. Audio: {4}.</value>
+  </data>
+  <data name="SubStreamToo" xml:space="preserve">
+    <value> e anche il secondario</value>
+  </data>
+  <data name="SubStreamNot" xml:space="preserve">
+    <value>; il secondario no, {0}</value>
+  </data>
+  <data name="MotionEventsPresent" xml:space="preserve">
+    <value>presenti</value>
+  </data>
+  <data name="MotionEventsMissing" xml:space="preserve">
+    <value>non dichiarati (resta il rilevamento sull'immagine)</value>
+  </data>
+  <data name="AudioPresent" xml:space="preserve">
+    <value>presente</value>
+  </data>
+  <data name="AudioMissing" xml:space="preserve">
+    <value>assente</value>
+  </data>
+  <data name="ReasonUnreachable" xml:space="preserve">
+    <value>la porta RTSP non è raggiungibile</value>
+  </data>
+  <data name="ReasonWrongCredentials" xml:space="preserve">
+    <value>nome utente o password rifiutati</value>
+  </data>
+  <data name="ReasonWrongAddress" xml:space="preserve">
+    <value>il dispositivo non riconosce questo indirizzo: prova un'altra marca nell'elenco</value>
+  </data>
+  <data name="ReasonOtherAuthentication" xml:space="preserve">
+    <value>il dispositivo chiede un tipo di accesso che questa prova non usa (il video potrebbe funzionare lo stesso)</value>
+  </data>
+  <data name="ReasonUnrecognized" xml:space="preserve">
+    <value>risposta non riconosciuta</value>
+  </data>
+  <data name="DetailNotRtsp" xml:space="preserve">
+    <value>la porta non parla RTSP</value>
+  </data>
+  <data name="DetailNoVideoTrack" xml:space="preserve">
+    <value>risponde, ma senza una traccia video</value>
+  </data>
+  <data name="DetailResponse" xml:space="preserve">
+    <value>risposta «{0}»</value>
+  </data>
+  <data name="DetailInvalidAddress" xml:space="preserve">
+    <value>indirizzo non valido</value>
+  </data>
+</root>

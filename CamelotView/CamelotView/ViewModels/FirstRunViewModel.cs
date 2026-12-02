@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using CamelotView.Localization;
 using CamelotView.Models;
 using CamelotView.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -204,12 +205,12 @@ public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
         var ip = Ip.Trim();
         if (ip.Length == 0)
         {
-            TestResult.Failed("Inserire un indirizzo IP");
+            TestResult.Failed(SetupText.TestNoAddress);
             return;
         }
 
         var target = Target(ip);
-        TestResult.Progress("Test in corso...");
+        TestResult.Progress(SetupText.TestInProgress);
         try
         {
             using var api = _effects.OpenRecorder(target);
@@ -233,7 +234,7 @@ public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
         {
             Log.Warning("FirstRun", "Prova di connessione non riuscita", ex);
             _detected = null;
-            TestResult.Failed($"Errore: {ex.Message}");
+            TestResult.Failed(TextLookup.Format(SetupText.TestError, ex.Message));
         }
     }
 
@@ -252,8 +253,8 @@ public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
         }
 
         CameraCount = count.ToString(CultureInfo.InvariantCulture);
-        var outOf = bound.Count > 0 && bound.Count < channels.Count ? $" (su {channels.Count})" : string.Empty;
-        TestResult.Succeeded($"{message} — verranno configurati {count} canali{outOf}");
+        var outOf = bound.Count > 0 && bound.Count < channels.Count ? TextLookup.Format(SetupText.OutOfChannels, channels.Count) : string.Empty;
+        TestResult.Succeeded(TextLookup.Format(SetupText.ChannelsToConfigure, message, count, outOf));
     }
 
     /// <summary>Il canale su cui si prova il video: il primo letto dal registratore, altrimenti il primo.</summary>

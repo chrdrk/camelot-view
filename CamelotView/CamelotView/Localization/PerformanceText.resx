@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="WindowTitle" xml:space="preserve">
+    <value>Performance test</value>
+  </data>
+  <data name="RunningText" xml:space="preserve">
+    <value>Measuring the layout on screen ({0} cameras): first whether this PC can handle it, then whether the streams reach it whole. Leave the program as it is: no view changes during the test.</value>
+  </data>
+  <data name="WaitingForStreams" xml:space="preserve">
+    <value>Waiting for the streams to settle…</value>
+  </data>
+  <data name="PcLoadRemaining" xml:space="preserve">
+    <value>PC load: {0} seconds left</value>
+  </data>
+  <data name="CheckingStreams" xml:space="preserve">
+    <value>Incoming streams: checking {0}</value>
+  </data>
+  <data name="ColumnCamera" xml:space="preserve">
+    <value>Camera</value>
+  </data>
+  <data name="ColumnStream" xml:space="preserve">
+    <value>Stream</value>
+  </data>
+  <data name="ColumnFramesPerSecond" xml:space="preserve">
+    <value>Frames/s</value>
+  </data>
+  <data name="ColumnLost" xml:space="preserve">
+    <value>Lost</value>
+  </data>
+  <data name="ColumnLostToolTip" xml:space="preserve">
+    <value>Frames that reached this PC but were not shown in time</value>
+  </data>
+  <data name="ColumnStutter" xml:space="preserve">
+    <value>Stutter</value>
+  </data>
+  <data name="ColumnStutterToolTip" xml:space="preserve">
+    <value>Seconds in which data was arriving but much less of it reached the screen</value>
+  </data>
+  <data name="ColumnReceived" xml:space="preserve">
+    <value>Stream received</value>
+  </data>
+  <data name="ColumnReceivedToolTip" xml:space="preserve">
+    <value>How the stream reaches this PC, from the timing of its frames: whole, with forward jumps or slowed down</value>
+  </data>
+  <data name="TableHelp" xml:space="preserve">
+    <value>“Stream received” tells whether the video reaches this PC whole: it concerns the source (camera or recorder) and the network. “Lost” and “Stutter” are frames that arrived but did not reach the screen in time: they concern this PC only when the stream arrives complete; if it arrives incomplete they are a consequence (in gray) and do not count in the verdict. Frames per second depend on the stream: the sub stream has its own rate, set on the camera (often 15).</value>
+  </data>
+  <data name="StreamMain" xml:space="preserve">
+    <value>main</value>
+  </data>
+  <data name="StreamSub" xml:space="preserve">
+    <value>sub</value>
+  </data>
+  <data name="NotMeasured" xml:space="preserve">
+    <value>not measured</value>
+  </data>
+  <data name="SystemSummary" xml:space="preserve">
+    <value>PC processor: {0:0}% on average, peak {1:0}% (this program: {2:0}%). Program memory: {3:0} MB; PC free memory: minimum {4:0}%. {5}.</value>
+  </data>
+  <data name="SuggestionsHeading" xml:space="preserve">
+    <value>What to try</value>
+  </data>
+  <data name="CopyResultButton" xml:space="preserve">
+    <value>Copy result</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="ClipboardBusy" xml:space="preserve">
+    <value>Clipboard busy, try again</value>
+  </data>
+  <data name="RepeatButton" xml:space="preserve">
+    <value>Run again</value>
+  </data>
+  <data name="CancelButton" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="CloseButton" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="TitleGood" xml:space="preserve">
+    <value>This PC keeps up without stutter</value>
+  </data>
+  <data name="TitleBorderline" xml:space="preserve">
+    <value>This PC keeps up, but only just</value>
+  </data>
+  <data name="TitleInsufficient" xml:space="preserve">
+    <value>This PC cannot keep up: the video stutters</value>
+  </data>
+  <data name="TitleFailed" xml:space="preserve">
+    <value>Test failed</value>
+  </data>
+  <data name="NoMeasurableStream" xml:space="preserve">
+    <value>No measurable video stream: the cameras on screen were not playing.</value>
+  </data>
+  <data name="SuggestCheckConnected" xml:space="preserve">
+    <value>Check that the cameras are connected and run the test again.</value>
+  </data>
+  <data name="MemoryAlmostFull" xml:space="preserve">
+    <value>Memory is almost exhausted (free: {0:0}%).</value>
+  </data>
+  <data name="SuggestCloseProgramsMemory" xml:space="preserve">
+    <value>Close other programs; if it always happens, the PC has little RAM for this layout.</value>
+  </data>
+  <data name="CamerasNotPlaying" xml:space="preserve">
+    <value>{0} cameras on screen were not playing and were not measured.</value>
+  </data>
+  <data name="IsolatedHandlesLayout" xml:space="preserve">
+    <value>This PC handles the layout on screen: {0} cameras out of {1} play without losing frames (processor: {2:0}%).</value>
+  </data>
+  <data name="IsolatedOneStutters" xml:space="preserve">
+    <value>Only one stutters (lost: {0:0.#}%) while receiving the data: the fault is in its stream (how the camera encodes it or how it arrives), not in this PC.</value>
+  </data>
+  <data name="IsolatedSomeStutter" xml:space="preserve">
+    <value>Only {0} stutter (lost up to {1:0.#}%) while receiving the data: the fault is in their stream, not in this PC.</value>
+  </data>
+  <data name="SuggestCheckEncoding" xml:space="preserve">
+    <value>For the cameras that stutter, check the encoding settings and the network; with a direct IP the stream bypasses the recorder.</value>
+  </data>
+  <data name="PcCannotKeepUp" xml:space="preserve">
+    <value>{0} cameras out of {1} stutter even though the data arrives steadily (frames lost here: up to {2:0.#}%): it is this PC that cannot keep up.</value>
+  </data>
+  <data name="HandlesLayoutNoStutter" xml:space="preserve">
+    <value>This PC handles the layout on screen without stutter: no frames lost on {0} cameras.</value>
+  </data>
+  <data name="CpuBusy" xml:space="preserve">
+    <value>The processor is very busy, though (average: {0:0}%): little headroom is left.</value>
+  </data>
+  <data name="SuggestCloseHeavyPrograms" xml:space="preserve">
+    <value>Close other heavy programs, or use “Auto” quality to lighten the small tiles.</value>
+  </data>
+  <data name="Headroom" xml:space="preserve">
+    <value>There is headroom: average processor load {0:0}%, of which {1:0}% for this program.</value>
+  </data>
+  <data name="CpuSaturated" xml:space="preserve">
+    <value>The processor is saturated (average: {0:0}%): it is the limit.</value>
+  </data>
+  <data name="SuggestAutoQuality" xml:space="preserve">
+    <value>Set “Auto” quality or the sub stream for the small tiles.</value>
+  </data>
+  <data name="SuggestFewerCameras" xml:space="preserve">
+    <value>Show fewer cameras at once.</value>
+  </data>
+  <data name="SuggestHardwareDecoding" xml:space="preserve">
+    <value>Check that decoding on the graphics card is on (Settings) and update the drivers: without it, everything weighs on the processor.</value>
+  </data>
+  <data name="CpuNotSaturated" xml:space="preserve">
+    <value>The processor is not saturated (average: {0:0}%): the limit is in bringing the video to the screen, that is the graphics card or its driver.</value>
+  </data>
+  <data name="SuggestOtherGpu" xml:space="preserve">
+    <value>Try the other graphics card, if the PC has two (Windows Settings → Display → Graphics), and run the test again.</value>
+  </data>
+  <data name="SuggestTurnOffHardwareDecoding" xml:space="preserve">
+    <value>Try turning off “Decode video with the graphics card” in Settings and run the test again.</value>
+  </data>
+  <data name="SuggestUpdateDrivers" xml:space="preserve">
+    <value>Update the graphics card drivers.</value>
+  </data>
+  <data name="SharedGaps" xml:space="preserve">
+    <value>For {0} seconds the data stopped arriving from several cameras at once: it is the recorder, or the network, that cannot keep up. It does not depend on this PC.</value>
+  </data>
+  <data name="SuggestLightenRecorder" xml:space="preserve">
+    <value>Lighten the load on the recorder: fewer main streams at once, fewer programs connected, or direct IP to the cameras.</value>
+  </data>
+  <data name="StreamsWithGaps" xml:space="preserve">
+    <value>{0} cameras had seconds in which no data arrived: the stream breaks upstream (camera, recorder or network). It does not depend on this PC.</value>
+  </data>
+  <data name="SuggestCheckNetworkRecorder" xml:space="preserve">
+    <value>For those cameras, check the network and the recorder; with a direct IP the stream bypasses the recorder.</value>
+  </data>
+  <data name="ExcludedSome" xml:space="preserve">
+    <value>{0} cameras do not count in this verdict: their stream already arrives incomplete, so the frames they lose do not depend on this PC.</value>
+  </data>
+  <data name="ExcludedAll" xml:space="preserve">
+    <value>All streams already arrive incomplete: no verdict can be given on this PC until the source delivers them whole.</value>
+  </data>
+  <data name="ReportTitle" xml:space="preserve">
+    <value>Performance test ({0:0} s): {1}</value>
+  </data>
+  <data name="ReportStreamNotMeasured" xml:space="preserve">
+    <value>{0}: not measured</value>
+  </data>
+  <data name="ReportStream" xml:space="preserve">
+    <value>{0}: {1:0.0} frames/s, lost {2:0.#}%, stutter {3} s{4}</value>
+  </data>
+  <data name="ReportFromSource" xml:space="preserve">
+    <value> (from the source: the stream arrives incomplete)</value>
+  </data>
+  <data name="ReportProcessor" xml:space="preserve">
+    <value>Processor: {0:0}% on average (peak {1:0}%), program {2:0}%</value>
+  </data>
+  <data name="ReportMemory" xml:space="preserve">
+    <value>Program memory: {0:0} MB; PC free memory: minimum {1:0}%</value>
+  </data>
+  <data name="ReportSuggestions" xml:space="preserve">
+    <value>What to try:</value>
+  </data>
+  <data name="ReceivedLine" xml:space="preserve">
+    <value>{0}: received stream {1}</value>
+  </data>
+  <data name="NotChecked" xml:space="preserve">
+    <value>not checked</value>
+  </data>
+  <data name="Complete" xml:space="preserve">
+    <value>complete</value>
+  </data>
+  <data name="JumpsMissing" xml:space="preserve">
+    <value>{0} {1}, {2:0.#} s missing</value>
+  </data>
+  <data name="JumpOne" xml:space="preserve">
+    <value>jump</value>
+  </data>
+  <data name="JumpMany" xml:space="preserve">
+    <value>jumps</value>
+  </data>
+  <data name="SlowedDown" xml:space="preserve">
+    <value>slowed down ({0:0}%)</value>
+  </data>
+  <data name="Interrupted" xml:space="preserve">
+    <value>interrupted for {0:0.#} s</value>
+  </data>
+  <data name="CameraNotPlaying" xml:space="preserve">
+    <value>The camera is not playing</value>
+  </data>
+  <data name="NoFramesArrived" xml:space="preserve">
+    <value>No frames arrived</value>
+  </data>
+  <data name="IntervalTooShort" xml:space="preserve">
+    <value>Check interval too short</value>
+  </data>
+  <data name="ProbeInvalidAddress" xml:space="preserve">
+    <value>Invalid stream address</value>
+  </data>
+  <data name="ProbeNoAnswer" xml:space="preserve">
+    <value>The source does not respond</value>
+  </data>
+  <data name="ProbeRefused" xml:space="preserve">
+    <value>The source refused the request: {0}</value>
+  </data>
+  <data name="ProbeNotOpened" xml:space="preserve">
+    <value>The source did not open the stream: {0}</value>
+  </data>
+  <data name="ProbeIncompleteAnswer" xml:space="preserve">
+    <value>Incomplete response from the source</value>
+  </data>
+  <data name="ProbeNotStarted" xml:space="preserve">
+    <value>The source did not start the stream: {0}</value>
+  </data>
+  <data name="ProbeCancelled" xml:space="preserve">
+    <value>Check cancelled</value>
+  </data>
+  <data name="ProbeConnectionLost" xml:space="preserve">
+    <value>Connection lost</value>
+  </data>
+  <data name="ArrivalNotChecked" xml:space="preserve">
+    <value>The way the streams arrive could not be checked: the source did not open the check sessions.</value>
+  </data>
+  <data name="HeadlineNotChecked" xml:space="preserve">
+    <value>Incoming streams: not checked</value>
+  </data>
+  <data name="HeadlineAllComplete" xml:space="preserve">
+    <value>Incoming streams: all complete</value>
+  </data>
+  <data name="AllCompleteFinding" xml:space="preserve">
+    <value>The streams reach this PC whole: no jumps and no slowdowns on {0} cameras.</value>
+  </data>
+  <data name="HeadlineOneIncomplete" xml:space="preserve">
+    <value>Incoming streams: 1 of {0} incomplete</value>
+  </data>
+  <data name="HeadlineSomeIncomplete" xml:space="preserve">
+    <value>Incoming streams: {0} of {1} incomplete</value>
+  </data>
+  <data name="IncompleteStream" xml:space="preserve">
+    <value>“{0}” reaches this PC incomplete, {1}: parts of the video are already missing on arrival, even if the image looks normal.</value>
+  </data>
+  <data name="UpstreamFault" xml:space="preserve">
+    <value>The fault is upstream: in the source the program is connected to (recorder or camera) or before it. This PC has nothing to do with it, and from here it is not possible to tell where it comes from.</value>
+  </data>
+  <data name="SuggestRestartCamera" xml:space="preserve">
+    <value>For the incomplete streams: restart the camera concerned and run the test again; if the stream goes through the recorder, a direct IP bypasses it.</value>
+  </data>
+  <data name="StreamsNotChecked" xml:space="preserve">
+    <value>{0} streams not checked: the source did not open an extra session.</value>
+  </data>
+</root>

@@ -1,10 +1,10 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
-using System.Globalization;
 using System.IO;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.RegularExpressions;
+using CamelotView.Localization;
 
 namespace CamelotView.Services;
 
@@ -42,14 +42,13 @@ public sealed record ContinuityResult(
     /// <summary>Descrizione breve per la tabella della prova.</summary>
     public string Describe()
     {
-        var culture = CultureInfo.CurrentCulture;
-        if (!Measured) return "non controllato";
-        if (IsComplete) return "completo";
+        if (!Measured) return PerformanceText.NotChecked;
+        if (IsComplete) return PerformanceText.Complete;
         if (Jumps.Count > 0)
-            return string.Create(culture, $"{Jumps.Count} {(Jumps.Count == 1 ? "salto" : "salti")}, mancano {MissingSeconds:0.#} s");
+            return TextLookup.Format(PerformanceText.JumpsMissing, Jumps.Count, Jumps.Count == 1 ? PerformanceText.JumpOne : PerformanceText.JumpMany, MissingSeconds);
         if (Pace < MinPace)
-            return string.Create(culture, $"rallentato ({Pace * 100:0}%)");
-        return string.Create(culture, $"interruzione di {LongestSilenceSeconds:0.#} s");
+            return TextLookup.Format(PerformanceText.SlowedDown, Pace * 100);
+        return TextLookup.Format(PerformanceText.Interrupted, LongestSilenceSeconds);
     }
 }
 
@@ -80,7 +79,7 @@ public sealed class ContinuityAnalyzer
     public ContinuityResult Build()
     {
         if (_frames.Count < 3)
-            return ContinuityResult.Failed("Non sono arrivati fotogrammi");
+            return ContinuityResult.Failed(PerformanceText.NoFramesArrived);
 
         // Passi fra fotogrammi consecutivi: la differenza a 32 bit con segno regge il giro del contatore
         var steps = new double[_frames.Count - 1];
@@ -118,7 +117,7 @@ public sealed class ContinuityAnalyzer
 
         double wall = _frames[^1].Arrival - start;
         if (wall <= 0)
-            return ContinuityResult.Failed("Intervallo di controllo troppo breve");
+            return ContinuityResult.Failed(PerformanceText.IntervalTooShort);
 
         return new ContinuityResult(true, null, _frames.Count, wall, (_frames.Count - 1) / wall,
             delivered / wall, jumps, missing, longestSilence);
@@ -138,33 +137,32 @@ public sealed record ContinuitySummary(bool AllComplete, string Headline, IReadO
         int notChecked = streams.Count - measured.Count;
         var findings = new List<string>();
         var suggestions = new List<string>();
-        var culture = CultureInfo.CurrentCulture;
 
         if (measured.Count == 0)
         {
-            findings.Add("Non è stato possibile controllare come arrivano i flussi: la sorgente non ha aperto le sessioni di controllo.");
-            return new ContinuitySummary(false, "Flussi in arrivo: non controllati", findings, suggestions);
+            findings.Add(PerformanceText.ArrivalNotChecked);
+            return new ContinuitySummary(false, PerformanceText.HeadlineNotChecked, findings, suggestions);
         }
 
         string headline;
         if (incomplete.Count == 0)
         {
-            headline = "Flussi in arrivo: tutti completi";
-            findings.Add(string.Create(culture, $"I flussi arrivano interi a questo PC: nessun salto e nessun rallentamento su {measured.Count} telecamere."));
+            headline = PerformanceText.HeadlineAllComplete;
+            findings.Add(TextLookup.Format(PerformanceText.AllCompleteFinding, measured.Count));
         }
         else
         {
             headline = incomplete.Count == 1
-                ? string.Create(culture, $"Flussi in arrivo: 1 su {measured.Count} incompleto")
-                : string.Create(culture, $"Flussi in arrivo: {incomplete.Count} su {measured.Count} incompleti");
+                ? TextLookup.Format(PerformanceText.HeadlineOneIncomplete, measured.Count)
+                : TextLookup.Format(PerformanceText.HeadlineSomeIncomplete, incomplete.Count, measured.Count);
             foreach (var (name, result) in incomplete)
-                findings.Add(string.Create(culture, $"«{name}» arriva incompleta a questo PC, {result.Describe()}: al video mancano pezzi già all'arrivo, anche se l'immagine sembra normale."));
-            findings.Add("Il difetto è a monte: nella sorgente a cui il programma è collegato (registratore o telecamera) o prima. Questo PC non c'entra, e da qui non si può dire dove nasce.");
-            suggestions.Add("Per i flussi incompleti: riavvia la telecamera interessata e ripeti la prova; se il flusso passa dal registratore, l'IP diretto lo salta.");
+                findings.Add(TextLookup.Format(PerformanceText.IncompleteStream, name, result.Describe()));
+            findings.Add(PerformanceText.UpstreamFault);
+            suggestions.Add(PerformanceText.SuggestRestartCamera);
         }
 
         if (notChecked > 0)
-            findings.Add(string.Create(culture, $"{notChecked} flussi non controllati: la sorgente non ha aperto una sessione in più."));
+            findings.Add(TextLookup.Format(PerformanceText.StreamsNotChecked, notChecked));
 
         return new ContinuitySummary(incomplete.Count == 0, headline, findings, suggestions);
     }
@@ -189,7 +187,7 @@ public static class StreamContinuityProbe
     {
         Uri uri;
         try { uri = new Uri(url); }
-        catch (UriFormatException) { return ContinuityResult.Failed("Indirizzo del flusso non valido"); }
+        catch (UriFormatException) { return ContinuityResult.Failed(PerformanceText.ProbeInvalidAddress); }
 
         var userInfo = Uri.UnescapeDataString(uri.UserInfo);
         string auth = "Authorization: Basic " + Convert.ToBase64String(
@@ -214,7 +212,7 @@ public static class StreamContinuityProbe
         try
         {
             if (!TcpConnect.TryOpen(client, uri.Host, uri.Port > 0 ? uri.Port : 554, ConnectTimeoutMs, token))
-                return ContinuityResult.Failed("La sorgente non risponde");
+                return ContinuityResult.Failed(PerformanceText.ProbeNoAnswer);
             stream = client.GetStream();
             stream.ReadTimeout = ResponseTimeoutMs;
             stream.WriteTimeout = ResponseTimeoutMs;
@@ -223,7 +221,7 @@ public static class StreamContinuityProbe
             Send("DESCRIBE", requestUrl, "Accept: application/sdp\r\n");
             var describe = reader.ReadResponse();
             if (!describe.StartsWith("RTSP/1.0 200", StringComparison.Ordinal))
-                return ContinuityResult.Failed("La sorgente ha rifiutato la richiesta: " + RtspText.FirstLine(describe));
+                return ContinuityResult.Failed(TextLookup.Format(PerformanceText.ProbeRefused, RtspText.FirstLine(describe)));
 
             var baseMatch = Regex.Match(describe, @"Content-Base:\s*(\S+)", RegexOptions.IgnoreCase);
             var controlMatch = Regex.Match(describe, @"^m=video.*?^a=control:(\S+)", RegexOptions.Multiline | RegexOptions.Singleline);
@@ -236,15 +234,15 @@ public static class StreamContinuityProbe
             Send("SETUP", trackUrl, "Transport: RTP/AVP/TCP;unicast;interleaved=0-1\r\n");
             var setup = reader.ReadResponse();
             if (!setup.StartsWith("RTSP/1.0 200", StringComparison.Ordinal))
-                return ContinuityResult.Failed("La sorgente non ha aperto il flusso: " + RtspText.FirstLine(setup));
+                return ContinuityResult.Failed(TextLookup.Format(PerformanceText.ProbeNotOpened, RtspText.FirstLine(setup)));
             var sm = Regex.Match(setup, @"Session:\s*([^\r\n;]+)");
-            if (!sm.Success) return ContinuityResult.Failed("Risposta della sorgente incompleta");
+            if (!sm.Success) return ContinuityResult.Failed(PerformanceText.ProbeIncompleteAnswer);
             session = sm.Groups[1].Value.Trim();
 
             Send("PLAY", requestUrl);
             var play = reader.ReadResponse();
             if (!play.StartsWith("RTSP/1.0 200", StringComparison.Ordinal))
-                return ContinuityResult.Failed("La sorgente non ha avviato il flusso: " + RtspText.FirstLine(play));
+                return ContinuityResult.Failed(TextLookup.Format(PerformanceText.ProbeNotStarted, RtspText.FirstLine(play)));
 
             var clock = Stopwatch.StartNew();
             while (clock.Elapsed.TotalSeconds < seconds && !token.IsCancellationRequested)
@@ -259,12 +257,12 @@ public static class StreamContinuityProbe
         }
         catch (OperationCanceledException)
         {
-            return ContinuityResult.Failed("Controllo annullato");
+            return ContinuityResult.Failed(PerformanceText.ProbeCancelled);
         }
         catch (Exception ex) when (ex is IOException or SocketException or TimeoutException or AggregateException)
         {
             // Se qualcosa è già arrivato, vale più quello che il messaggio d'errore
-            return analyzer.FrameCount >= 3 ? analyzer.Build() : ContinuityResult.Failed("Collegamento interrotto");
+            return analyzer.FrameCount >= 3 ? analyzer.Build() : ContinuityResult.Failed(PerformanceText.ProbeConnectionLost);
         }
         finally
         {

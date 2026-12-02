@@ -1,4 +1,5 @@
 using System.Windows;
+using CamelotView.Localization;
 using CamelotView.Models;
 using CamelotView.Services;
 using CamelotView.ViewModels;
@@ -33,7 +34,7 @@ public partial class FirstRunDialog : Window
     private void PasswordBox_PasswordChanged(object sender, RoutedEventArgs e) => _model.Password = PasswordBox.Password;
 
     private void Model_AddressMissing(object? sender, EventArgs e) =>
-        MessageBox.Show("Inserire l'indirizzo IP dell'NVR.", "Configurazione", MessageBoxButton.OK, MessageBoxImage.Warning);
+        MessageBox.Show(SetupText.AddressMissingMessage, SetupText.AddressMissingCaption, MessageBoxButton.OK, MessageBoxImage.Warning);
 
     private void Model_CloseRequested(object? sender, FirstRunClosingEventArgs e)
     {

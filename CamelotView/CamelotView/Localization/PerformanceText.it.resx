@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="WindowTitle" xml:space="preserve">
+    <value>Prova prestazioni</value>
+  </data>
+  <data name="RunningText" xml:space="preserve">
+    <value>Misuro la disposizione a video ({0} telecamere): prima se questo PC la regge, poi se i flussi gli arrivano interi. Lascia il programma com'è: niente cambi di vista durante la prova.</value>
+  </data>
+  <data name="WaitingForStreams" xml:space="preserve">
+    <value>Attendo che i flussi siano a regime…</value>
+  </data>
+  <data name="PcLoadRemaining" xml:space="preserve">
+    <value>Carico del PC: restano {0} secondi</value>
+  </data>
+  <data name="CheckingStreams" xml:space="preserve">
+    <value>Flussi in arrivo: controllo {0}</value>
+  </data>
+  <data name="ColumnCamera" xml:space="preserve">
+    <value>Telecamera</value>
+  </data>
+  <data name="ColumnStream" xml:space="preserve">
+    <value>Flusso</value>
+  </data>
+  <data name="ColumnFramesPerSecond" xml:space="preserve">
+    <value>Fotogrammi/s</value>
+  </data>
+  <data name="ColumnLost" xml:space="preserve">
+    <value>Persi</value>
+  </data>
+  <data name="ColumnLostToolTip" xml:space="preserve">
+    <value>Fotogrammi arrivati a questo PC ma non mostrati in tempo</value>
+  </data>
+  <data name="ColumnStutter" xml:space="preserve">
+    <value>Scatti</value>
+  </data>
+  <data name="ColumnStutterToolTip" xml:space="preserve">
+    <value>Secondi in cui i dati arrivavano ma a video ne è andato molto meno</value>
+  </data>
+  <data name="ColumnReceived" xml:space="preserve">
+    <value>Flusso ricevuto</value>
+  </data>
+  <data name="ColumnReceivedToolTip" xml:space="preserve">
+    <value>Come il flusso arriva a questo PC, dai tempi dei suoi fotogrammi: intero, con salti in avanti o rallentato</value>
+  </data>
+  <data name="TableHelp" xml:space="preserve">
+    <value>«Flusso ricevuto» dice se il video arriva intero a questo PC: riguarda la sorgente (telecamera o registratore) e la rete. «Persi» e «Scatti» sono fotogrammi arrivati ma non andati a video in tempo: riguardano questo PC solo quando il flusso arriva completo; se arriva incompleto sono una conseguenza (in grigio) e non contano nel giudizio. I fotogrammi al secondo dipendono dal flusso: il secondario ha una cadenza sua, impostata sulla telecamera (spesso 15).</value>
+  </data>
+  <data name="StreamMain" xml:space="preserve">
+    <value>principale</value>
+  </data>
+  <data name="StreamSub" xml:space="preserve">
+    <value>secondario</value>
+  </data>
+  <data name="NotMeasured" xml:space="preserve">
+    <value>non misurata</value>
+  </data>
+  <data name="SystemSummary" xml:space="preserve">
+    <value>Processore del PC: {0:0}% in media, massimo {1:0}% (questo programma: {2:0}%). Memoria del programma: {3:0} MB; memoria libera del PC: minimo {4:0}%. {5}.</value>
+  </data>
+  <data name="SuggestionsHeading" xml:space="preserve">
+    <value>Cosa provare</value>
+  </data>
+  <data name="CopyResultButton" xml:space="preserve">
+    <value>Copia risultato</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>Copiato</value>
+  </data>
+  <data name="ClipboardBusy" xml:space="preserve">
+    <value>Appunti occupati, riprova</value>
+  </data>
+  <data name="RepeatButton" xml:space="preserve">
+    <value>Ripeti</value>
+  </data>
+  <data name="CancelButton" xml:space="preserve">
+    <value>Annulla</value>
+  </data>
+  <data name="CloseButton" xml:space="preserve">
+    <value>Chiudi</value>
+  </data>
+  <data name="TitleGood" xml:space="preserve">
+    <value>Questo PC regge senza scatti</value>
+  </data>
+  <data name="TitleBorderline" xml:space="preserve">
+    <value>Questo PC regge, ma al limite</value>
+  </data>
+  <data name="TitleInsufficient" xml:space="preserve">
+    <value>Questo PC non regge: il video va a scatti</value>
+  </data>
+  <data name="TitleFailed" xml:space="preserve">
+    <value>Prova non riuscita</value>
+  </data>
+  <data name="NoMeasurableStream" xml:space="preserve">
+    <value>Nessun flusso video misurabile: le telecamere a video non stavano riproducendo.</value>
+  </data>
+  <data name="SuggestCheckConnected" xml:space="preserve">
+    <value>Controlla che le telecamere siano collegate e ripeti la prova.</value>
+  </data>
+  <data name="MemoryAlmostFull" xml:space="preserve">
+    <value>La memoria è quasi esaurita (libera: {0:0}%).</value>
+  </data>
+  <data name="SuggestCloseProgramsMemory" xml:space="preserve">
+    <value>Chiudi altri programmi; se succede sempre, il PC ha poca RAM per questa disposizione.</value>
+  </data>
+  <data name="CamerasNotPlaying" xml:space="preserve">
+    <value>{0} telecamere a video non stavano riproducendo e non sono state misurate.</value>
+  </data>
+  <data name="IsolatedHandlesLayout" xml:space="preserve">
+    <value>Questo PC regge la disposizione a video: {0} telecamere su {1} scorrono senza perdere fotogrammi (processore: {2:0}%).</value>
+  </data>
+  <data name="IsolatedOneStutters" xml:space="preserve">
+    <value>Una sola va a scatti (persi: {0:0.#}%) pur ricevendo i dati: il difetto è nel suo flusso (come lo codifica la telecamera o come arriva), non in questo PC.</value>
+  </data>
+  <data name="IsolatedSomeStutter" xml:space="preserve">
+    <value>Solo {0} vanno a scatti (persi fino a {1:0.#}%) pur ricevendo i dati: il difetto è nel loro flusso, non in questo PC.</value>
+  </data>
+  <data name="SuggestCheckEncoding" xml:space="preserve">
+    <value>Per le telecamere che vanno a scatti controlla le impostazioni di codifica e la rete; con l'IP diretto il flusso salta il registratore.</value>
+  </data>
+  <data name="PcCannotKeepUp" xml:space="preserve">
+    <value>{0} telecamere su {1} vanno a scatti anche se i dati arrivano regolari (fotogrammi persi qui: fino a {2:0.#}%): è questo PC a non tenere il passo.</value>
+  </data>
+  <data name="HandlesLayoutNoStutter" xml:space="preserve">
+    <value>Questo PC regge la disposizione a video senza scatti: nessun fotogramma perso su {0} telecamere.</value>
+  </data>
+  <data name="CpuBusy" xml:space="preserve">
+    <value>Il processore però è molto impegnato (media: {0:0}%): resta poco margine.</value>
+  </data>
+  <data name="SuggestCloseHeavyPrograms" xml:space="preserve">
+    <value>Chiudi gli altri programmi pesanti, oppure usa la qualità «Auto» per alleggerire i riquadri piccoli.</value>
+  </data>
+  <data name="Headroom" xml:space="preserve">
+    <value>C'è margine: carico medio del processore {0:0}%, di cui {1:0}% per questo programma.</value>
+  </data>
+  <data name="CpuSaturated" xml:space="preserve">
+    <value>Il processore è saturo (media: {0:0}%): è lui il limite.</value>
+  </data>
+  <data name="SuggestAutoQuality" xml:space="preserve">
+    <value>Imposta la qualità «Auto» o il flusso secondario per i riquadri piccoli.</value>
+  </data>
+  <data name="SuggestFewerCameras" xml:space="preserve">
+    <value>Mostra meno telecamere insieme.</value>
+  </data>
+  <data name="SuggestHardwareDecoding" xml:space="preserve">
+    <value>Controlla che la decodifica con la scheda video sia attiva (Impostazioni) e aggiorna i driver: senza, tutto pesa sul processore.</value>
+  </data>
+  <data name="CpuNotSaturated" xml:space="preserve">
+    <value>Il processore non è saturo (media: {0:0}%): il limite è nel portare il video a schermo, cioè scheda video o driver.</value>
+  </data>
+  <data name="SuggestOtherGpu" xml:space="preserve">
+    <value>Prova l'altra scheda video, se il PC ne ha due (Impostazioni di Windows → Schermo → Grafica), e ripeti la prova.</value>
+  </data>
+  <data name="SuggestTurnOffHardwareDecoding" xml:space="preserve">
+    <value>Prova a spegnere «Decodifica il video con la scheda video» nelle Impostazioni e ripeti la prova.</value>
+  </data>
+  <data name="SuggestUpdateDrivers" xml:space="preserve">
+    <value>Aggiorna i driver della scheda video.</value>
+  </data>
+  <data name="SharedGaps" xml:space="preserve">
+    <value>In {0} secondi i dati hanno smesso di arrivare da più telecamere insieme: è il registratore, o la rete, a non tenere il passo. Non dipende da questo PC.</value>
+  </data>
+  <data name="SuggestLightenRecorder" xml:space="preserve">
+    <value>Alleggerisci il registratore: meno flussi principali insieme, meno programmi collegati, oppure IP diretto alle telecamere.</value>
+  </data>
+  <data name="StreamsWithGaps" xml:space="preserve">
+    <value>{0} telecamere hanno avuto secondi in cui i dati non arrivavano: il flusso si interrompe a monte (telecamera, registratore o rete). Non dipende da questo PC.</value>
+  </data>
+  <data name="SuggestCheckNetworkRecorder" xml:space="preserve">
+    <value>Per quelle telecamere controlla rete e registratore; con l'IP diretto il flusso salta il registratore.</value>
+  </data>
+  <data name="ExcludedSome" xml:space="preserve">
+    <value>{0} telecamere non contano in questo giudizio: il loro flusso arriva già incompleto, quindi i fotogrammi che perdono non dipendono da questo PC.</value>
+  </data>
+  <data name="ExcludedAll" xml:space="preserve">
+    <value>Tutti i flussi arrivano già incompleti: su questo PC non si può dare un giudizio finché la sorgente non li consegna interi.</value>
+  </data>
+  <data name="ReportTitle" xml:space="preserve">
+    <value>Prova prestazioni ({0:0} s): {1}</value>
+  </data>
+  <data name="ReportStreamNotMeasured" xml:space="preserve">
+    <value>{0}: non misurata</value>
+  </data>
+  <data name="ReportStream" xml:space="preserve">
+    <value>{0}: {1:0.0} fotogrammi/s, persi {2:0.#}%, scatti {3} s{4}</value>
+  </data>
+  <data name="ReportFromSource" xml:space="preserve">
+    <value> (dalla sorgente: il flusso arriva incompleto)</value>
+  </data>
+  <data name="ReportProcessor" xml:space="preserve">
+    <value>Processore: {0:0}% in media (massimo {1:0}%), programma {2:0}%</value>
+  </data>
+  <data name="ReportMemory" xml:space="preserve">
+    <value>Memoria del programma: {0:0} MB; memoria libera del PC: minimo {1:0}%</value>
+  </data>
+  <data name="ReportSuggestions" xml:space="preserve">
+    <value>Cosa provare:</value>
+  </data>
+  <data name="ReceivedLine" xml:space="preserve">
+    <value>{0}: flusso ricevuto {1}</value>
+  </data>
+  <data name="NotChecked" xml:space="preserve">
+    <value>non controllato</value>
+  </data>
+  <data name="Complete" xml:space="preserve">
+    <value>completo</value>
+  </data>
+  <data name="JumpsMissing" xml:space="preserve">
+    <value>{0} {1}, mancano {2:0.#} s</value>
+  </data>
+  <data name="JumpOne" xml:space="preserve">
+    <value>salto</value>
+  </data>
+  <data name="JumpMany" xml:space="preserve">
+    <value>salti</value>
+  </data>
+  <data name="SlowedDown" xml:space="preserve">
+    <value>rallentato ({0:0}%)</value>
+  </data>
+  <data name="Interrupted" xml:space="preserve">
+    <value>interruzione di {0:0.#} s</value>
+  </data>
+  <data name="CameraNotPlaying" xml:space="preserve">
+    <value>La telecamera non sta riproducendo</value>
+  </data>
+  <data name="NoFramesArrived" xml:space="preserve">
+    <value>Non sono arrivati fotogrammi</value>
+  </data>
+  <data name="IntervalTooShort" xml:space="preserve">
+    <value>Intervallo di controllo troppo breve</value>
+  </data>
+  <data name="ProbeInvalidAddress" xml:space="preserve">
+    <value>Indirizzo del flusso non valido</value>
+  </data>
+  <data name="ProbeNoAnswer" xml:space="preserve">
+    <value>La sorgente non risponde</value>
+  </data>
+  <data name="ProbeRefused" xml:space="preserve">
+    <value>La sorgente ha rifiutato la richiesta: {0}</value>
+  </data>
+  <data name="ProbeNotOpened" xml:space="preserve">
+    <value>La sorgente non ha aperto il flusso: {0}</value>
+  </data>
+  <data name="ProbeIncompleteAnswer" xml:space="preserve">
+    <value>Risposta della sorgente incompleta</value>
+  </data>
+  <data name="ProbeNotStarted" xml:space="preserve">
+    <value>La sorgente non ha avviato il flusso: {0}</value>
+  </data>
+  <data name="ProbeCancelled" xml:space="preserve">
+    <value>Controllo annullato</value>
+  </data>
+  <data name="ProbeConnectionLost" xml:space="preserve">
+    <value>Collegamento interrotto</value>
+  </data>
+  <data name="ArrivalNotChecked" xml:space="preserve">
+    <value>Non è stato possibile controllare come arrivano i flussi: la sorgente non ha aperto le sessioni di controllo.</value>
+  </data>
+  <data name="HeadlineNotChecked" xml:space="preserve">
+    <value>Flussi in arrivo: non controllati</value>
+  </data>
+  <data name="HeadlineAllComplete" xml:space="preserve">
+    <value>Flussi in arrivo: tutti completi</value>
+  </data>
+  <data name="AllCompleteFinding" xml:space="preserve">
+    <value>I flussi arrivano interi a questo PC: nessun salto e nessun rallentamento su {0} telecamere.</value>
+  </data>
+  <data name="HeadlineOneIncomplete" xml:space="preserve">
+    <value>Flussi in arrivo: 1 su {0} incompleto</value>
+  </data>
+  <data name="HeadlineSomeIncomplete" xml:space="preserve">
+    <value>Flussi in arrivo: {0} su {1} incompleti</value>
+  </data>
+  <data name="IncompleteStream" xml:space="preserve">
+    <value>«{0}» arriva incompleta a questo PC, {1}: al video mancano pezzi già all'arrivo, anche se l'immagine sembra normale.</value>
+  </data>
+  <data name="UpstreamFault" xml:space="preserve">
+    <value>Il difetto è a monte: nella sorgente a cui il programma è collegato (registratore o telecamera) o prima. Questo PC non c'entra, e da qui non si può dire dove nasce.</value>
+  </data>
+  <data name="SuggestRestartCamera" xml:space="preserve">
+    <value>Per i flussi incompleti: riavvia la telecamera interessata e ripeti la prova; se il flusso passa dal registratore, l'IP diretto lo salta.</value>
+  </data>
+  <data name="StreamsNotChecked" xml:space="preserve">
+    <value>{0} flussi non controllati: la sorgente non ha aperto una sessione in più.</value>
+  </data>
+</root>
