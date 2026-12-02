@@ -13,15 +13,13 @@ namespace CamelotView.Tests;
 /// </summary>
 public class LayoutsLanguageTests
 {
-    private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en");
-
-    private static T InEnglish<T>(Func<T> read)
+    private static T InItalian<T>(Func<T> read)
     {
         var previous = CultureInfo.CurrentUICulture;
         try
         {
-            // Only this thread: the other tests keep running in Italian
-            CultureInfo.CurrentUICulture = English;
+            // Only this thread: the other tests keep running in English
+            CultureInfo.CurrentUICulture = TestCulture.Italian;
             return read();
         }
         finally
@@ -34,13 +32,14 @@ public class LayoutsLanguageTests
     public void Built_in_layouts_and_kinds_are_named_in_the_language_in_force_with_the_same_keys()
     {
         var config = LayoutCatalogTests.Config();
-        var italian = LayoutCatalog.All(config);
+        var english = LayoutCatalog.All(config);
 
-        var english = InEnglish(() => LayoutCatalog.All(config));
+        var italian = InItalian(() => LayoutCatalog.All(config));
 
-        Assert.Equal(["Griglia", "Due file", "Principale + altre", "Singola"], italian.Take(4).Select(e => e.Name));
         Assert.Equal(["Grid", "Two rows", "Main + others", "Single"], english.Take(4).Select(e => e.Name));
-        Assert.Equal(["Built-in", "Custom", "Named"], InEnglish(() => english.Select(e => e.KindText).Distinct().ToList()));
+        Assert.Equal(["Griglia", "Due file", "Principale + altre", "Singola"], italian.Take(4).Select(e => e.Name));
+        Assert.Equal(["Built-in", "Custom", "Named"], english.Select(e => e.KindText).Distinct());
+        Assert.Equal(["Automatica", "Personalizzata", "Fotografia"], InItalian(() => italian.Select(e => e.KindText).Distinct().ToList()));
         Assert.Equal(italian.Select(e => e.Key), english.Select(e => e.Key));
         Assert.Equal(italian.Select(e => e.ButtonId), english.Select(e => e.ButtonId));
         // Names typed by the user are data: the same in every language
@@ -50,9 +49,9 @@ public class LayoutsLanguageTests
     [Fact]
     public void Shapes_are_named_in_the_language_in_force_with_the_same_identifiers()
     {
-        var italian = LayoutShapes.All.Select(s => (s.Id, s.Name)).ToList();
+        var english = LayoutShapes.All.Select(s => (s.Id, s.Name)).ToList();
 
-        var english = InEnglish(() => LayoutShapes.All.Select(s => (s.Id, s.Name)).ToList());
+        var italian = InItalian(() => LayoutShapes.All.Select(s => (s.Id, s.Name)).ToList());
 
         Assert.Equal(italian.Select(s => s.Id), english.Select(s => s.Id));
         Assert.Equal("1 grande + 5", italian.Single(s => s.Id == "1+5").Name);
@@ -67,15 +66,17 @@ public class LayoutsLanguageTests
     {
         var cameras = Enumerable.Range(1, 4).Select(i => new CameraConfig { Channel = i, Enabled = true, Position = i - 1 }).ToList();
 
-        Assert.Equal("Wide", LayoutDefinition.CreateWide(cameras).Name);
-        Assert.Equal("Two rows", InEnglish(() => LayoutDefinition.CreateWide(cameras).Name));
-        Assert.Equal("1 large + 5", InEnglish(() => LayoutDefinition.FromShape(LayoutShapes.Find("1+5")!, [1, 2]).Name));
+        Assert.Equal("Two rows", LayoutDefinition.CreateWide(cameras).Name);
+        Assert.Equal("Wide", InItalian(() => LayoutDefinition.CreateWide(cameras).Name));
+        Assert.Equal("1 large + 5", LayoutDefinition.FromShape(LayoutShapes.Find("1+5")!, [1, 2]).Name);
+        Assert.Equal("1 grande + 5", InItalian(() => LayoutDefinition.FromShape(LayoutShapes.Find("1+5")!, [1, 2]).Name));
     }
 
     [Fact]
     public void The_empty_slot_choice_is_the_same_value_at_every_read()
     {
         Assert.Equal(CameraChoice.Empty, CameraChoice.Empty);
-        Assert.Equal("— empty —", InEnglish(() => CameraChoice.Empty.ToString()));
+        Assert.Equal("— empty —", CameraChoice.Empty.ToString());
+        Assert.Equal("— vuoto —", InItalian(() => CameraChoice.Empty.ToString()));
     }
 }

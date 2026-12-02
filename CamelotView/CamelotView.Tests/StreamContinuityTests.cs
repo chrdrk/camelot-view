@@ -33,7 +33,7 @@ public class StreamContinuityTests
         Assert.Equal(25.0, result.FramesPerSecond, 1);
         Assert.Equal(1.0, result.Pace, 2);
         Assert.Empty(result.Jumps);
-        Assert.Equal("completo", result.Describe());
+        Assert.Equal("complete", result.Describe());
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public class StreamContinuityTests
         Assert.Equal(12.9, result.MissingSeconds, 1);
         Assert.InRange(result.Pace, 0.62, 0.70);
         Assert.Equal(13.0, result.Jumps[0].AtSeconds, 0);
-        Assert.Contains("3 salti", result.Describe(), StringComparison.Ordinal);
+        Assert.Contains("3 jumps", result.Describe(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public class StreamContinuityTests
         var result = analyzer.Build();
         Assert.False(result.IsComplete);
         Assert.Empty(result.Jumps);
-        Assert.Contains("rallentato", result.Describe(), StringComparison.Ordinal);
+        Assert.Contains("slowed down", result.Describe(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -143,7 +143,7 @@ public class StreamContinuityTests
         var result = analyzer.Build();
         Assert.False(result.IsComplete);
         Assert.Empty(result.Jumps);
-        Assert.Contains("interruzione", result.Describe(), StringComparison.Ordinal);
+        Assert.Contains("interrupted", result.Describe(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -155,7 +155,7 @@ public class StreamContinuityTests
         var result = analyzer.Build();
         Assert.False(result.Measured);
         Assert.False(result.IsComplete);
-        Assert.Equal("non controllato", result.Describe());
+        Assert.Equal("not checked", result.Describe());
     }
 
     [Fact]
@@ -168,22 +168,22 @@ public class StreamContinuityTests
 
         var allGood = ContinuitySummary.Build(new[] { ("Camera 1", ok), ("Camera 3", ok) });
         Assert.True(allGood.AllComplete);
-        Assert.Equal("Flussi in arrivo: tutti completi", allGood.Headline);
+        Assert.Equal("Incoming streams: all complete", allGood.Headline);
         Assert.Empty(allGood.Suggestions);
 
         var oneBad = ContinuitySummary.Build(new[] { ("Camera 1", ok), ("Camera 2", slow.Build()), ("Camera 3", ok) });
         Assert.False(oneBad.AllComplete);
-        Assert.Equal("Flussi in arrivo: 1 su 3 incompleto", oneBad.Headline);
+        Assert.Equal("Incoming streams: 1 of 3 incomplete", oneBad.Headline);
         Assert.Contains(oneBad.Findings, f => f.Contains("Camera 2", StringComparison.Ordinal));
-        Assert.Contains(oneBad.Findings, f => f.Contains("Questo PC non c'entra", StringComparison.Ordinal));
+        Assert.Contains(oneBad.Findings, f => f.Contains("This PC has nothing to do with it", StringComparison.Ordinal));
     }
 
     [Fact]
     public void If_no_stream_can_be_checked_the_summary_says_so()
     {
-        var none = ContinuitySummary.Build(new[] { ("Camera 1", ContinuityResult.Failed("rifiutato")) });
+        var none = ContinuitySummary.Build(new[] { ("Camera 1", ContinuityResult.Failed("refused")) });
 
         Assert.False(none.AllComplete);
-        Assert.Equal("Flussi in arrivo: non controllati", none.Headline);
+        Assert.Equal("Incoming streams: not checked", none.Headline);
     }
 }

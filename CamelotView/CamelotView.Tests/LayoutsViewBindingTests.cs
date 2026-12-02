@@ -60,7 +60,7 @@ public class LayoutsViewBindingTests
         var model = view.Model!;
         var list = Named<ListBox>(view, "LayoutList");
         Assert.Equal(7, list.Items.Count);
-        Assert.Equal("Nella barra del dal vivo: 4 su 6", Named<TextBlock>(view, "BarSummaryText").Text);
+        Assert.Equal("In the live view bar: 4 of 6", Named<TextBlock>(view, "BarSummaryText").Text);
         Assert.Equal(Visibility.Visible, Named<Border>(view, "InfoPanel").Visibility);
         Assert.Equal(Visibility.Collapsed, Named<Border>(view, "EditorPanel").Visibility);
         Assert.Equal(model.SelectedInfo, Named<TextBlock>(view, "SelectedInfoText").Text);
@@ -86,7 +86,7 @@ public class LayoutsViewBindingTests
         var editor = view.Model!.Editor!;
         Assert.Equal(Visibility.Visible, Named<Border>(view, "EditorPanel").Visibility);
         Assert.Equal(Visibility.Collapsed, Named<Border>(view, "InfoPanel").Visibility);
-        Assert.Equal("Nuova disposizione", Named<TextBox>(view, "LayoutNameBox").Text);
+        Assert.Equal("New layout", Named<TextBox>(view, "LayoutNameBox").Text);
         Assert.Equal(8, Named<ListBox>(view, "NormalShapesList").Items.Count);
         Assert.Equal(5, Named<ListBox>(view, "WideShapesList").Items.Count);
         Assert.Equal(editor.SelectedNormalShape, Named<ListBox>(view, "NormalShapesList").SelectedItem);
@@ -108,7 +108,7 @@ public class LayoutsViewBindingTests
 
         Named<Button>(view, "EditorSaveButton").Command.Execute(null);
         Assert.Equal("Dai controlli", config.CustomLayouts[^1].Name);
-        Assert.Equal("Disposizione «Dai controlli» salvata", Named<TextBlock>(view, "LayoutsMessageText").Text);
+        Assert.Equal("Layout “Dai controlli” saved", Named<TextBlock>(view, "LayoutsMessageText").Text);
         Assert.Equal(1, _saves);
     });
 

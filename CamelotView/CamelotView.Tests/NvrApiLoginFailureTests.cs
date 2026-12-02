@@ -51,8 +51,8 @@ public sealed class NvrApiLoginFailureTests
 
         Assert.False(success);
         Assert.Equal(NvrLoginFailure.NotSupported, api.LastLoginFailure);
-        Assert.Contains("non ha l'interfaccia web", message, StringComparison.Ordinal);
-        Assert.Contains("dal vivo funziona", message, StringComparison.Ordinal);
+        Assert.Contains("does not have the web interface", message, StringComparison.Ordinal);
+        Assert.Contains("Live video works", message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -112,7 +112,7 @@ public sealed class NvrApiLoginFailureTests
         var (success, message) = await api2.TestConnectionAsync();
         Assert.False(success);
         Assert.Equal(NvrLoginFailure.WrongCredentials, api2.LastLoginFailure);
-        Assert.Contains("nome utente o password", message, StringComparison.Ordinal);
+        Assert.Contains("user name or password", message, StringComparison.Ordinal);
     }
 
     [Fact]

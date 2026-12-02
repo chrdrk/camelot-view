@@ -58,7 +58,7 @@ public class PerformanceTestRunTests
 
         Assert.Equal(PerformanceLevel.Insufficient, report.Level);
         Assert.All(report.Streams, s => Assert.True(s.LostPercent > 15));
-        Assert.Contains(report.Findings, f => f.Contains("processore è saturo", StringComparison.Ordinal));
+        Assert.Contains(report.Findings, f => f.Contains("processor is saturated", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public class PerformanceTestRunTests
         var report = Run(30, (c, s) => (22, 3), systemCpu: 30);
 
         Assert.Equal(PerformanceLevel.Insufficient, report.Level);
-        Assert.Contains(report.Suggestions, s => s.Contains("scheda video", StringComparison.Ordinal));
+        Assert.Contains(report.Suggestions, s => s.Contains("graphics card", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public class PerformanceTestRunTests
 
         Assert.Equal(PerformanceLevel.Good, report.Level);
         Assert.NotEqual(PerformanceLevel.Good, report.Streams[1].Level);
-        Assert.Contains(report.Findings, f => f.Contains("non in questo PC", StringComparison.Ordinal));
+        Assert.Contains(report.Findings, f => f.Contains("not in this PC", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -116,8 +116,8 @@ public class PerformanceTestRunTests
         Assert.Equal(PerformanceLevel.Good, report.Level);
         Assert.True(report.Streams[0].SourceLimited);
         Assert.False(report.Streams[5].SourceLimited);
-        Assert.Contains(report.Findings, f => f.Contains("non contano in questo giudizio", StringComparison.Ordinal));
-        Assert.DoesNotContain(report.Findings, f => f.Contains("non stavano riproducendo", StringComparison.Ordinal));
+        Assert.Contains(report.Findings, f => f.Contains("do not count in this verdict", StringComparison.Ordinal));
+        Assert.DoesNotContain(report.Findings, f => f.Contains("were not playing", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public class PerformanceTestRunTests
         Assert.Equal(0, report.Streams[0].LocalStutterSeconds);
         Assert.Equal(0.0, report.Streams[0].LostPercent, 3);
         Assert.Equal(0, report.SharedArrivalGapSeconds);
-        Assert.Contains(report.Findings, f => f.Contains("Non dipende da questo PC", StringComparison.Ordinal));
+        Assert.Contains(report.Findings, f => f.Contains("It does not depend on this PC", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -176,8 +176,8 @@ public class PerformanceTestRunTests
 
         Assert.Equal(PerformanceLevel.Good, report.Level);
         Assert.Equal(2, report.SharedArrivalGapSeconds);
-        Assert.Contains(report.Findings, f => f.Contains("registratore", StringComparison.Ordinal));
-        Assert.Contains(report.Suggestions, s => s.Contains("Alleggerisci il registratore", StringComparison.Ordinal));
+        Assert.Contains(report.Findings, f => f.Contains("recorder", StringComparison.Ordinal));
+        Assert.Contains(report.Suggestions, s => s.Contains("Lighten the load on the recorder", StringComparison.Ordinal));
     }
 
     [Fact]

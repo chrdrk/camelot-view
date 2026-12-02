@@ -13,7 +13,7 @@ namespace CamelotView.Tests;
 /// </summary>
 public class PerformanceTestViewModelTests
 {
-    private const string Gpu = "Scheda video: finta";
+    private const string Gpu = "Graphics card: fake";
 
     /// <summary>A clock that advances only when the test says so.</summary>
     internal sealed class ManualClock : TimeProvider
@@ -71,7 +71,7 @@ public class PerformanceTestViewModelTests
                 }
                 catch (OperationCanceledException)
                 {
-                    return ContinuityResult.Failed("Controllo annullato");
+                    return ContinuityResult.Failed("Check cancelled");
                 }
                 return Answers.GetValueOrDefault(url) ?? Complete();
             }
@@ -137,9 +137,9 @@ public class PerformanceTestViewModelTests
         Assert.True(model.IsSampling);
         Assert.True(model.IsRunning);
         Assert.False(model.HasResult);
-        Assert.Equal("Attendo che i flussi siano a regime…", model.RemainingText);
-        Assert.StartsWith("Misuro la disposizione a video (4 telecamere): prima se questo PC la regge", model.RunningText, StringComparison.Ordinal);
-        Assert.Equal(("Annulla", "Copia risultato", 0.0), (model.CloseLabel, model.CopyLabel, model.Progress));
+        Assert.Equal("Waiting for the streams to settle…", model.RemainingText);
+        Assert.StartsWith("Measuring the layout on screen (4 cameras): first whether this PC can handle it", model.RunningText, StringComparison.Ordinal);
+        Assert.Equal(("Cancel", "Copy result", 0.0), (model.CloseLabel, model.CopyLabel, model.Progress));
         Assert.False(model.CopyCommand.CanExecute(null));
         Assert.False(model.RepeatCommand.CanExecute(null));
     }
@@ -158,11 +158,11 @@ public class PerformanceTestViewModelTests
 
         // A tick with no time elapsed does not count
         model.TickAsync(none);
-        Assert.Equal("Attendo che i flussi siano a regime…", model.RemainingText);
+        Assert.Equal("Waiting for the streams to settle…", model.RemainingText);
 
         fakes.Clock.Advance(1);
         model.TickAsync(none);
-        Assert.Equal("Carico del PC: restano 29 secondi", model.RemainingText);
+        Assert.Equal("PC load: 29 seconds left", model.RemainingText);
         // 4 cameras = two check groups: 30 s of measurement out of 30 + 2 × 20
         Assert.Equal(1.0 / 70, model.Progress, 6);
         Assert.Empty(fakes.Probes);
@@ -180,7 +180,7 @@ public class PerformanceTestViewModelTests
         Assert.Equal(PerformanceTestPhase.Arrival, model.Phase);
         Assert.False(model.IsSampling);
         Assert.False(model.HasResult);
-        Assert.Equal("Flussi in arrivo: controllo Ingresso, Cortile, Retro", model.RemainingText);
+        Assert.Equal("Incoming streams: checking Ingresso, Cortile, Retro", model.RemainingText);
         await fakes.ProbeReached.Task;
 
         // The bar advances with the time of the check
@@ -199,28 +199,28 @@ public class PerformanceTestViewModelTests
         Assert.Equal(PerformanceTestPhase.Done, model.Phase);
         Assert.True(model.HasResult);
         Assert.False(model.IsRunning);
-        Assert.Equal((1.0, "Chiudi"), (model.Progress, model.CloseLabel));
+        Assert.Equal((1.0, "Close"), (model.Progress, model.CloseLabel));
         Assert.True(model.CopyCommand.CanExecute(null));
         Assert.True(model.RepeatCommand.CanExecute(null));
 
-        Assert.Equal(new TonedText("Questo PC regge senza scatti", TextTone.Success), model.Verdict);
-        Assert.Equal(new TonedText("Flussi in arrivo: 1 su 3 incompleto", TextTone.Warning), model.Arrival);
-        Assert.Contains(model.Findings, f => f.StartsWith("«Cortile» arriva incompleta", StringComparison.Ordinal));
+        Assert.Equal(new TonedText("This PC keeps up without stutter", TextTone.Success), model.Verdict);
+        Assert.Equal(new TonedText("Incoming streams: 1 of 3 incomplete", TextTone.Warning), model.Arrival);
+        Assert.Contains(model.Findings, f => f.StartsWith("“Cortile” reaches this PC incomplete", StringComparison.Ordinal));
         Assert.True(model.HasSuggestions);
-        Assert.Contains(model.Suggestions, s => s.StartsWith("Per i flussi incompleti", StringComparison.Ordinal));
+        Assert.Contains(model.Suggestions, s => s.StartsWith("For the incomplete streams", StringComparison.Ordinal));
         Assert.EndsWith(Gpu + ".", model.SystemText, StringComparison.Ordinal);
-        Assert.StartsWith("Processore del PC: 20% in media", model.SystemText, StringComparison.Ordinal);
+        Assert.StartsWith("PC processor: 20% on average", model.SystemText, StringComparison.Ordinal);
 
         var rows = model.Streams;
         Assert.Equal(["Ingresso", "Cortile", "Retro", "Garage"], rows.Select(r => r.Name));
-        Assert.Equal(["principale", "secondario", "principale", "—"], rows.Select(r => r.Stream));
-        Assert.Equal(new PerformanceStreamRow("Ingresso", "principale", Number(25, "0.0"), new TonedText("0%", TextTone.Primary), "0 s",
-            new TonedText("completo", TextTone.Primary)), rows[0]);
+        Assert.Equal(["main", "sub", "main", "—"], rows.Select(r => r.Stream));
+        Assert.Equal(new PerformanceStreamRow("Ingresso", "main", Number(25, "0.0"), new TonedText("0%", TextTone.Primary), "0 s",
+            new TonedText("complete", TextTone.Primary)), rows[0]);
         // Stream that arrives incomplete: the lost frames are a consequence, in gray
         Assert.Equal(TextTone.Muted, rows[1].Lost.Tone);
-        Assert.Equal(new TonedText($"1 salto, mancano {Number(4, "0.#")} s", TextTone.Warning), rows[1].Received);
-        Assert.Equal(new PerformanceStreamRow("Garage", "—", "non misurata", new TonedText("—", TextTone.Muted), "—",
-            new TonedText("non controllato", TextTone.Muted)), rows[3]);
+        Assert.Equal(new TonedText($"1 jump, {Number(4, "0.#")} s missing", TextTone.Warning), rows[1].Received);
+        Assert.Equal(new PerformanceStreamRow("Garage", "—", "not measured", new TonedText("—", TextTone.Muted), "—",
+            new TonedText("not checked", TextTone.Muted)), rows[3]);
     });
 
     [Fact]
@@ -231,25 +231,25 @@ public class PerformanceTestViewModelTests
         await RunFirstHalf(model, fakes.Clock, Regular);
 
         var text = model.ResultText;
-        Assert.StartsWith("Prova prestazioni (30 s): Questo PC regge senza scatti", text, StringComparison.Ordinal);
-        Assert.Contains($"Ingresso (principale): {Number(25, "0.0")} fotogrammi/s", text, StringComparison.Ordinal);
-        Assert.Contains("Cortile (secondario): ", text, StringComparison.Ordinal);
+        Assert.StartsWith("Performance test (30 s): This PC keeps up without stutter", text, StringComparison.Ordinal);
+        Assert.Contains($"Ingresso (main): {Number(25, "0.0")} frames/s", text, StringComparison.Ordinal);
+        Assert.Contains("Cortile (sub): ", text, StringComparison.Ordinal);
         string nl = Environment.NewLine;
         Assert.EndsWith(
-            nl + Gpu + nl + "Flussi in arrivo: 1 su 3 incompleto" + nl +
-            "Ingresso: flusso ricevuto completo" + nl +
-            $"Cortile: flusso ricevuto 1 salto, mancano {Number(4, "0.#")} s" + nl +
-            "Retro: flusso ricevuto completo" + nl +
-            "Garage: flusso ricevuto non controllato" + nl,
+            nl + Gpu + nl + "Incoming streams: 1 of 3 incomplete" + nl +
+            "Ingresso: received stream complete" + nl +
+            $"Cortile: received stream 1 jump, {Number(4, "0.#")} s missing" + nl +
+            "Retro: received stream complete" + nl +
+            "Garage: received stream not checked" + nl,
             text, StringComparison.Ordinal);
 
         model.CopyCommand.Execute(null);
         Assert.Equal([text], fakes.Copied);
-        Assert.Equal("Copiato", model.CopyLabel);
+        Assert.Equal("Copied", model.CopyLabel);
 
         fakes.ClipboardBusy = true;
         model.CopyCommand.Execute(null);
-        Assert.Equal("Appunti occupati, riprova", model.CopyLabel);
+        Assert.Equal("Clipboard busy, try again", model.CopyLabel);
     });
 
     [Fact]
@@ -259,8 +259,8 @@ public class PerformanceTestViewModelTests
 
         await RunFirstHalf(model, fakes.Clock, _ => (21, 5));
 
-        Assert.Equal(new TonedText("Questo PC non regge: il video va a scatti", TextTone.Danger), model.Verdict);
-        Assert.Equal(new TonedText("Flussi in arrivo: tutti completi", TextTone.Success), model.Arrival);
+        Assert.Equal(new TonedText("This PC cannot keep up: the video stutters", TextTone.Danger), model.Verdict);
+        Assert.Equal(new TonedText("Incoming streams: all complete", TextTone.Success), model.Arrival);
         Assert.All(model.Streams, r => Assert.Equal(TextTone.Danger, r.Lost.Tone));
         Assert.True(model.HasSuggestions);
     });
@@ -310,13 +310,13 @@ public class PerformanceTestViewModelTests
         Assert.True(model.IsSampling);
         Assert.True(model.IsRunning);
         Assert.False(model.HasResult);
-        Assert.Equal((0.0, "Annulla", "Copia risultato"), (model.Progress, model.CloseLabel, model.CopyLabel));
-        Assert.Equal("Attendo che i flussi siano a regime…", model.RemainingText);
+        Assert.Equal((0.0, "Cancel", "Copy result"), (model.Progress, model.CloseLabel, model.CopyLabel));
+        Assert.Equal("Waiting for the streams to settle…", model.RemainingText);
         Assert.False(model.RepeatCommand.CanExecute(null));
 
         // The second test does not carry over the lost frames of the first
         await RunFirstHalf(model, fakes.Clock, Regular);
-        Assert.Equal(new TonedText("Questo PC regge senza scatti", TextTone.Success), model.Verdict);
+        Assert.Equal(new TonedText("This PC keeps up without stutter", TextTone.Success), model.Verdict);
         Assert.Equal(2, fakes.Probes.Count);
     });
 }

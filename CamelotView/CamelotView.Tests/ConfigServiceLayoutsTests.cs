@@ -66,7 +66,7 @@ public sealed class ConfigServiceLayoutsTests : IDisposable
         // The live view starts again as it was and the named layout applies as before
         var live = new LiveLayoutViewModel(config, () => { });
         Assert.Equal(("focus", LayoutType.Focus), (live.ActiveKey, live.Layout));
-        Assert.Equal(LayoutOutcome.Redrawn("Disposizione «Notte» applicata"), live.ChooseEntry("preset:Notte"));
+        Assert.Equal(LayoutOutcome.Redrawn("Layout “Notte” applied"), live.ChooseEntry("preset:Notte"));
         Assert.Equal(LayoutType.Wide, live.Layout);
 
         // Once saved, the file has no bar until the user chooses one, and reads back the same

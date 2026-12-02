@@ -13,7 +13,7 @@ namespace CamelotView.Tests;
 /// </summary>
 public class FirstRunViewModelTests
 {
-    private const string Video = "Video del canale: finto.";
+    private const string Video = "Channel video: fake.";
 
     /// <summary>The fake dependencies: they remember the calls.</summary>
     private sealed class Fakes
@@ -142,7 +142,7 @@ public class FirstRunViewModelTests
 
         await model.TestConnectionCommand.ExecuteAsync(null);
 
-        Assert.Equal(("Inserire un indirizzo IP", true), (model.TestResult.Text, model.TestResult.IsError));
+        Assert.Equal(("Enter an IP address", true), (model.TestResult.Text, model.TestResult.IsError));
         Assert.Equal(0, fakes.Recorder.SessionsOpened);
         Assert.Empty(fakes.VideoChecks);
     });
@@ -156,15 +156,15 @@ public class FirstRunViewModelTests
 
         var run = model.TestConnectionCommand.ExecuteAsync(null);
         await login.Reached.Task;
-        Assert.Equal(("Test in corso...", false, false), (model.TestResult.Text, model.TestResult.IsError, model.TestResult.IsSuccess));
+        Assert.Equal(("Testing...", false, false), (model.TestResult.Text, model.TestResult.IsError, model.TestResult.IsSuccess));
         Assert.False(model.TestConnectionCommand.CanExecute(null));
         login.Release.SetResult();
         await run;
 
         var result = model.TestResult;
         Assert.True(result.IsSuccess);
-        Assert.StartsWith("Connesso (", result.Text, StringComparison.Ordinal);
-        Assert.EndsWith(" — verranno configurati 2 canali (su 4)" + Environment.NewLine + Video, result.Text, StringComparison.Ordinal);
+        Assert.StartsWith("Connected (", result.Text, StringComparison.Ordinal);
+        Assert.EndsWith(" — 2 channels will be configured (of 4)" + Environment.NewLine + Video, result.Text, StringComparison.Ordinal);
         Assert.Equal("2", model.CameraCount);
         Assert.True(model.TestConnectionCommand.CanExecute(null));
 
@@ -186,7 +186,7 @@ public class FirstRunViewModelTests
 
         await model.TestConnectionCommand.ExecuteAsync(null);
 
-        Assert.EndsWith(" — verranno configurati 4 canali" + Environment.NewLine + Video, model.TestResult.Text, StringComparison.Ordinal);
+        Assert.EndsWith(" — 4 channels will be configured" + Environment.NewLine + Video, model.TestResult.Text, StringComparison.Ordinal);
         Assert.Equal("4", model.CameraCount);
     });
 
@@ -215,7 +215,7 @@ public class FirstRunViewModelTests
         await model.TestConnectionCommand.ExecuteAsync(null);
 
         Assert.True(model.TestResult.IsError);
-        Assert.StartsWith("Questo registratore non ha l'interfaccia web", model.TestResult.Text, StringComparison.Ordinal);
+        Assert.StartsWith("This recorder does not have the web interface", model.TestResult.Text, StringComparison.Ordinal);
         Assert.EndsWith(Environment.NewLine + Video, model.TestResult.Text, StringComparison.Ordinal);
         Assert.Equal("4", model.CameraCount);
         Assert.Equal((1, 1), (fakes.Recorder.SessionsOpened, fakes.Recorder.SessionsClosed));
@@ -245,11 +245,11 @@ public class FirstRunViewModelTests
     {
         var (fakes, model, config) = Open();
         FillRecorder(model);
-        fakes.VideoFailure = new IOException("collegamento caduto");
+        fakes.VideoFailure = new IOException("connection dropped");
 
         await model.TestConnectionCommand.ExecuteAsync(null);
 
-        Assert.Equal(("Errore: collegamento caduto", true), (model.TestResult.Text, model.TestResult.IsError));
+        Assert.Equal(("Error: connection dropped", true), (model.TestResult.Text, model.TestResult.IsError));
         Assert.Equal(1, fakes.Recorder.SessionsClosed);
         Assert.True(model.TestConnectionCommand.CanExecute(null));
 
@@ -442,13 +442,13 @@ public class FirstRunViewModelTests
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         fakes.Scan = (progress, _) => Task.Run(async () =>
         {
-            progress.Status.Report("Scansione 192.0.2.0/24...");
+            progress.Status.Report("Scanning 192.0.2.0/24...");
             progress.DeviceFound.Report("192.0.2.21");
             progress.Percent.Report(40);
             reached.SetResult();
             await release.Task;
             progress.DeviceFound.Report("192.0.2.22");
-            progress.Status.Report("Scansione completata");
+            progress.Status.Report("Scan completed");
             progress.Percent.Report(100);
         });
 
@@ -463,7 +463,7 @@ public class FirstRunViewModelTests
 
         Assert.Equal(["192.0.2.21", "192.0.2.22"], model.Devices);
         Assert.All(addedOn, id => Assert.Equal(uiThread, id));
-        Assert.Equal(("Scansione completata", 100, false), (model.ScanStatus, model.ScanPercent, model.IsScanning));
+        Assert.Equal(("Scan completed", 100, false), (model.ScanStatus, model.ScanPercent, model.IsScanning));
         Assert.True(model.ScanCommand.CanExecute(null));
 
         model.SelectedDevice = "192.0.2.22";

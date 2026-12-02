@@ -16,8 +16,6 @@ namespace CamelotView.Tests;
 /// </summary>
 public partial class LocalizationTests
 {
-    private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en");
-
     /// <summary>The public static classes of the localization namespace whose name ends in «Text».</summary>
     private static List<Type> TextClasses() =>
         typeof(CommonText).Assembly.GetTypes()
@@ -136,9 +134,9 @@ public partial class LocalizationTests
         var previous = CultureInfo.CurrentUICulture;
         try
         {
-            foreach (var (culture, texts) in new[] { (TestCulture.Italian, ItalianTexts(type)), (English, NeutralTexts(type)) })
+            foreach (var (culture, texts) in new[] { (TestCulture.Italian, ItalianTexts(type)), (TestCulture.English, NeutralTexts(type)) })
             {
-                // Only this thread: the default of the process stays Italian for the other tests
+                // Only this thread: the default of the process stays English for the other tests
                 CultureInfo.CurrentUICulture = culture;
                 foreach (var property in TextProperties(type))
                 {
@@ -183,16 +181,16 @@ public partial class LocalizationTests
     }
 
     [Fact]
-    public async Task The_test_process_runs_in_Italian_on_every_thread()
+    public async Task The_test_process_runs_in_English_on_every_thread()
     {
-        Assert.Equal("it", CultureInfo.CurrentUICulture.Name);
-        Assert.Equal("it", CultureInfo.DefaultThreadCurrentUICulture?.Name);
-        Assert.Equal("Annulla", CommonText.Cancel);
+        Assert.Equal("en", CultureInfo.CurrentUICulture.Name);
+        Assert.Equal("en", CultureInfo.DefaultThreadCurrentUICulture?.Name);
+        Assert.Equal("Cancel", CommonText.Cancel);
 
-        Assert.Equal("Annulla", await Task.Run(() => CommonText.Cancel));
+        Assert.Equal("Cancel", await Task.Run(() => CommonText.Cancel));
 
         string? onSta = null;
         UiThread.RunSta(() => onSta = CommonText.Cancel);
-        Assert.Equal("Annulla", onSta);
+        Assert.Equal("Cancel", onSta);
     }
 }

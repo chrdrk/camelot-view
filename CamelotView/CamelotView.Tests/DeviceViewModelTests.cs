@@ -9,7 +9,7 @@ namespace CamelotView.Tests;
 /// </summary>
 public class DeviceViewModelTests
 {
-    /// <summary>A stopped clock: "Aggiornato alle 12:00:00".</summary>
+    /// <summary>A stopped clock: "Updated at 12:00:00".</summary>
     private sealed class FixedClock : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => new(2025, 1, 2, 12, 0, 0, TimeSpan.Zero);
@@ -50,33 +50,33 @@ public class DeviceViewModelTests
         Assert.Equal(1, recorder.SessionsOpened);
         Assert.False(model.IsLoading);
         Assert.True(model.RefreshCommand.CanExecute(null));
-        Assert.StartsWith("Aggiornato alle 12:00:00 (", model.GlobalStatus.Text, StringComparison.Ordinal);
+        Assert.StartsWith("Updated at 12:00:00 (", model.GlobalStatus.Text, StringComparison.Ordinal);
         Assert.All(Cards(model), s => Assert.False(s.IsError));
 
         Assert.Equal("", model.DeviceStatus.Text);
-        Assert.Contains(model.DeviceRows, r => r.Label == "Indirizzo" && r.Value == "192.0.2.10:80");
+        Assert.Contains(model.DeviceRows, r => r.Label == "Address" && r.Value == "192.0.2.10:80");
         Assert.Equal("", model.NetworkStatus.Text);
         Assert.Contains(model.NetworkRows, r => r.Label == "Gateway" && r.Value == "192.0.2.1");
-        Assert.Equal("2 account", model.UsersStatus.Text);
-        Assert.Equal(["Amministratore", "Utente normale"], model.UserRows.Select(u => u.Role));
-        Assert.StartsWith("1 disco/i su 2 alloggiamenti — ", model.DisksStatus.Text, StringComparison.Ordinal);
-        Assert.Equal(["Disco 1", "Disco 2"], model.DiskRows.Select(d => d.Title));
+        Assert.Equal("Accounts: 2", model.UsersStatus.Text);
+        Assert.Equal(["Administrator", "Normal user"], model.UserRows.Select(u => u.Role));
+        Assert.StartsWith("1 disk(s) in 2 bays — ", model.DisksStatus.Text, StringComparison.Ordinal);
+        Assert.Equal(["Disk 1", "Disk 2"], model.DiskRows.Select(d => d.Title));
         Assert.Equal((1024L, 1024L), (model.DiskRows[0].UsedMb, model.DiskRows[0].FreeMb));
-        Assert.Equal("nessun disco nello slot", model.DiskRows[1].Detail);
+        Assert.Equal("no disk in the slot", model.DiskRows[1].Detail);
 
-        Assert.Equal("2 telecamere su 4 canali", model.ChannelsStatus.Text);
+        Assert.Equal("2 cameras on 4 channels", model.ChannelsStatus.Text);
         var first = model.ChannelRows[0];
         Assert.Equal((1, "Ingresso", "192.0.2.11", "554", "I8H", "—"), (first.Channel, first.Name, first.Ip, first.Port, first.Protocol, first.Mac));
         Assert.Equal(("—", "ONVIF"), (model.ChannelRows[1].Port, model.ChannelRows[1].Protocol));
 
-        Assert.Equal("3 sessioni da 2 origini", model.SessionsStatus.Text);
+        Assert.Equal("3 sessions from 2 origins", model.SessionsStatus.Text);
         Assert.Equal(("192.0.2.50", 2, "2025-01-02 11:30:00"), (model.SessionRows[0].Origin, model.SessionRows[0].Count, model.SessionRows[0].LastLogin));
-        Assert.Equal("Locale (davanti all'NVR)", model.SessionRows[1].Origin);
+        Assert.Equal("Local (at the NVR)", model.SessionRows[1].Origin);
 
-        Assert.Equal("2 canali", model.PlansStatus.Text);
-        Assert.Equal(("Programmata", "Lun–Dom 00:00–23:59", "5 s / 30 s"), (model.PlanRows[0].Mode, model.PlanRows[0].Schedule, model.PlanRows[0].PrePost));
-        Assert.Equal("2 canali", model.MotionStatus.Text);
-        Assert.Equal(("attivo", "4"), (model.MotionRows[0].Enabled, model.MotionRows[0].Sensitivity));
+        Assert.Equal("2 channels", model.PlansStatus.Text);
+        Assert.Equal(("Scheduled", "Mon–Sun 00:00–23:59", "5 s / 30 s"), (model.PlanRows[0].Mode, model.PlanRows[0].Schedule, model.PlanRows[0].PrePost));
+        Assert.Equal("2 channels", model.MotionStatus.Text);
+        Assert.Equal(("enabled", "4"), (model.MotionRows[0].Enabled, model.MotionRows[0].Sensitivity));
     });
 
     [Fact]
@@ -121,8 +121,8 @@ public class DeviceViewModelTests
 
         Assert.Equal(0, recorder.SessionsOpened);
         Assert.Empty(recorder.Calls);
-        Assert.All(Cards(model), s => Assert.Equal(("NVR non configurato", true), (s.Text, s.IsError)));
-        Assert.Equal(("NVR non configurato: aprire Impostazioni", true), (model.GlobalStatus.Text, model.GlobalStatus.IsError));
+        Assert.All(Cards(model), s => Assert.Equal(("NVR not configured", true), (s.Text, s.IsError)));
+        Assert.Equal(("NVR not configured: open Settings", true), (model.GlobalStatus.Text, model.GlobalStatus.IsError));
         Assert.False(model.IsLoading);
     });
 
@@ -136,9 +136,9 @@ public class DeviceViewModelTests
         await Visit(model);
 
         Assert.Equal(["frmUserLogin"], recorder.Calls);
-        Assert.All(Cards(model), s => Assert.Equal(("Non disponibile", true), (s.Text, s.IsError)));
+        Assert.All(Cards(model), s => Assert.Equal(("Not available", true), (s.Text, s.IsError)));
         Assert.True(model.GlobalStatus.IsError);
-        Assert.Contains("non ha l'interfaccia web", model.GlobalStatus.Text, StringComparison.Ordinal);
+        Assert.Contains("does not have the web interface", model.GlobalStatus.Text, StringComparison.Ordinal);
         Assert.False(model.IsLoading);
         Assert.True(model.RefreshCommand.CanExecute(null));
     });
@@ -155,15 +155,15 @@ public class DeviceViewModelTests
 
         Assert.True(model.IsLoading);
         Assert.False(model.RefreshCommand.CanExecute(null));
-        Assert.Equal("2 account", model.UsersStatus.Text);            // the cards already read
-        Assert.Equal("Caricamento…", model.DisksStatus.Text);         // and the missing ones
-        Assert.Equal("Lettura da 192.0.2.10…", model.GlobalStatus.Text);
+        Assert.Equal("Accounts: 2", model.UsersStatus.Text);            // the cards already read
+        Assert.Equal("Loading…", model.DisksStatus.Text);         // and the missing ones
+        Assert.Equal("Reading from 192.0.2.10…", model.GlobalStatus.Text);
 
         var motion = recorder.HoldNext("frmMotionDetPara");
         disks.Release.SetResult();
         await motion.Reached.Task;
-        Assert.Equal("2 canali", model.PlansStatus.Text);
-        Assert.Equal("Canale 1 di 2…", model.MotionStatus.Text);
+        Assert.Equal("2 channels", model.PlansStatus.Text);
+        Assert.Equal("Channel 1 of 2…", model.MotionStatus.Text);
 
         motion.Release.SetResult();
         await load;
@@ -185,9 +185,9 @@ public class DeviceViewModelTests
         Assert.Equal("frmGetHDInfo", recorder.Calls[^1]);              // no call afterwards
         Assert.Equal(1, recorder.SessionsClosed);
         Assert.Empty(model.DiskRows);
-        Assert.Equal("Caricamento…", model.DisksStatus.Text);
+        Assert.Equal("Loading…", model.DisksStatus.Text);
         Assert.False(model.DisksStatus.IsError);
-        Assert.Equal("Lettura da 192.0.2.10…", model.GlobalStatus.Text);
+        Assert.Equal("Reading from 192.0.2.10…", model.GlobalStatus.Text);
         Assert.False(model.IsLoading);
         Assert.True(model.RefreshCommand.CanExecute(null));
     });
@@ -215,14 +215,14 @@ public class DeviceViewModelTests
         Assert.True(model.IsLoading);
         Assert.False(model.RefreshCommand.CanExecute(null));
         Assert.Empty(model.DiskRows);
-        Assert.Equal("Caricamento…", model.DisksStatus.Text);
-        Assert.Equal("Lettura da 192.0.2.10…", model.GlobalStatus.Text);
+        Assert.Equal("Loading…", model.DisksStatus.Text);
+        Assert.Equal("Reading from 192.0.2.10…", model.GlobalStatus.Text);
 
         newDisks.Release.SetResult();
         await newLoad;
         Assert.Equal(2, model.DiskRows.Count);
         Assert.False(model.IsLoading);
-        Assert.StartsWith("Aggiornato alle", model.GlobalStatus.Text, StringComparison.Ordinal);
+        Assert.StartsWith("Updated at", model.GlobalStatus.Text, StringComparison.Ordinal);
     });
 
     [Fact]
@@ -232,12 +232,12 @@ public class DeviceViewModelTests
         recorder.Answer("frmUserManage", """{"Result":-1}""");
         using var model = Model(recorder);
         await Visit(model);
-        Assert.Equal(("Elenco utenti non disponibile", true), (model.UsersStatus.Text, model.UsersStatus.IsError));
+        Assert.Equal(("User list not available", true), (model.UsersStatus.Text, model.UsersStatus.IsError));
 
         recorder.Answer("frmUserManage", """{"Result":0,"Data":{"UserInfoList":[{"UserName":"admin","Priority":0}]}}""");
         await model.RefreshCommand.ExecuteAsync(null);
 
-        Assert.Equal(("1 account", false), (model.UsersStatus.Text, model.UsersStatus.IsError));
+        Assert.Equal(("Accounts: 1", false), (model.UsersStatus.Text, model.UsersStatus.IsError));
     });
 
     [Fact]
@@ -250,7 +250,7 @@ public class DeviceViewModelTests
         await Visit(model);
 
         Assert.True(model.GlobalStatus.IsError);
-        Assert.StartsWith("Errore: ", model.GlobalStatus.Text, StringComparison.Ordinal);
+        Assert.StartsWith("Error: ", model.GlobalStatus.Text, StringComparison.Ordinal);
         Assert.DoesNotContain("frmVideoPlanPara", recorder.Calls);
         Assert.False(model.IsLoading);
         Assert.True(model.RefreshCommand.CanExecute(null));

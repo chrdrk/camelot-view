@@ -55,7 +55,7 @@ public class LiveLayoutViewModelTests
         var model = Model(config);
 
         Assert.True(model.IsLocked);
-        Assert.Equal("🔓 Sblocca", model.LockButtonText);
+        Assert.Equal("🔓 Unlock", model.LockButtonText);
         Assert.Null(model.ActivePresetName);
         Assert.Equal("grid", model.ActiveKey);
         Assert.Equal(0, _saves);

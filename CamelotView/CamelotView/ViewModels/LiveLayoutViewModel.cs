@@ -131,8 +131,8 @@ public sealed partial class LiveLayoutViewModel : ObservableObject
     /// <summary>True in the built-in single view ("Single" button or double click).</summary>
     public bool IsSingleView => ActiveCustomId == null && Layout == LayoutType.Fullscreen;
 
-    /// <summary>What the layout is called in the log: the built-in type, or "Personalizzata".</summary>
-    public string LogName => ActiveCustomId == null ? Layout.ToString() : "Personalizzata";
+    /// <summary>What the layout is called in the log: the built-in type, or "Custom".</summary>
+    public string LogName => ActiveCustomId == null ? Layout.ToString() : "Custom";
 
     /// <summary>Layout locked: no dragging and no swaps.</summary>
     [ObservableProperty]

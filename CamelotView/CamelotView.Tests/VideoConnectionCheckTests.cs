@@ -65,20 +65,20 @@ public class VideoConnectionCheckTests
         var ok = new VideoCheck(VideoCheckOutcome.Ok, "H264", HasAudio: false, HasMotionEvents: true);
 
         var both = VideoConnectionCheck.Summarize(3, ok, ok);
-        Assert.Contains("canale 3", both, StringComparison.Ordinal);
-        Assert.Contains("principale risponde (H264) e anche il secondario", both, StringComparison.Ordinal);
-        Assert.Contains("Eventi di movimento: presenti", both, StringComparison.Ordinal);
-        Assert.Contains("Audio: assente", both, StringComparison.Ordinal);
+        Assert.Contains("Channel 3", both, StringComparison.Ordinal);
+        Assert.Contains("main stream responds (H264) and so does the sub stream", both, StringComparison.Ordinal);
+        Assert.Contains("Motion events: present", both, StringComparison.Ordinal);
+        Assert.Contains("Audio: absent", both, StringComparison.Ordinal);
 
         var noSub = VideoConnectionCheck.Summarize(1, ok, new VideoCheck(VideoCheckOutcome.WrongAddress));
-        Assert.Contains("il secondario no", noSub, StringComparison.Ordinal);
+        Assert.Contains("the sub stream does not", noSub, StringComparison.Ordinal);
 
         var wrong = VideoConnectionCheck.Summarize(1, new VideoCheck(VideoCheckOutcome.WrongAddress), ok);
-        Assert.Contains("non risponde", wrong, StringComparison.Ordinal);
-        Assert.Contains("prova un'altra marca", wrong, StringComparison.Ordinal);
+        Assert.Contains("no response", wrong, StringComparison.Ordinal);
+        Assert.Contains("try another brand", wrong, StringComparison.Ordinal);
 
         var down = VideoConnectionCheck.Summarize(1, new VideoCheck(VideoCheckOutcome.Unreachable), ok);
-        Assert.Contains("porta RTSP non è raggiungibile", down, StringComparison.Ordinal);
+        Assert.Contains("RTSP port cannot be reached", down, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public class VideoConnectionCheckTests
 
         var text = VideoConnectionCheck.Summarize(1, plain, plain);
 
-        Assert.Contains("non dichiarati", text, StringComparison.Ordinal);
-        Assert.Contains("rilevamento sull'immagine", text, StringComparison.Ordinal);
+        Assert.Contains("not declared", text, StringComparison.Ordinal);
+        Assert.Contains("detection on the image", text, StringComparison.Ordinal);
     }
 }

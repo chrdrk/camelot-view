@@ -30,7 +30,7 @@ public class FirmwareCompatibilityTests
 
         var verdict = FirmwareCompatibility.ForRecorder(declared);
         Assert.Equal(FirmwareSupport.Untested, verdict.Level);
-        Assert.Contains("non dichiara la versione", verdict.Message, StringComparison.Ordinal);
+        Assert.Contains("does not declare its firmware version", verdict.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public class FirmwareCompatibilityTests
 
         Assert.Equal(FirmwareSupport.Tested, verdict.Level);
         Assert.Equal("1.2.2", verdict.Version);
-        Assert.Contains("è stato provato", verdict.Message, StringComparison.Ordinal);
+        Assert.Contains("the program was tested on", verdict.Message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -52,7 +52,7 @@ public class FirmwareCompatibilityTests
         var verdict = FirmwareCompatibility.ForRecorder(declared);
 
         Assert.Equal(FirmwareSupport.SameInterface, verdict.Level);
-        Assert.Contains("stessa interfaccia", verdict.Message, StringComparison.Ordinal);
+        Assert.Contains("same interface", verdict.Message, StringComparison.Ordinal);
         Assert.Contains(verdict.Version, verdict.Message, StringComparison.Ordinal);
     }
 
@@ -66,6 +66,6 @@ public class FirmwareCompatibilityTests
         var verdict = FirmwareCompatibility.ForRecorder(declared);
 
         Assert.Equal(FirmwareSupport.Untested, verdict.Level);
-        Assert.Contains("mai provato", verdict.Message, StringComparison.Ordinal);
+        Assert.Contains("never tested", verdict.Message, StringComparison.Ordinal);
     }
 }

@@ -43,7 +43,7 @@ public class StatusBarViewModelTests
         Assert.Null(status.Refresh([1, 2], liveVisible: true));
 
         Assert.Equal(StreamHealth.AllConnected, status.Health);
-        Assert.Equal("NVR 192.0.2.10 · 2/2 stream", status.ConnectionText);
+        Assert.Equal("NVR 192.0.2.10 · 2/2 streams", status.ConnectionText);
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public class StatusBarViewModelTests
         status.Refresh([1, 2, 3], liveVisible: true);       // nothing has arrived yet from 3
 
         Assert.Equal(StreamHealth.Partial, status.Health);
-        Assert.Equal("NVR 192.0.2.10 · 1/3 stream", status.ConnectionText);
+        Assert.Equal("NVR 192.0.2.10 · 1/3 streams", status.ConnectionText);
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public class StatusBarViewModelTests
         status.SetStreamStatus(2, CameraStatus.Error);
         status.SetStreamStatus(3, CameraStatus.Connected);
 
-        Assert.Equal("2 stream in errore: riconnessione automatica in corso", status.Refresh([1, 2, 3], liveVisible: true));
+        Assert.Equal("2 streams in error: reconnecting automatically", status.Refresh([1, 2, 3], liveVisible: true));
         Assert.Equal(StreamHealth.Error, status.Health);
 
         Assert.Null(status.Refresh([1, 2, 3], liveVisible: false));
@@ -91,13 +91,13 @@ public class StatusBarViewModelTests
         status.SetStreamStatus(3, CameraStatus.Connected);
         status.ForgetAllStreams();
         status.Refresh([3], liveVisible: true);
-        Assert.Equal("NVR 192.0.2.10 · 0/1 stream", status.ConnectionText);
+        Assert.Equal("NVR 192.0.2.10 · 0/1 streams", status.ConnectionText);
     }
 
     [Theory]
     [InlineData("192.0.2.10", true, "NVR 192.0.2.10")]
-    [InlineData("", true, "Telecamere dirette")]
-    [InlineData("", false, "Nessun dispositivo configurato")]
+    [InlineData("", true, "Direct cameras")]
+    [InlineData("", false, "No device configured")]
     public void The_source_tells_what_the_program_is_connected_to(string nvrIp, bool directCamera, string expected)
     {
         var config = Config(nvrIp);
@@ -127,11 +127,11 @@ public class StatusBarViewModelTests
         var at = new DateTime(2026, 12, 1, 14, 5, 9, DateTimeKind.Local);
 
         status.ShowMotion(2, active: true, at);
-        Assert.Equal("⚠ Movimento: Cortile · 14:05:09", status.MotionText);
+        Assert.Equal("⚠ Motion: Cortile · 14:05:09", status.MotionText);
         Assert.True(status.IsMotionActive);
 
         status.ShowMotion(2, active: false, at.AddSeconds(5));
-        Assert.Equal("Ultimo movimento: Cortile · 14:05:14", status.MotionText);
+        Assert.Equal("Last motion: Cortile · 14:05:14", status.MotionText);
         Assert.False(status.IsMotionActive);
     }
 
@@ -142,6 +142,6 @@ public class StatusBarViewModelTests
 
         status.ShowMotion(9, active: true, new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Local));
 
-        Assert.Equal("⚠ Movimento: Camera 9 · 08:00:00", status.MotionText);
+        Assert.Equal("⚠ Motion: Camera 9 · 08:00:00", status.MotionText);
     }
 }

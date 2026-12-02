@@ -17,11 +17,19 @@ public class LogWriterTests
     [Fact]
     public void A_line_says_when_at_what_level_and_who_writes()
     {
-        var (log, output) = Create();
+        var (log, output) = Create(LogLevel.Debug);
 
-        log.Write(LogLevel.Info, "Playback", "Velocità x4");
+        foreach (var level in new[] { LogLevel.Debug, LogLevel.Info, LogLevel.Warning, LogLevel.Error })
+            log.Write(level, "Playback", "Speed x4");
 
-        Assert.Equal("[12:34:56.789] INFO  [Playback] Velocità x4" + Environment.NewLine, output.ToString());
+        // Every level name is five characters wide: the columns that follow stay aligned
+        string nl = Environment.NewLine;
+        Assert.Equal(
+            "[12:34:56.789] DEBUG [Playback] Speed x4" + nl +
+            "[12:34:56.789] INFO  [Playback] Speed x4" + nl +
+            "[12:34:56.789] WARN  [Playback] Speed x4" + nl +
+            "[12:34:56.789] ERROR [Playback] Speed x4" + nl,
+            output.ToString());
     }
 
     [Theory]
@@ -34,7 +42,7 @@ public class LogWriterTests
     {
         var (log, output) = Create(minimum);
 
-        log.Write(level, "Test", "riga");
+        log.Write(level, "Test", "line");
 
         Assert.Equal(written, output.ToString().Length > 0);
     }
@@ -44,20 +52,20 @@ public class LogWriterTests
     {
         var (log, output) = Create();
 
-        log.Write(LogLevel.Error, "Recordings", "Ricerca fallita", new InvalidOperationException("dettaglio"));
+        log.Write(LogLevel.Error, "Recordings", "Search failed", new InvalidOperationException("detail"));
 
         var text = output.ToString();
-        Assert.Contains("ERRORE [Recordings] Ricerca fallita", text, StringComparison.Ordinal);
-        Assert.Contains("InvalidOperationException: dettaglio", text, StringComparison.Ordinal);
+        Assert.Contains("ERROR [Recordings] Search failed", text, StringComparison.Ordinal);
+        Assert.Contains("InvalidOperationException: detail", text, StringComparison.Ordinal);
     }
 
     [Theory]
     [InlineData("Play rtsp://admin:segreto@192.0.2.10:554/ch01.264", "Play rtsp://***@192.0.2.10:554/ch01.264")]
-    [InlineData("Play rtsp://admin@192.0.2.10/ch01.264 (da 0 s)", "Play rtsp://***@192.0.2.10/ch01.264 (da 0 s)")]
-    [InlineData("due: rtsp://a:b@192.0.2.10/x e http://c:d@192.0.2.11/y", "due: rtsp://***@192.0.2.10/x e http://***@192.0.2.11/y")]
+    [InlineData("Play rtsp://admin@192.0.2.10/ch01.264 (from 0 s)", "Play rtsp://***@192.0.2.10/ch01.264 (from 0 s)")]
+    [InlineData("two: rtsp://a:b@192.0.2.10/x and http://c:d@192.0.2.11/y", "two: rtsp://***@192.0.2.10/x and http://***@192.0.2.11/y")]
     [InlineData("rtsp://192.0.2.10:554/ch01.264", "rtsp://192.0.2.10:554/ch01.264")]             // nothing to remove
-    [InlineData("scrivi a nome@example.com", "scrivi a nome@example.com")]                       // not an address with credentials
-    [InlineData("rtsp://192.0.2.10/percorso@strano", "rtsp://192.0.2.10/percorso@strano")]       // the "@" in the path stays
+    [InlineData("write to name@example.com", "write to name@example.com")]                       // not an address with credentials
+    [InlineData("rtsp://192.0.2.10/path@odd", "rtsp://192.0.2.10/path@odd")]       // the "@" in the path stays
     public void Credentials_in_addresses_are_removed(string message, string expected)
     {
         Assert.Equal(expected, LogWriter.MaskCredentials(message));
@@ -68,8 +76,8 @@ public class LogWriterTests
     {
         var (log, output) = Create();
 
-        log.Write(LogLevel.Error, "Camera", "Apertura di rtsp://admin:segreto@192.0.2.10/ch01.264 fallita",
-            new IOException("rtsp://admin:segreto@192.0.2.10/ch01.264 non risponde"));
+        log.Write(LogLevel.Error, "Camera", "Opening rtsp://admin:segreto@192.0.2.10/ch01.264 failed",
+            new IOException("rtsp://admin:segreto@192.0.2.10/ch01.264 does not respond"));
 
         Assert.DoesNotContain("segreto", output.ToString(), StringComparison.Ordinal);
         Assert.DoesNotContain("admin", output.ToString(), StringComparison.Ordinal);
@@ -82,6 +90,6 @@ public class LogWriterTests
         var log = new LogWriter(output);
         output.Dispose();
 
-        log.Write(LogLevel.Info, "Test", "riga");   // must not throw
+        log.Write(LogLevel.Info, "Test", "line");   // must not throw
     }
 }

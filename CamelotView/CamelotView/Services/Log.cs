@@ -56,8 +56,8 @@ public sealed partial class LogWriter
         {
             LogLevel.Debug => "DEBUG",
             LogLevel.Info => "INFO ",
-            LogLevel.Warning => "AVVISO",
-            _ => "ERRORE"
+            LogLevel.Warning => "WARN ",
+            _ => "ERROR"
         };
         var text = new StringBuilder()
             .Append(CultureInfo.InvariantCulture, $"[{_now():HH:mm:ss.fff}] {label} [{source}] ")

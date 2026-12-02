@@ -53,15 +53,15 @@ public class RecordingSearchViewModelTests
             var model = Model(web, Config());
 
             Assert.Equal(SearchOutcome.Invalid, await model.SearchAsync("", Today, RecordingType.All));
-            Assert.StartsWith("Registratore non configurato", model.Status.Text, StringComparison.Ordinal);
+            Assert.StartsWith("Recorder not configured", model.Status.Text, StringComparison.Ordinal);
             Assert.True(model.Status.IsError);
 
             Assert.Equal(SearchOutcome.Invalid, await model.SearchAsync("192.0.2.10", Today.AddDays(1), RecordingType.All));
-            Assert.Equal("Il giorno scelto è nel futuro", model.Status.Text);
+            Assert.Equal("The chosen day is in the future", model.Status.Text);
 
             model.SelectAll(false);
             Assert.Equal(SearchOutcome.Invalid, await model.SearchAsync("192.0.2.10", Today, RecordingType.All));
-            Assert.Equal("Seleziona almeno una telecamera", model.Status.Text);
+            Assert.Equal("Select at least one camera", model.Status.Text);
 
             Assert.Empty(web.Calls);
             Assert.Equal(RecordingSearchViewModel.InitialSummary, model.Summary);
@@ -83,8 +83,8 @@ public class RecordingSearchViewModelTests
             Assert.Equal([1, 2, 3], model.Timelines.Select(r => r.Channel));          // one row per searched camera, even if empty
             Assert.Equal([2, 1, 0], model.Timelines.Select(r => r.Segments.Count));
             Assert.Equal("Telecamera 1", model.Timelines[0].Name);
-            Assert.EndsWith(": 3 intervalli, 2 h 01 min registrati, 1 con movimento", model.Summary, StringComparison.Ordinal);
-            Assert.Equal(("Ricerca completata", false), (model.Status.Text, model.Status.IsError));
+            Assert.EndsWith(": 3 segments, 2 h 01 min recorded, 1 with motion", model.Summary, StringComparison.Ordinal);
+            Assert.Equal(("Search completed", false), (model.Status.Text, model.Status.IsError));
             Assert.Equal((false, true, true), (model.ShowTimelineEmpty, model.ShowTimelineHint, model.ShowMultiHint));
             Assert.True(model.CanExport);
             Assert.False(model.IsSearching);
@@ -108,8 +108,8 @@ public class RecordingSearchViewModelTests
 
             Assert.Equal(SearchOutcome.Empty, await model.SearchAsync("192.0.2.10", Today, RecordingType.All));
 
-            Assert.StartsWith("Nessuna registrazione il ", model.Summary, StringComparison.Ordinal);
-            Assert.Equal(("Nessun risultato", false), (model.Status.Text, model.Status.IsError));
+            Assert.StartsWith("No recordings on ", model.Summary, StringComparison.Ordinal);
+            Assert.Equal(("No results", false), (model.Status.Text, model.Status.IsError));
             Assert.Empty(model.Segments);
             Assert.Equal(2, model.Timelines.Count);
             Assert.Equal((false, false, false), (model.ShowTimelineEmpty, model.ShowTimelineHint, model.ShowMultiHint));
@@ -128,8 +128,8 @@ public class RecordingSearchViewModelTests
 
             Assert.Equal(SearchOutcome.Unavailable, await model.SearchAsync("192.0.2.10", Today, RecordingType.All));
 
-            Assert.Equal(("Registrazioni non disponibili", true), (model.Status.Text, model.Status.IsError));
-            Assert.DoesNotContain("Nessuna registrazione", model.Summary, StringComparison.Ordinal);
+            Assert.Equal(("Recordings not available", true), (model.Status.Text, model.Status.IsError));
+            Assert.DoesNotContain("No recordings", model.Summary, StringComparison.Ordinal);
             Assert.NotEqual(RecordingSearchViewModel.InitialSummary, model.Summary);
             Assert.False(model.ShowTimelineEmpty);
             Assert.DoesNotContain("frmFlashVideoQuery", web.Calls);
@@ -150,7 +150,7 @@ public class RecordingSearchViewModelTests
             var first = model.SearchAsync("192.0.2.10", Today, RecordingType.All);
             await hold.Reached.Task;
             Assert.True(model.IsSearching);
-            Assert.Equal("Ricerca in corso su 2 telecamere…", model.Status.Text);
+            Assert.Equal("Searching 2 cameras…", model.Status.Text);
 
             web.Answer("frmFlashVideoQuery", """{"data": {"search_result": [{"ch": 1, "data": [[1, 0, 60, 255]]}]}}""");
             var second = model.SearchAsync("192.0.2.10", Today, RecordingType.All);
@@ -173,15 +173,15 @@ public class RecordingSearchViewModelTests
             web.Answer("frmFlashVideoQuery", TwoChannels);
             var model = Model(web, Config(cameras: 5));
             await model.SearchAsync("192.0.2.10", Today, RecordingType.All);
-            Assert.StartsWith("Per riprodurre più telecamere insieme spuntane da 2 a 4", model.MultiHint.Text, StringComparison.Ordinal);
+            Assert.StartsWith("To play several cameras together check 2 to 4", model.MultiHint.Text, StringComparison.Ordinal);
 
             foreach (var row in model.Timelines.Take(2)) Tick(model, row);
-            Assert.Equal("2 telecamere spuntate: clicca sulla barra di una di loro per riprodurle insieme", model.MultiHint.Text);
+            Assert.Equal("2 cameras checked: click the bar of one of them to play them together", model.MultiHint.Text);
 
             foreach (var row in model.Timelines.Skip(2)) Tick(model, row);
             Assert.Equal([true, true, true, true, false], model.Timelines.Select(r => r.IsMultiSelected));
             Assert.True(model.MultiHint.IsError);
-            Assert.StartsWith("Si possono riprodurre insieme al massimo 4 telecamere", model.MultiHint.Text, StringComparison.Ordinal);
+            Assert.StartsWith("At most 4 cameras can be played together", model.MultiHint.Text, StringComparison.Ordinal);
 
             // With one tick removed, a new search finds the other three again
             model.Timelines[1].IsMultiSelected = false;
@@ -221,14 +221,14 @@ public class RecordingSearchViewModelTests
 
             // 1 chosen: 3 has no recordings, so on its own, and it is said
             Assert.Null(model.PlanTogether(1, "Telecamera 1", start, stop, deviceSupportsTogether: true));
-            Assert.StartsWith("Le altre telecamere spuntate non hanno registrazioni", model.Status.Text, StringComparison.Ordinal);
+            Assert.StartsWith("The other checked cameras have no recordings", model.Status.Text, StringComparison.Ordinal);
 
             // 2 ticked as well: 1 and 2 together, with the note about 3
             Tick(model, model.Timelines[1]);
             var plan = model.PlanTogether(1, "Telecamera 1", start, stop, deviceSupportsTogether: true);
             Assert.NotNull(plan);
             Assert.Equal(new[] { (1, "Telecamera 1"), (2, "Telecamera 2") }, plan.Channels);
-            Assert.Equal(" · 1 spuntate senza registrazione in questo intervallo", plan.Note);
+            Assert.Equal(" · 1 checked with no recording in this range", plan.Note);
 
             // A device without fast playback of the sub stream does not allow it
             Assert.Null(model.PlanTogether(1, "Telecamera 1", start, stop, deviceSupportsTogether: false));

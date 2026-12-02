@@ -20,14 +20,14 @@ public class RecordingPlaybackViewModelTests
 
         Assert.Equal(PlaybackMode.Single, model.Mode);
         Assert.Equal($"Ingresso · {Start:dd/MM} 01:00:00 → 02:00:00", model.Title);
-        Assert.Equal(("Connessione…", false), (model.Status.Text, model.Status.IsError));
+        Assert.Equal(("Connecting…", false), (model.Status.Text, model.Status.IsError));
         Assert.Equal("❚❚", model.PlayPauseGlyph);
         Assert.Equal("00:10:00 / 01:00:00  ·  01:10:00", model.PositionText(600, 3600));
 
         model.PlayerStarted(rate: 1);
-        Assert.Equal("In riproduzione", model.Status.Text);
+        Assert.Equal("Playing", model.Status.Text);
         model.PlayerEnded();
-        Assert.Equal(("Fine intervallo", "▶"), (model.Status.Text, model.PlayPauseGlyph));
+        Assert.Equal(("End of range", "▶"), (model.Status.Text, model.PlayPauseGlyph));
 
         model.Close();
         Assert.Equal(PlaybackMode.None, model.Mode);
@@ -42,15 +42,15 @@ public class RecordingPlaybackViewModelTests
             model.BeginSingle("Ingresso", Start, Stop);
             bool followedUp = false;
 
-            // Like the view: the follow-up (the "Riproduzione x4" status) only if the command succeeded
-            if (await model.RunCommandAsync("Velocità x4…", () => throw new InvalidOperationException("sessione rifiutata")))
+            // Like the view: the follow-up (the "Playing x4" status) only if the command succeeded
+            if (await model.RunCommandAsync("Speed x4…", () => throw new InvalidOperationException("session refused")))
             {
                 followedUp = true;
                 model.RateApplied(4, smooth: true, paused: false);
             }
 
             Assert.False(followedUp);
-            Assert.Equal(("Errore: sessione rifiutata", true), (model.Status.Text, model.Status.IsError));
+            Assert.Equal(("Error: session refused", true), (model.Status.Text, model.Status.IsError));
             Assert.False(model.IsCommandBusy);
         });
     }
@@ -65,11 +65,11 @@ public class RecordingPlaybackViewModelTests
             model.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(model.IsCommandBusy)) busySeen.Add(model.IsCommandBusy); };
             using var release = new ManualResetEventSlim();
 
-            var first = model.RunCommandAsync("Riposizionamento…", () => release.Wait(TimeSpan.FromSeconds(5)));
+            var first = model.RunCommandAsync("Seeking…", () => release.Wait(TimeSpan.FromSeconds(5)));
             Assert.True(model.IsCommandBusy);
-            Assert.Equal("Riposizionamento…", model.Status.Text);
-            Assert.False(await model.RunCommandAsync("Velocità x2…", () => throw new InvalidOperationException("non deve partire")));
-            Assert.Equal("Riposizionamento…", model.Status.Text);
+            Assert.Equal("Seeking…", model.Status.Text);
+            Assert.False(await model.RunCommandAsync("Speed x2…", () => throw new InvalidOperationException("must not start")));
+            Assert.Equal("Seeking…", model.Status.Text);
 
             release.Set();
             Assert.True(await first);
@@ -78,10 +78,10 @@ public class RecordingPlaybackViewModelTests
     }
 
     [Theory]
-    [InlineData(1, true, false, "In riproduzione", 1)]
-    [InlineData(4, true, false, "Riproduzione x4", 1)]
-    [InlineData(4, false, false, "Scansione rapida x4", 4)]
-    [InlineData(8, true, true, "In pausa", 1)]
+    [InlineData(1, true, false, "Playing", 1)]
+    [InlineData(4, true, false, "Playing x4", 1)]
+    [InlineData(4, false, false, "Fast scan x4", 4)]
+    [InlineData(8, true, true, "Paused", 1)]
     public void The_speed_change_tells_whether_it_is_smooth_or_by_jumps(int rate, bool smooth, bool paused, string expected, int scanRate)
     {
         var model = new RecordingPlaybackViewModel();
@@ -102,12 +102,12 @@ public class RecordingPlaybackViewModelTests
         model.RateApplied(4, smooth: false, paused: false);
 
         model.PlayerStarted(rate: 1);
-        Assert.Equal("Scansione rapida x4", model.Status.Text);
+        Assert.Equal("Fast scan x4", model.Status.Text);
 
         model.ShowPlaying(1, paused: true);
-        Assert.Equal(("In pausa", "▶"), (model.Status.Text, model.PlayPauseGlyph));
+        Assert.Equal(("Paused", "▶"), (model.Status.Text, model.PlayPauseGlyph));
         model.ShowPlaying(1, paused: false);
-        Assert.Equal("Scansione rapida x4", model.Status.Text);
+        Assert.Equal("Fast scan x4", model.Status.Text);
     }
 
     [Fact]
@@ -132,19 +132,19 @@ public class RecordingPlaybackViewModelTests
     public void Several_cameras_together_tell_how_many_started_with_the_plan_note()
     {
         var model = new RecordingPlaybackViewModel();
-        var plan = new TogetherPlan([(1, "Ingresso"), (2, "Cortile"), (3, "Garage")], " · 1 spuntate senza registrazione in questo intervallo");
+        var plan = new TogetherPlan([(1, "Ingresso"), (2, "Cortile"), (3, "Garage")], " · 1 checked with no recording in this range");
 
         model.BeginTogether(plan, Start, Stop);
         Assert.Equal(PlaybackMode.Together, model.Mode);
-        Assert.Equal($"3 telecamere · {Start:dd/MM} 01:00:00 → 02:00:00", model.Title);
+        Assert.Equal($"3 cameras · {Start:dd/MM} 01:00:00 → 02:00:00", model.Title);
         Assert.Equal("Ingresso", model.ChannelName);
 
         model.ShowTogether(started: 3, total: 3, paused: false, rate: 1);
-        Assert.Equal(("In riproduzione · 1 spuntate senza registrazione in questo intervallo", false), (model.Status.Text, model.Status.IsError));
+        Assert.Equal(("Playing · 1 checked with no recording in this range", false), (model.Status.Text, model.Status.IsError));
         model.ShowTogether(started: 2, total: 3, paused: false, rate: 4);
-        Assert.Equal(("Riproduzione x4 · partite 2 telecamere su 3 · 1 spuntate senza registrazione in questo intervallo", true), (model.Status.Text, model.Status.IsError));
+        Assert.Equal(("Playing x4 · 2 of 3 cameras started · 1 checked with no recording in this range", true), (model.Status.Text, model.Status.IsError));
         model.ShowTogether(started: 0, total: 3, paused: false, rate: 1);
-        Assert.Equal(("Il registratore non ha avviato nessuna telecamera", true), (model.Status.Text, model.Status.IsError));
+        Assert.Equal(("The recorder did not start any camera", true), (model.Status.Text, model.Status.IsError));
         model.ShowTogether(started: 3, total: 3, paused: true, rate: 1);
         Assert.Equal("▶", model.PlayPauseGlyph);
     }
@@ -152,9 +152,9 @@ public class RecordingPlaybackViewModelTests
     [Fact]
     public void Tile_titles_and_snapshot_camera()
     {
-        Assert.Equal("Cortile · alta qualità", RecordingPlaybackViewModel.TileTitle("Cortile", true, null, mainStream: true));
-        Assert.Equal("Cortile · leggera", RecordingPlaybackViewModel.TileTitle("Cortile", true, null, mainStream: false));
-        Assert.Equal("Cortile · non avviata", RecordingPlaybackViewModel.TileTitle("Cortile", false, "rifiutata", mainStream: false));
+        Assert.Equal("Cortile · high quality", RecordingPlaybackViewModel.TileTitle("Cortile", true, null, mainStream: true));
+        Assert.Equal("Cortile · light", RecordingPlaybackViewModel.TileTitle("Cortile", true, null, mainStream: false));
+        Assert.Equal("Cortile · not started", RecordingPlaybackViewModel.TileTitle("Cortile", false, "refused", mainStream: false));
 
         Assert.Equal(3, RecordingPlaybackViewModel.SnapshotChannel([(1, true), (3, true)], promoted: 3));
         Assert.Equal(2, RecordingPlaybackViewModel.SnapshotChannel([(1, false), (2, true)], promoted: null));
@@ -166,10 +166,10 @@ public class RecordingPlaybackViewModelTests
     {
         var model = new RecordingPlaybackViewModel();
         model.SnapshotSaved("Ingresso_20250102_010000.png", copied: true);
-        Assert.Equal("Salvato Ingresso_20250102_010000.png e copiato negli appunti", model.Status.Text);
+        Assert.Equal("Saved Ingresso_20250102_010000.png and copied to the clipboard", model.Status.Text);
         model.SnapshotSaved("Ingresso_20250102_010000.png", copied: false);
-        Assert.Equal("Salvato Ingresso_20250102_010000.png", model.Status.Text);
-        model.SnapshotFailed("disco pieno");
-        Assert.Equal(("Snapshot fallito: disco pieno", true), (model.Status.Text, model.Status.IsError));
+        Assert.Equal("Saved Ingresso_20250102_010000.png", model.Status.Text);
+        model.SnapshotFailed("disk full");
+        Assert.Equal(("Snapshot failed: disk full", true), (model.Status.Text, model.Status.IsError));
     }
 }

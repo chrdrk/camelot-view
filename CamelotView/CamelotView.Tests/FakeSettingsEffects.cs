@@ -15,11 +15,11 @@ internal sealed class FakeSettingsEffects
 
     /// <summary>The video checks requested: the recorder (from the fields) and the channel.</summary>
     public List<(AppConfig Target, int Channel)> VideoChecks { get; } = [];
-    public string VideoAnswer { get; set; } = "Video del canale 1: finto.";
+    public string VideoAnswer { get; set; } = "Channel 1 video: fake.";
     public Exception? VideoFailure { get; set; }
 
     public List<string> SavedReports { get; } = [];
-    public string ReportPath { get; } = Path.Combine("finto", "diagnostica-nvr-1.txt");
+    public string ReportPath { get; } = Path.Combine("finto", "nvr-diagnostics-1.txt");
     public Exception? SaveFailure { get; set; }
 
     public List<string> Opened { get; } = [];

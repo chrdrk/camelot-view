@@ -17,7 +17,7 @@ public class SettingsRecorderCommandsTests
 {
     /// <summary>The resync expected from the test list (CH1 "Camera 1", CH3 "Vecchia" without a direct IP).</summary>
     private const string ExpectedPlan =
-        "Aggiunte: CH2 «Cortile». Tolte, perché sul registratore non hanno più una telecamera: CH3. Nomi aggiornati: CH1 «Ingresso».";
+        "Added: CH2 “Cortile”. Removed, because on the recorder they no longer have a camera: CH3. Names updated: CH1 “Ingresso”.";
 
     /// <summary>The test configuration with channel 3 without a direct IP: it is free on the recorder, so it gets removed.</summary>
     private static AppConfig Config()
@@ -55,9 +55,9 @@ public class SettingsRecorderCommandsTests
         var result = model.Recorder.TestResult;
         Assert.True(result.IsSuccess);
         Assert.False(result.IsError);
-        Assert.StartsWith("Connesso (", result.Text, StringComparison.Ordinal);
-        Assert.Contains(" — 4 canali, 2 con telecamera. " + ExpectedPlan + " Vale da «Salva».", result.Text, StringComparison.Ordinal);
-        Assert.EndsWith(Environment.NewLine + "Video del canale 1: finto.", result.Text, StringComparison.Ordinal);
+        Assert.StartsWith("Connected (", result.Text, StringComparison.Ordinal);
+        Assert.Contains(" — 4 channels, 2 with a camera. " + ExpectedPlan + " Takes effect with “Save”.", result.Text, StringComparison.Ordinal);
+        Assert.EndsWith(Environment.NewLine + "Channel 1 video: fake.", result.Text, StringComparison.Ordinal);
 
         Assert.Equal((1, 1), (effects.Recorder.SessionsOpened, effects.Recorder.SessionsClosed));
         Assert.Single(effects.Recorder.Calls, c => c == "frmUserLogin");
@@ -97,14 +97,14 @@ public class SettingsRecorderCommandsTests
         model.NvrIp = "  ";
 
         await model.Recorder.TestConnectionCommand.ExecuteAsync(null);
-        Assert.Equal(("Inserisci l'indirizzo IP", true), (model.Recorder.TestResult.Text, model.Recorder.TestResult.IsError));
+        Assert.Equal(("Enter the IP address", true), (model.Recorder.TestResult.Text, model.Recorder.TestResult.IsError));
 
         model.Recorder.TestResult.Clear();
         await model.Recorder.RunDiagnosticsCommand.ExecuteAsync(null);
-        Assert.Equal(("Inserisci l'indirizzo IP", true), (model.Recorder.TestResult.Text, model.Recorder.TestResult.IsError));
+        Assert.Equal(("Enter the IP address", true), (model.Recorder.TestResult.Text, model.Recorder.TestResult.IsError));
 
         await model.Recorder.SyncFromRecorderCommand.ExecuteAsync(null);
-        Assert.Equal("Manca l'indirizzo del registratore (scheda NVR).", model.CameraList.Info);
+        Assert.Equal("The recorder address is missing (NVR tab).", model.CameraList.Info);
 
         Assert.Equal(0, effects.Recorder.SessionsOpened);
         Assert.Empty(effects.VideoChecks);
@@ -121,8 +121,8 @@ public class SettingsRecorderCommandsTests
 
         var result = model.Recorder.TestResult;
         Assert.True(result.IsError);
-        Assert.StartsWith("Questo registratore non ha l'interfaccia web", result.Text, StringComparison.Ordinal);
-        Assert.EndsWith(Environment.NewLine + "Video del canale 1: finto.", result.Text, StringComparison.Ordinal);
+        Assert.StartsWith("This recorder does not have the web interface", result.Text, StringComparison.Ordinal);
+        Assert.EndsWith(Environment.NewLine + "Channel 1 video: fake.", result.Text, StringComparison.Ordinal);
         Assert.Equal([1, 3], Channels(model));                   // list not touched
         Assert.Equal((1, 1), (effects.Recorder.SessionsOpened, effects.Recorder.SessionsClosed));
     });
@@ -131,11 +131,11 @@ public class SettingsRecorderCommandsTests
     public void A_network_error_during_the_test_ends_up_in_the_outcome_and_the_session_closes() => UiThread.Run(async () =>
     {
         var (effects, model) = Open(Config());
-        effects.VideoFailure = new IOException("collegamento caduto");
+        effects.VideoFailure = new IOException("connection dropped");
 
         await model.Recorder.TestConnectionCommand.ExecuteAsync(null);
 
-        Assert.Equal(("Errore: collegamento caduto", true), (model.Recorder.TestResult.Text, model.Recorder.TestResult.IsError));
+        Assert.Equal(("Error: connection dropped", true), (model.Recorder.TestResult.Text, model.Recorder.TestResult.IsError));
         Assert.Equal(1, effects.Recorder.SessionsClosed);
         Assert.True(AnyCommandEnabled(model));
     });
@@ -151,7 +151,7 @@ public class SettingsRecorderCommandsTests
 
         Assert.True(model.Recorder.IsBusy);
         Assert.False(AnyCommandEnabled(model));
-        Assert.Equal(("Test in corso...", false, false),
+        Assert.Equal(("Testing...", false, false),
             (model.Recorder.TestResult.Text, model.Recorder.TestResult.IsError, model.Recorder.TestResult.IsSuccess));
 
         login.Release.SetResult();
@@ -191,14 +191,14 @@ public class SettingsRecorderCommandsTests
 
         var run = model.Recorder.RunDiagnosticsCommand.ExecuteAsync(null);
         await login.Reached.Task;
-        Assert.Equal("Diagnostica in corso (solo letture)...", model.Recorder.TestResult.Text);
+        Assert.Equal("Diagnostics running (reads only)...", model.Recorder.TestResult.Text);
         Assert.False(AnyCommandEnabled(model));
         login.Release.SetResult();
         await run;
 
         var report = Assert.Single(effects.SavedReports);
-        Assert.StartsWith("=== Diagnostica NVR http://192.0.2.10:80", report, StringComparison.Ordinal);
-        Assert.Equal(("Report salvato: diagnostica-nvr-1.txt", true), (model.Recorder.TestResult.Text, model.Recorder.TestResult.IsSuccess));
+        Assert.StartsWith("=== NVR diagnostics http://192.0.2.10:80", report, StringComparison.Ordinal);
+        Assert.Equal(("Report saved: nvr-diagnostics-1.txt", true), (model.Recorder.TestResult.Text, model.Recorder.TestResult.IsSuccess));
         Assert.Equal([effects.ReportPath], effects.Opened);
         Assert.Equal((1, 1), (effects.Recorder.SessionsOpened, effects.Recorder.SessionsClosed));
         Assert.Single(effects.Recorder.Calls, c => c == "frmUserLogin");
@@ -209,11 +209,11 @@ public class SettingsRecorderCommandsTests
     public void Diagnostics_with_the_report_not_written_shows_the_error() => UiThread.Run(async () =>
     {
         var (effects, model) = Open(Config());
-        effects.SaveFailure = new IOException("disco pieno");
+        effects.SaveFailure = new IOException("disk full");
 
         await model.Recorder.RunDiagnosticsCommand.ExecuteAsync(null);
 
-        Assert.Equal(("Errore: disco pieno", true), (model.Recorder.TestResult.Text, model.Recorder.TestResult.IsError));
+        Assert.Equal(("Error: disk full", true), (model.Recorder.TestResult.Text, model.Recorder.TestResult.IsError));
         Assert.Empty(effects.Opened);
         Assert.Equal(1, effects.Recorder.SessionsClosed);
         Assert.True(AnyCommandEnabled(model));
@@ -227,7 +227,7 @@ public class SettingsRecorderCommandsTests
 
         await model.Recorder.RunDiagnosticsCommand.ExecuteAsync(null);
 
-        Assert.Equal(("Report salvato: diagnostica-nvr-1.txt", true), (model.Recorder.TestResult.Text, model.Recorder.TestResult.IsSuccess));
+        Assert.Equal(("Report saved: nvr-diagnostics-1.txt", true), (model.Recorder.TestResult.Text, model.Recorder.TestResult.IsSuccess));
     });
 
     [Fact]
@@ -242,12 +242,12 @@ public class SettingsRecorderCommandsTests
         var login = effects.Recorder.HoldNext("frmUserLogin");
         var run = model.Recorder.SyncFromRecorderCommand.ExecuteAsync(null);
         await login.Reached.Task;
-        Assert.Equal("Lettura dell'elenco dal registratore...", model.CameraList.Info);
+        Assert.Equal("Reading the list from the recorder...", model.CameraList.Info);
         Assert.False(AnyCommandEnabled(model));
         login.Release.SetResult();
         await run;
 
-        Assert.Equal(ExpectedPlan + " Vale da «Salva».", model.CameraList.Info);
+        Assert.Equal(ExpectedPlan + " Takes effect with “Save”.", model.CameraList.Info);
         Assert.Equal([1, 2], Channels(model));
         Assert.Equal("2", model.CameraList.ChannelCount);
         Assert.Equal((1, 1), (effects.Recorder.SessionsOpened, effects.Recorder.SessionsClosed));
@@ -269,7 +269,7 @@ public class SettingsRecorderCommandsTests
         await model.Recorder.SyncFromRecorderCommand.ExecuteAsync(null);
         await model.Recorder.SyncFromRecorderCommand.ExecuteAsync(null);
 
-        Assert.Equal("L'elenco corrisponde a quello del registratore.", model.CameraList.Info);
+        Assert.Equal("The list matches the recorder's.", model.CameraList.Info);
         Assert.Equal((2, 2), (effects.Recorder.SessionsOpened, effects.Recorder.SessionsClosed));
     });
 
@@ -281,7 +281,7 @@ public class SettingsRecorderCommandsTests
 
         await model.Recorder.SyncFromRecorderCommand.ExecuteAsync(null);
 
-        Assert.StartsWith("Questo registratore non ha l'interfaccia web", model.CameraList.Info, StringComparison.Ordinal);
+        Assert.StartsWith("This recorder does not have the web interface", model.CameraList.Info, StringComparison.Ordinal);
         Assert.Equal([1, 3], Channels(model));
         Assert.Equal(1, effects.Recorder.SessionsClosed);
     });
@@ -293,23 +293,23 @@ public class SettingsRecorderCommandsTests
         var (_, model) = Open(config);
 
         model.CameraList.FillDirectIpsCommand.Execute(null);
-        Assert.Equal("Indirizzi non ancora letti: esegui «Test connessione» nella scheda NVR, poi torna qui.", model.CameraList.Info);
+        Assert.Equal("Addresses not read yet: run “Test connection” in the NVR tab, then come back here.", model.CameraList.Info);
         Assert.Equal(["", "192.0.2.13"], model.CameraList.Items.Select(c => c.DirectIp));
 
         await model.Recorder.SyncFromRecorderCommand.ExecuteAsync(null);
         Assert.Equal([1, 2, 3], Channels(model));
         model.CameraList.FillDirectIpsCommand.Execute(null);
-        Assert.Equal("2 telecamere compilate con gli indirizzi dell'NVR. Vale da «Salva».", model.CameraList.Info);
+        Assert.Equal("2 cameras filled in with the NVR addresses. Takes effect with “Save”.", model.CameraList.Info);
         Assert.Equal(["192.0.2.11", "192.0.2.12", "192.0.2.13"], model.CameraList.Items.Select(c => c.DirectIp));
 
         model.CameraList.ClearDirectIpsCommand.Execute(null);
-        Assert.Equal("Tutti i canali tornano all'NVR. Vale da «Salva».", model.CameraList.Info);
+        Assert.Equal("All channels go back to the NVR. Takes effect with “Save”.", model.CameraList.Info);
         Assert.All(model.CameraList.Items, c => Assert.Equal("", c.DirectIp));
 
         // On reopening, the addresses read are forgotten
         model.Load(config);
         model.CameraList.FillDirectIpsCommand.Execute(null);
-        Assert.StartsWith("Indirizzi non ancora letti", model.CameraList.Info, StringComparison.Ordinal);
+        Assert.StartsWith("Addresses not read yet", model.CameraList.Info, StringComparison.Ordinal);
         Assert.Equal("192.0.2.13", config.Cameras[1].DirectIp);
     });
 

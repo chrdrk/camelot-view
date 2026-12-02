@@ -33,10 +33,23 @@ public class SettingsLanguageTests
         var model = new FakeSettingsEffects().Model();
 
         Assert.Equal([null, .. AppLanguage.Supported], model.Languages.Select(o => o.Code));
-        Assert.Equal("Come Windows", model.Languages[0].Name);             // the tests run in Italian
+        Assert.Equal("Same as Windows", model.Languages[0].Name);          // the tests run in English
         Assert.Equal("English", Option(model, "en").Name);
         Assert.Equal("Italiano", Option(model, "it").Name);
         Assert.Equal("Italiano", Option(model, "it").ToString());         // what the combo box shows
+
+        // In Italian only the first choice changes: each language keeps its own name
+        var previous = System.Globalization.CultureInfo.CurrentUICulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = TestCulture.Italian;   // only this thread
+            var italian = new FakeSettingsEffects().Model();
+            Assert.Equal(["Come Windows", "English", "Italiano"], italian.Languages.Select(o => o.Name));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = previous;
+        }
     }
 
     [Theory]

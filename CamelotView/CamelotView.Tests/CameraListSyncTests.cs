@@ -27,7 +27,7 @@ public class CameraListSyncTests
             bindingsKnown: true);
 
         Assert.False(plan.HasChanges);
-        Assert.Contains("corrisponde", plan.Describe(), StringComparison.Ordinal);
+        Assert.Contains("matches", plan.Describe(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public class CameraListSyncTests
         Assert.Equal("Cortile", added.Name);
         Assert.Equal("192.0.2.12", added.IpcIp);
         Assert.Equal("Cortile", plan.RecorderNames[2]);   // remembered: it will follow the name changes made on the recorder
-        Assert.Contains("CH2 «Cortile»", plan.Describe(), StringComparison.Ordinal);
+        Assert.Contains("CH2 “Cortile”", plan.Describe(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public class CameraListSyncTests
         Assert.False(plan.HasChanges);
         Assert.Equal(("Porta sul retro", "Retro nuovo"), plan.KeptNames[1]);
         Assert.Equal("Retro nuovo", plan.RecorderNames[1]);
-        Assert.Contains("Nomi tuoi", plan.Describe(), StringComparison.Ordinal);
+        Assert.Contains("Your names", plan.Describe(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -142,7 +142,7 @@ public class CameraListSyncTests
         Assert.Empty(plan.ToAdd);
         Assert.Empty(plan.ToRemove);
         Assert.Equal("Ingresso", plan.NewNames[1]);   // the names do
-        Assert.Contains("non dice quali canali", plan.Describe(), StringComparison.Ordinal);
+        Assert.Contains("does not say which channels", plan.Describe(), StringComparison.Ordinal);
     }
 
     [Fact]

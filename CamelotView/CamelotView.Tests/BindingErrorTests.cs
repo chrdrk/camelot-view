@@ -106,9 +106,9 @@ public class BindingErrorTests
         Assert.Empty(errors);
         T Named<T>(string name) where T : class => Assert.IsType<T>(view!.FindName(name));
 
-        Assert.Equal("2 telecamere su 4 canali", Named<TextBlock>("ChannelsStatusText").Text);
-        Assert.Equal("Elenco utenti non disponibile", Named<TextBlock>("UsersStatusText").Text);
-        Assert.StartsWith("Aggiornato alle ", Named<TextBlock>("GlobalStatusText").Text, StringComparison.Ordinal);
+        Assert.Equal("2 cameras on 4 channels", Named<TextBlock>("ChannelsStatusText").Text);
+        Assert.Equal("User list not available", Named<TextBlock>("UsersStatusText").Text);
+        Assert.StartsWith("Updated at ", Named<TextBlock>("GlobalStatusText").Text, StringComparison.Ordinal);
         Assert.Equal(ThemeColor("Brush.Danger"), ((SolidColorBrush)Named<TextBlock>("UsersStatusText").Foreground).Color);
         Assert.Equal(ThemeColor("Brush.Fg.Muted"), ((SolidColorBrush)Named<TextBlock>("ChannelsStatusText").Foreground).Color);
         Assert.True(Named<Button>("RefreshButton").IsEnabled);
@@ -196,7 +196,7 @@ public class BindingErrorTests
         // Outcome in red, without connections: the address is missing
         Named<TextBox>(view, "NvrIpBox").Text = "";
         Named<Button>(view, "TestConnectionButton").Command.Execute(null);
-        Assert.Equal("Inserisci l'indirizzo IP", Named<TextBlock>(view, "TestResultText").Text);
+        Assert.Equal("Enter the IP address", Named<TextBlock>(view, "TestResultText").Text);
         Assert.Equal(ThemeColor("Brush.Danger"), ((SolidColorBrush)Named<TextBlock>(view, "TestResultText").Foreground).Color);
 
         // Wrong time: the error appears while typing, "Save" goes to its tab
@@ -285,7 +285,7 @@ public class BindingErrorTests
         // Outcome in red, without connections: the address is missing
         Named<TextBox>(window, "IpBox").Text = "";
         Named<Button>(window, "TestButton").Command.Execute(null);
-        Assert.Equal("Inserire un indirizzo IP", Named<TextBlock>(window, "TestResultText").Text);
+        Assert.Equal("Enter an IP address", Named<TextBlock>(window, "TestResultText").Text);
         Assert.Equal(ThemeColor("Brush.Danger"), Foreground(Named<TextBlock>(window, "TestResultText")));
 
         // An address picked from the search list ends up in the field
@@ -333,9 +333,9 @@ public class BindingErrorTests
             Assert.Equal(Visibility.Collapsed, Named<StackPanel>(window, "ResultPanel").Visibility);
             Assert.Equal(Visibility.Collapsed, Named<Button>(window, "CopyButton").Visibility);
             Assert.Equal(Visibility.Collapsed, Named<Button>(window, "RepeatButton").Visibility);
-            Assert.Equal("Annulla", Named<Button>(window, "CloseButton").Content);
-            Assert.Equal("Attendo che i flussi siano a regime…", Named<TextBlock>(window, "RemainingText").Text);
-            Assert.StartsWith("Misuro la disposizione a video (4 telecamere)", Named<TextBlock>(window, "RunningText").Text, StringComparison.Ordinal);
+            Assert.Equal("Cancel", Named<Button>(window, "CloseButton").Content);
+            Assert.Equal("Waiting for the streams to settle…", Named<TextBlock>(window, "RemainingText").Text);
+            Assert.StartsWith("Measuring the layout on screen (4 cameras)", Named<TextBlock>(window, "RunningText").Text, StringComparison.Ordinal);
 
             PumpUntil(PerformanceTestViewModelTests.RunFirstHalf(model, fakes.Clock, PerformanceTestViewModelTests.Regular));
             Layout(window);
@@ -347,14 +347,14 @@ public class BindingErrorTests
         Assert.Equal(Visibility.Visible, Named<Button>(window!, "CopyButton").Visibility);
         Assert.Equal(Visibility.Visible, Named<Button>(window!, "RepeatButton").Visibility);
         Assert.Equal(Visibility.Visible, Named<StackPanel>(window!, "SuggestionsPanel").Visibility);
-        Assert.Equal("Chiudi", Named<Button>(window!, "CloseButton").Content);
-        Assert.Equal("Copia risultato", Named<Button>(window!, "CopyButton").Content);
+        Assert.Equal("Close", Named<Button>(window!, "CloseButton").Content);
+        Assert.Equal("Copy result", Named<Button>(window!, "CopyButton").Content);
 
-        Assert.Equal("Questo PC regge senza scatti", Named<TextBlock>(window!, "VerdictText").Text);
+        Assert.Equal("This PC keeps up without stutter", Named<TextBlock>(window!, "VerdictText").Text);
         Assert.Equal(ThemeColor("Brush.Success"), Foreground(Named<TextBlock>(window!, "VerdictText")));
         Assert.Equal(20, Named<TextBlock>(window!, "VerdictText").FontSize);
         Assert.Equal(ThemeColor("Brush.Warning"), Foreground(Named<TextBlock>(window!, "ArrivalText")));
-        Assert.EndsWith("Scheda video: finta.", Named<TextBlock>(window!, "SystemText").Text, StringComparison.Ordinal);
+        Assert.EndsWith("Graphics card: fake.", Named<TextBlock>(window!, "SystemText").Text, StringComparison.Ordinal);
         Assert.NotEmpty(Named<ItemsControl>(window!, "FindingsList").Items);
         Assert.NotEmpty(Named<ItemsControl>(window!, "SuggestionsList").Items);
 
@@ -362,7 +362,7 @@ public class BindingErrorTests
         var streams = Named<ItemsControl>(window!, "StreamsList");
         Assert.Equal(4, streams.Items.Count);
         var ingresso = TextsOfRow(streams, 0);
-        Assert.Equal(["Ingresso", "principale", 25.0.ToString("0.0", System.Globalization.CultureInfo.CurrentCulture), "0%", "0 s", "completo"],
+        Assert.Equal(["Ingresso", "main", 25.0.ToString("0.0", System.Globalization.CultureInfo.CurrentCulture), "0%", "0 s", "complete"],
             ingresso.Select(t => t.Text));
         Assert.Equal(ThemeColor("Brush.Fg.Primary"), Foreground(ingresso[3]));
         Assert.Equal(ThemeColor("Brush.Fg.Primary"), Foreground(ingresso[5]));
@@ -370,13 +370,13 @@ public class BindingErrorTests
         Assert.Equal(ThemeColor("Brush.Fg.Muted"), Foreground(cortile[3]));
         Assert.Equal(ThemeColor("Brush.Warning"), Foreground(cortile[5]));
         var garage = TextsOfRow(streams, 3);
-        Assert.Equal(["Garage", "—", "non misurata", "—", "—", "non controllato"], garage.Select(t => t.Text));
+        Assert.Equal(["Garage", "—", "not measured", "—", "—", "not checked"], garage.Select(t => t.Text));
         Assert.Equal(ThemeColor("Brush.Fg.Muted"), Foreground(garage[3]));
         Assert.Equal(ThemeColor("Brush.Fg.Muted"), Foreground(garage[5]));
 
         // "Copy result" goes through the model's command
         Named<Button>(window!, "CopyButton").Command.Execute(null);
-        Assert.Equal("Copiato", Named<Button>(window!, "CopyButton").Content);
+        Assert.Equal("Copied", Named<Button>(window!, "CopyButton").Content);
         Assert.Equal([model.ResultText], fakes.Copied);
     });
 }

@@ -42,7 +42,7 @@ public class LiveLayoutCustomTests
         Assert.Equal("Cortile grande", model.BuildDefinition().Name);
         Assert.False(model.HasMainCamera);
         Assert.False(model.IsSingleView);
-        Assert.Equal("Personalizzata", model.LogName);
+        Assert.Equal("Custom", model.LogName);
         Assert.Equal(1, _saves);
 
         var restarted = Model(config);
@@ -96,7 +96,7 @@ public class LiveLayoutCustomTests
         model.SavePreset("Larga");
         model.ChooseLayout(LayoutType.Grid);
 
-        Assert.Equal(LayoutOutcome.Redrawn("Disposizione «Larga» applicata"), model.ChooseEntry("preset:larga"));
+        Assert.Equal(LayoutOutcome.Redrawn("Layout “Larga” applied"), model.ChooseEntry("preset:larga"));
         Assert.Equal("preset:Larga", model.ActiveKey);
         Assert.Same(LayoutOutcome.Unchanged, model.ChooseEntry("preset:Larga"));
     }
@@ -136,7 +136,7 @@ public class LiveLayoutCustomTests
 
         var outcome = model.Exchange(1, 2);
 
-        Assert.Equal(new LayoutOutcome(true, LayoutRedraw.SwapTiles, "Scambiate: Ingresso <-> Cortile", 1, 2), outcome);
+        Assert.Equal(new LayoutOutcome(true, LayoutRedraw.SwapTiles, "Swapped: Ingresso <-> Cortile", 1, 2), outcome);
         Assert.Equal([3, 2, 1, null, null, null], config.CustomLayouts[0].Channels);
         Assert.Equal(1, _saves);
         // The positions of the built-in layouts are not touched
@@ -149,7 +149,7 @@ public class LiveLayoutCustomTests
         var config = Config("custom:k1");
         var model = Model(config);
 
-        Assert.Equal(LayoutOutcome.Redrawn("Scambiate: Ingresso <-> Garage"), model.Exchange(1, 3));
+        Assert.Equal(LayoutOutcome.Redrawn("Swapped: Ingresso <-> Garage"), model.Exchange(1, 3));
         Assert.Equal([1, 3, 2, null, null, null], config.CustomLayouts[0].Channels);
     }
 
@@ -159,7 +159,7 @@ public class LiveLayoutCustomTests
         var config = Config("custom:k1");
         var model = Model(config);
 
-        Assert.Equal(LayoutOutcome.Redrawn("Scambiate: Cortile <-> Retro"), model.Exchange(2, 4));
+        Assert.Equal(LayoutOutcome.Redrawn("Swapped: Cortile <-> Retro"), model.Exchange(2, 4));
         Assert.Equal([3, 1, 4, null, null, null], config.CustomLayouts[0].Channels);
     }
 
@@ -266,7 +266,7 @@ public class LiveLayoutCustomTests
         Assert.Equal("custom:k1", config.LayoutPresets[0].LayoutType);
         model.ChooseEntry("wide");
 
-        Assert.Equal(LayoutOutcome.Redrawn("Disposizione «Con il cortile» applicata"), model.SelectPreset("Con il cortile"));
+        Assert.Equal(LayoutOutcome.Redrawn("Layout “Con il cortile” applied"), model.SelectPreset("Con il cortile"));
 
         Assert.Equal("k1", model.ActiveCustomId);
         Assert.Equal("custom:k1", config.Layout.Current);

@@ -51,8 +51,8 @@ public class LayoutCatalogTests
 
         var all = LayoutCatalog.All(config);
 
-        Assert.Equal(["Griglia", "Due file", "Principale + altre", "Singola", "Cancello", "Grande", "alba", "Notte"], all.Select(e => e.Name));
-        Assert.Equal(["Automatica", "Personalizzata", "Fotografia"], all.Select(e => e.KindText).Distinct());
+        Assert.Equal(["Grid", "Two rows", "Main + others", "Single", "Cancello", "Grande", "alba", "Notte"], all.Select(e => e.Name));
+        Assert.Equal(["Built-in", "Custom", "Named"], all.Select(e => e.KindText).Distinct());
     }
 
     [Fact]
@@ -185,7 +185,7 @@ public class LayoutCatalogTests
     {
         var config = Config();
 
-        Assert.True(LayoutCatalog.IsNameTaken(config, " griglia ", null));
+        Assert.True(LayoutCatalog.IsNameTaken(config, " grid ", null));
         Assert.False(LayoutCatalog.IsNameTaken(config, "Cancello", "custom:a1"));
         Assert.True(LayoutCatalog.IsNameTaken(config, "Cancello", "custom:b2"));
         Assert.Equal("Ingresso", LayoutCatalog.UniqueName(config, "Ingresso"));

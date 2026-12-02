@@ -109,10 +109,10 @@ public class NavigationViewModelTests
     [Fact]
     public void Every_view_without_video_has_its_caption()
     {
-        Assert.Equal("Registrazioni: ricerca in sola lettura sull'NVR", NavigationViewModel.Caption(AppView.Recordings));
-        Assert.Equal("Dispositivo: stato e configurazione dell'NVR in sola lettura", NavigationViewModel.Caption(AppView.Device));
-        Assert.Equal("Impostazioni", NavigationViewModel.Caption(AppView.Settings));
-        Assert.Equal("Disposizioni: forme, telecamere e barra del dal vivo", NavigationViewModel.Caption(AppView.Layouts));
+        Assert.Equal("Recordings: read-only search on the NVR", NavigationViewModel.Caption(AppView.Recordings));
+        Assert.Equal("Device: NVR status and configuration, read-only", NavigationViewModel.Caption(AppView.Device));
+        Assert.Equal("Settings", NavigationViewModel.Caption(AppView.Settings));
+        Assert.Equal("Layouts: shapes, cameras and live view bar", NavigationViewModel.Caption(AppView.Layouts));
         Assert.Equal(string.Empty, NavigationViewModel.Caption(AppView.Live));
     }
 }

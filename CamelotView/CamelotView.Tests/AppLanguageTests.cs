@@ -8,7 +8,7 @@ namespace CamelotView.Tests;
 /// <summary>
 /// Which interface language the program picks (command line, configuration, Windows) and the
 /// <c>language</c> field of the configuration file, on a temporary file. The decision is tested
-/// without applying it: the test process stays in Italian.
+/// without applying it: the test process stays in English.
 /// </summary>
 public sealed class AppLanguageTests : IDisposable
 {

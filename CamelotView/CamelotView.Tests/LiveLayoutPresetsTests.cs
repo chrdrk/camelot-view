@@ -33,7 +33,7 @@ public class LiveLayoutPresetsTests
 
         var outcome = model.SelectPreset("Sera");
 
-        Assert.Equal(LayoutOutcome.Redrawn("Disposizione «Sera» applicata"), outcome);
+        Assert.Equal(LayoutOutcome.Redrawn("Layout “Sera” applied"), outcome);
         Assert.Equal("Sera", model.ActivePresetName);
         Assert.Equal(LayoutType.Focus, model.Layout);
         Assert.Equal("focus", config.Layout.Current);
@@ -96,7 +96,7 @@ public class LiveLayoutPresetsTests
 
         var outcome = model.SavePreset(plan!.Name);
 
-        Assert.Equal(LayoutOutcome.StateOnly("Disposizione «Notte» salvata"), outcome);
+        Assert.Equal(LayoutOutcome.StateOnly("Layout “Notte” saved"), outcome);
         Assert.Equal("Notte", model.ActivePresetName);
         Assert.Equal(["Notte"], config.LayoutPresets.Select(p => p.Name));
         Assert.Equal(("focus", 3), (config.LayoutPresets[0].LayoutType, config.LayoutPresets[0].FocusCamera));
@@ -166,13 +166,13 @@ public class LiveLayoutPresetsTests
         var model = Model(config);
         _saves = 0;
 
-        Assert.Equal(LayoutOutcome.StateOnly("Layout bloccato"), model.SetLocked(true));
+        Assert.Equal(LayoutOutcome.StateOnly("Layout locked"), model.SetLocked(true));
         Assert.True(config.Layout.Locked);
-        Assert.Equal("🔓 Sblocca", model.LockButtonText);
+        Assert.Equal("🔓 Unlock", model.LockButtonText);
         Assert.Same(LayoutOutcome.Unchanged, model.SetLocked(true));
 
-        Assert.Equal(LayoutOutcome.StateOnly("Layout sbloccato - Trascina dalla barra del titolo per scambiare"), model.SetLocked(false));
-        Assert.Equal("🔒 Blocca", model.LockButtonText);
+        Assert.Equal(LayoutOutcome.StateOnly("Layout unlocked - Drag by the title bar to swap"), model.SetLocked(false));
+        Assert.Equal("🔒 Lock", model.LockButtonText);
         Assert.Equal(2, _saves);
     }
 
@@ -196,7 +196,7 @@ public class LiveLayoutPresetsTests
 
         var outcome = model.Exchange(1, 3);
 
-        Assert.Equal(new LayoutOutcome(true, LayoutRedraw.SwapTiles, "Scambiate: Ingresso <-> Garage", 1, 3), outcome);
+        Assert.Equal(new LayoutOutcome(true, LayoutRedraw.SwapTiles, "Swapped: Ingresso <-> Garage", 1, 3), outcome);
         Assert.Equal((2, 0), (config.Cameras[0].Position, config.Cameras[2].Position));
         Assert.Null(model.ActivePresetName);
     }
@@ -207,10 +207,10 @@ public class LiveLayoutPresetsTests
         var config = Config("focus", focus: 1);
         var model = Model(config);
 
-        Assert.Equal(LayoutOutcome.Redrawn("Camera principale: CH4"), model.Exchange(4, 1));
+        Assert.Equal(LayoutOutcome.Redrawn("Main camera: CH4"), model.Exchange(4, 1));
         Assert.Equal(4, config.Layout.FocusCamera);
 
-        Assert.Equal(LayoutOutcome.Redrawn("Scambiate: Cortile <-> Garage"), model.Exchange(2, 3));
+        Assert.Equal(LayoutOutcome.Redrawn("Swapped: Cortile <-> Garage"), model.Exchange(2, 3));
     }
 
     [Fact]

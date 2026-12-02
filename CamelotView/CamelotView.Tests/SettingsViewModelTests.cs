@@ -294,7 +294,7 @@ public class SettingsViewModelTests
 
         Assert.Equal([SettingsField.DirectIp], events.Rejected);
         Assert.Empty(events.Closed);
-        Assert.StartsWith("CH3: «192.0.2.13:554» non è un indirizzo valido. Scrivi l'IP della telecamera", model.CameraList.Error, StringComparison.Ordinal);
+        Assert.StartsWith("CH3: “192.0.2.13:554” is not a valid address. Type the camera's IP", model.CameraList.Error, StringComparison.Ordinal);
 
         model.CameraList.Items[1].DirectIp = "telecamera-magazzino";      // a host name is fine
         model.SaveCommand.Execute(null);
@@ -337,9 +337,9 @@ public class SettingsViewModelTests
         Assert.Equal(("avviso.wav", 72), effects.Sounds[^1]);
         Assert.Equal("", model.SoundMessage);
 
-        effects.SoundFailure = "File non trovato";
+        effects.SoundFailure = "File not found";
         model.TestSoundCommand.Execute(null);
-        Assert.Equal("File non trovato", model.SoundMessage);
+        Assert.Equal("File not found", model.SoundMessage);
 
         model.DefaultSoundCommand.Execute(null);
         Assert.Equal(("", ""), (model.SoundFile, model.SoundMessage));
@@ -366,10 +366,10 @@ public class SettingsViewModelTests
         Assert.Equal([false], effects.AutostartChanges);
         Assert.Equal("", model.AutostartError);
 
-        effects.AutostartFailure = "accesso negato";
+        effects.AutostartFailure = "access denied";
         model.AutostartEnabled = true;
         model.SaveTo(config);
-        Assert.Equal("Avvio automatico non modificato: accesso negato", model.AutostartError);
+        Assert.Equal("Start with Windows not changed: access denied", model.AutostartError);
 
         model.Load(config);
         Assert.Equal("", model.AutostartError);

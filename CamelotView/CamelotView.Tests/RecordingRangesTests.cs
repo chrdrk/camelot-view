@@ -57,7 +57,7 @@ public class RecordingRangesTests
     [Fact]
     public void Default_names_of_the_exports()
     {
-        Assert.Equal("registrazioni-20250102.csv", RecordingExportText.CsvFileName(Day));
+        Assert.Equal("recordings-20250102.csv", RecordingExportText.CsvFileName(Day));
         Assert.Equal("Ingresso_20250102_010000.mp4", RecordingExportText.ClipFileName("Ingresso", 1, At(1, 0)));
         Assert.Equal("Cortilenord_20250102_010000.mp4", RecordingExportText.ClipFileName("Cortile/nord", 1, At(1, 0)));
         Assert.Equal("CH3_20250102_010000.mp4", RecordingExportText.ClipFileName("/:*", 3, At(1, 0)));
@@ -70,26 +70,26 @@ public class RecordingRangesTests
 
         var slow = RecordingExportText.LongClipQuestion(2 * 3600, fast: false);
         Assert.NotNull(slow);
-        Assert.StartsWith("L'intervallo dura 2 h 00 min.", slow, StringComparison.Ordinal);
-        Assert.Contains("velocità reale", slow, StringComparison.Ordinal);
+        Assert.StartsWith("The range lasts 2 h 00 min.", slow, StringComparison.Ordinal);
+        Assert.Contains("The NVR sends in real time", slow, StringComparison.Ordinal);
         Assert.Contains("GB", slow, StringComparison.Ordinal);
-        Assert.Contains("percorso veloce", RecordingExportText.LongClipQuestion(3600, fast: true), StringComparison.Ordinal);
+        Assert.Contains("fast path", RecordingExportText.LongClipQuestion(3600, fast: true), StringComparison.Ordinal);
     }
 
     [Fact]
     public void Export_outcome_and_progress()
     {
-        Assert.Equal("Connessione al dispositivo…", RecordingExportText.Progress(false, 0, 60, 0, 0));
-        Assert.StartsWith("Esportazione 00:00:30 / 00:01:00 (50%) · ", RecordingExportText.Progress(true, 30, 60, 0.5, 2 * 1024 * 1024), StringComparison.Ordinal);
+        Assert.Equal("Connecting to the device…", RecordingExportText.Progress(false, 0, 60, 0, 0));
+        Assert.StartsWith("Exporting 00:00:30 / 00:01:00 (50%) · ", RecordingExportText.Progress(true, 30, 60, 0.5, 2 * 1024 * 1024), StringComparison.Ordinal);
 
         var path = Path.Combine("cartella", "Ingresso_20250102_010000.mp4");
         Assert.False(RecordingExportText.Finished(new ClipExportResult { Outcome = ClipExportOutcome.Completed, FilePath = path, FileBytes = 5000 }).Error);
-        Assert.StartsWith("Clip salvata: Ingresso_20250102_010000.mp4 (", RecordingExportText.Finished(new ClipExportResult { Outcome = ClipExportOutcome.CompletedByTimeout, FilePath = path, FileBytes = 5000 }).Text, StringComparison.Ordinal);
-        Assert.Equal(("Il dispositivo non ha inviato dati: file vuoto", true), RecordingExportText.Finished(new ClipExportResult { Outcome = ClipExportOutcome.Completed, FilePath = path }));
-        Assert.StartsWith("Annullata: salvati 00:00:12 in Ingresso", RecordingExportText.Finished(new ClipExportResult { Outcome = ClipExportOutcome.Cancelled, FilePath = path, FileBytes = 10, SecondsRecorded = 12 }).Text, StringComparison.Ordinal);
-        Assert.Equal(("Esportazione annullata", true), RecordingExportText.Finished(new ClipExportResult { Outcome = ClipExportOutcome.Cancelled, FilePath = path }));
-        Assert.Equal(("Esportazione fallita: nessuna risposta", true), RecordingExportText.Finished(new ClipExportResult { Outcome = ClipExportOutcome.Failed, FilePath = path, Error = "nessuna risposta" }));
-        Assert.Equal("512 byte", RecordingExportText.FormatBytes(512));
+        Assert.StartsWith("Clip saved: Ingresso_20250102_010000.mp4 (", RecordingExportText.Finished(new ClipExportResult { Outcome = ClipExportOutcome.CompletedByTimeout, FilePath = path, FileBytes = 5000 }).Text, StringComparison.Ordinal);
+        Assert.Equal(("The device sent no data: empty file", true), RecordingExportText.Finished(new ClipExportResult { Outcome = ClipExportOutcome.Completed, FilePath = path }));
+        Assert.StartsWith("Cancelled: saved 00:00:12 in Ingresso", RecordingExportText.Finished(new ClipExportResult { Outcome = ClipExportOutcome.Cancelled, FilePath = path, FileBytes = 10, SecondsRecorded = 12 }).Text, StringComparison.Ordinal);
+        Assert.Equal(("Export cancelled", true), RecordingExportText.Finished(new ClipExportResult { Outcome = ClipExportOutcome.Cancelled, FilePath = path }));
+        Assert.Equal(("Export failed: no response", true), RecordingExportText.Finished(new ClipExportResult { Outcome = ClipExportOutcome.Failed, FilePath = path, Error = "no response" }));
+        Assert.Equal("512 bytes", RecordingExportText.FormatBytes(512));
     }
 
     [Fact]
