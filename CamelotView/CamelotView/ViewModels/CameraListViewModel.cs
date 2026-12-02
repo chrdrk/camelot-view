@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using CamelotView.Localization;
 using CamelotView.Models;
 using CamelotView.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -87,7 +88,7 @@ public sealed partial class CameraListViewModel : ObservableObject
         var bad = Items.FirstOrDefault(c => !SettingsInput.IsValidDirectAddress(c.DirectIp));
         Error = bad == null
             ? string.Empty
-            : $"CH{bad.Channel}: «{bad.DirectIp.Trim()}» non è un indirizzo valido. Scrivi l'IP della telecamera (es. 192.168.1.50) o lascia vuoto per usare l'NVR.";
+            : TextLookup.Format(SettingsText.DirectIpInvalid, bad.Channel, bad.DirectIp.Trim());
         return bad == null;
     }
 
@@ -162,7 +163,7 @@ public sealed partial class CameraListViewModel : ObservableObject
         Error = string.Empty;
         if (_detectedIps.Count == 0)
         {
-            Info = "Indirizzi non ancora letti: esegui «Test connessione» nella scheda NVR, poi torna qui.";
+            Info = SettingsText.DirectIpsNotRead;
             return;
         }
 
@@ -175,7 +176,7 @@ public sealed partial class CameraListViewModel : ObservableObject
                 filled++;
             }
         }
-        Info = $"{filled} telecamere compilate con gli indirizzi dell'NVR. Vale da «Salva».";
+        Info = TextLookup.Format(SettingsText.DirectIpsFilled, filled);
     }
 
     /// <summary>«Tutti via NVR»: tutti i canali tornano allo stream dall'NVR.</summary>
@@ -185,6 +186,6 @@ public sealed partial class CameraListViewModel : ObservableObject
         Error = string.Empty;
         foreach (var vm in Items)
             vm.DirectIp = string.Empty;
-        Info = "Tutti i canali tornano all'NVR. Vale da «Salva».";
+        Info = SettingsText.DirectIpsCleared;
     }
 }

@@ -1,4 +1,5 @@
 using System.IO;
+using CamelotView.Localization;
 using CamelotView.Models;
 using CamelotView.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -71,13 +72,13 @@ public sealed partial class RecorderCommandsViewModel : ObservableObject
         var target = _target();
         if (string.IsNullOrEmpty(target.Nvr.Ip))
         {
-            TestResult.Failed("Inserisci l'indirizzo IP");
+            TestResult.Failed(SettingsText.EnterIpAddress);
             return;
         }
 
         var visit = _visit;
         IsBusy = true;
-        TestResult.Progress("Test in corso...");
+        TestResult.Progress(SettingsText.TestInProgress);
         try
         {
             using var api = _effects.OpenRecorder(target);
@@ -95,7 +96,7 @@ public sealed partial class RecorderCommandsViewModel : ObservableObject
         catch (Exception ex) when (ExpectedFailures.IsDeviceRequest(ex))
         {
             Log.Warning("Settings", "Prova di connessione non riuscita", ex);
-            if (IsCurrent(visit)) TestResult.Failed($"Errore: {ex.Message}");
+            if (IsCurrent(visit)) TestResult.Failed(TextLookup.Format(SettingsText.ErrorWithMessage, ex.Message));
         }
         finally
         {
@@ -111,11 +112,11 @@ public sealed partial class RecorderCommandsViewModel : ObservableObject
 
         var bound = channels.Count(c => c.HasIpc);
         var text = bound > 0 && bound < channels.Count
-            ? $" — {channels.Count} canali, {bound} con telecamera."
-            : $" — {channels.Count} canali rilevati.";
+            ? " — " + TextLookup.Format(SettingsText.ChannelsWithCamera, channels.Count, bound)
+            : " — " + TextLookup.Format(SettingsText.ChannelsDetected, channels.Count);
 
         var plan = _cameras.ApplyRecorderChannels(channels, api.ChannelBindingsKnown);
-        return text + " " + plan.Describe() + (plan.HasChanges ? " Vale da «Salva»." : string.Empty);
+        return text + " " + plan.Describe() + (plan.HasChanges ? " " + SettingsText.TakesEffectOnSave : string.Empty);
     }
 
     /// <summary>
@@ -128,13 +129,13 @@ public sealed partial class RecorderCommandsViewModel : ObservableObject
         var target = _target();
         if (string.IsNullOrEmpty(target.Nvr.Ip))
         {
-            TestResult.Failed("Inserisci l'indirizzo IP");
+            TestResult.Failed(SettingsText.EnterIpAddress);
             return;
         }
 
         var visit = _visit;
         IsBusy = true;
-        TestResult.Progress("Diagnostica in corso (solo letture)...");
+        TestResult.Progress(SettingsText.DiagnosticsInProgress);
         try
         {
             string report;
@@ -143,7 +144,7 @@ public sealed partial class RecorderCommandsViewModel : ObservableObject
 
             var path = await _effects.SaveDiagnosticsReport(report);
             Log.Info("Settings", $"Report diagnostica salvato: {path}");
-            if (IsCurrent(visit)) TestResult.Succeeded($"Report salvato: {Path.GetFileName(path)}");
+            if (IsCurrent(visit)) TestResult.Succeeded(TextLookup.Format(SettingsText.ReportSaved, Path.GetFileName(path)));
 
             try
             {
@@ -157,7 +158,7 @@ public sealed partial class RecorderCommandsViewModel : ObservableObject
         catch (Exception ex) when (ExpectedFailures.IsDeviceRequest(ex) || ExpectedFailures.IsFileSystem(ex))
         {
             Log.Error("Settings", "Diagnostica fallita", ex);
-            if (IsCurrent(visit)) TestResult.Failed($"Errore: {ex.Message}");
+            if (IsCurrent(visit)) TestResult.Failed(TextLookup.Format(SettingsText.ErrorWithMessage, ex.Message));
         }
         finally
         {
@@ -176,13 +177,13 @@ public sealed partial class RecorderCommandsViewModel : ObservableObject
         var target = _target();
         if (string.IsNullOrEmpty(target.Nvr.Ip))
         {
-            _cameras.ShowInfo("Manca l'indirizzo del registratore (scheda NVR).");
+            _cameras.ShowInfo(SettingsText.RecorderAddressMissing);
             return;
         }
 
         var visit = _visit;
         IsBusy = true;
-        _cameras.ShowInfo("Lettura dell'elenco dal registratore...");
+        _cameras.ShowInfo(SettingsText.ReadingRecorderList);
         try
         {
             using var api = _effects.OpenRecorder(target);
@@ -192,7 +193,7 @@ public sealed partial class RecorderCommandsViewModel : ObservableObject
         catch (Exception ex) when (ExpectedFailures.IsDeviceRequest(ex))
         {
             Log.Warning("Settings", $"Lettura dell'elenco dal registratore non riuscita: {ex.Message}");
-            if (IsCurrent(visit)) _cameras.ShowInfo($"Lettura non riuscita: {ex.Message}");
+            if (IsCurrent(visit)) _cameras.ShowInfo(TextLookup.Format(SettingsText.ReadFailed, ex.Message));
         }
         finally
         {
@@ -208,11 +209,11 @@ public sealed partial class RecorderCommandsViewModel : ObservableObject
 
         var channels = await api.GetChannelsAsync();
         if (channels.Count == 0)
-            return "Il registratore non ha restituito l'elenco dei canali.";
+            return SettingsText.RecorderNoChannels;
         if (!IsCurrent(visit))
             return string.Empty;
 
         var plan = _cameras.ApplyRecorderChannels(channels, api.ChannelBindingsKnown);
-        return plan.Describe() + (plan.HasChanges ? " Vale da «Salva»." : string.Empty);
+        return plan.Describe() + (plan.HasChanges ? " " + SettingsText.TakesEffectOnSave : string.Empty);
     }
 }

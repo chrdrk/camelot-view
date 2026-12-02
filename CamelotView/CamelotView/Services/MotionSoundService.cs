@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.IO;
 using System.Media;
+using CamelotView.Localization;
 using CamelotView.Models;
 
 namespace CamelotView.Services;
@@ -139,16 +140,16 @@ public sealed class MotionSoundService
         if (file.Length > 0)
         {
             if (!File.Exists(file))
-                warning = $"File audio non trovato: {file}";
+                warning = TextLookup.Format(SettingsText.SoundFileNotFound, file);
             else if (!IsWavFile(file))
-                warning = $"Il file non è un WAV: {file}";
+                warning = TextLookup.Format(SettingsText.SoundNotWav, file);
             else if (volume == MaxVolume)
                 return new PreparedSound(file, null, false);
             else
             {
                 var scaled = TryScaleFile(file, gain, out var reason);
                 if (scaled == null)
-                    return new PreparedSound(file, $"Volume non regolabile su questo file ({reason}): riprodotto a volume pieno", false);
+                    return new PreparedSound(file, TextLookup.Format(SettingsText.SoundVolumeNotAdjustable, reason), false);
                 WriteIfDifferent(targetPath, scaled);
                 return new PreparedSound(targetPath, null, false);
             }
@@ -233,12 +234,12 @@ public sealed class MotionSoundService
         {
             if (new FileInfo(file).Length > MaxScalableBytes)
             {
-                reason = "file troppo grande";
+                reason = SettingsText.SoundFileTooLarge;
                 return null;
             }
             var scaled = ScaleWav(File.ReadAllBytes(file), gain);
             if (scaled == null)
-                reason = "formato audio non PCM";
+                reason = SettingsText.SoundNotPcm;
             return scaled;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

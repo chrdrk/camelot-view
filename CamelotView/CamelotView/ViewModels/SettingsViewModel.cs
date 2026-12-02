@@ -1,4 +1,5 @@
 using System.Globalization;
+using CamelotView.Localization;
 using CamelotView.Models;
 using CamelotView.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -28,6 +29,12 @@ public enum SettingsField
 public sealed class SettingsRejectedEventArgs(SettingsField field) : EventArgs
 {
     public SettingsField Field { get; } = field;
+}
+
+/// <summary>Una voce della scelta della lingua: il codice da scrivere nella configurazione (null = come Windows) e il nome a video.</summary>
+public sealed record LanguageOption(string? Code, string Name)
+{
+    public override string ToString() => Name;
 }
 
 /// <summary>
@@ -61,6 +68,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         AutostartDelay = AutostartError = string.Empty;
         ScheduledExitTime = string.Empty;
         PresetNotes = string.Empty;
+
+        // «Come Windows», poi le lingue dell'interfaccia, ognuna con il nome nella sua lingua
+        Languages = [new LanguageOption(null, SettingsText.LanguageSameAsWindows), .. AppLanguage.Supported.Select(code => new LanguageOption(code, NativeName(code)))];
+        SelectedLanguage = Languages[0];
     }
 
     /// <summary>Si chiede di chiudere le Impostazioni («Salva» accettato o «Annulla»).</summary>
@@ -118,6 +129,13 @@ public sealed partial class SettingsViewModel : ObservableObject
     public partial string SoundMessage { get; private set; }
 
     // ------------------------------------------------------------------ Avvio e chiusura
+
+    /// <summary>Le voci della scelta della lingua: «Come Windows» e poi <see cref="AppLanguage.Supported"/>.</summary>
+    public IReadOnlyList<LanguageOption> Languages { get; }
+
+    /// <summary>La lingua scelta; vale dal prossimo avvio. Null conta come «Come Windows».</summary>
+    [ObservableProperty]
+    public partial LanguageOption? SelectedLanguage { get; set; }
 
     [ObservableProperty]
     public partial bool AutostartEnabled { get; set; }
@@ -200,6 +218,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         SoundInterval = config.MotionSound.MinIntervalSeconds.ToString(CultureInfo.InvariantCulture);
         SoundMessage = string.Empty;
 
+        // Un valore sconosciuto (o «auto») nel file vale «Come Windows»
+        var language = AppLanguage.Normalize(config.Language);
+        SelectedLanguage = Languages.FirstOrDefault(o => o.Code == language) ?? Languages[0];
         AutostartEnabled = _effects.IsAutostartEnabled();
         AutostartDelay = config.AutostartDelaySeconds.ToString(CultureInfo.InvariantCulture);
         AutostartError = string.Empty;
@@ -256,6 +277,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Avvio con Windows, tutto schermo, aspetto dei riquadri e chiusura programmata.</summary>
     private void SaveStartup(AppConfig config)
     {
+        // Lingua: si scrive solo se la scelta è cambiata, così un valore che vale già
+        // «Come Windows» («auto», sconosciuto) resta com'è nel file
+        var language = SelectedLanguage?.Code;
+        if (language != AppLanguage.Normalize(config.Language))
+            config.Language = language;
+
         if (SettingsInput.TryParseInt(AutostartDelay, out var delay))
             config.AutostartDelaySeconds = Math.Clamp(delay, 0, 600);
 
@@ -263,7 +290,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (AutostartEnabled != _effects.IsAutostartEnabled())
         {
             var error = _effects.SetAutostart(AutostartEnabled);
-            if (error != null) AutostartError = $"Avvio automatico non modificato: {error}";
+            if (error != null) AutostartError = TextLookup.Format(SettingsText.AutostartNotChanged, error);
         }
 
         config.StartFullscreen = StartFullscreen;
@@ -302,6 +329,14 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (UrlTemplateSub.Trim() != config.RtspUrlTemplateSub) return true;
 
         return CameraList.ChannelsDifferFrom(config);
+    }
+
+    /// <summary>Il nome di una lingua nella lingua stessa, con l'iniziale maiuscola («English», «Italiano»).</summary>
+    private static string NativeName(string code)
+    {
+        var culture = CultureInfo.GetCultureInfo(code);
+        var name = culture.NativeName;
+        return name.Length == 0 ? code : culture.TextInfo.ToUpper(name[0]) + name[1..];
     }
 
     /// <summary>Il registratore come risulta dai campi, per i comandi che ci parlano.</summary>

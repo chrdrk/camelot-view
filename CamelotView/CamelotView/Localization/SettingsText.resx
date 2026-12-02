@@ -1,0 +1,558 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="PageTitle" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="PageHint" xml:space="preserve">
+    <value>Changes apply when you save; the streams are restarted.</value>
+  </data>
+  <data name="OpenLogsButton" xml:space="preserve">
+    <value>Open log folder</value>
+  </data>
+  <data name="CancelButton" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ApplyButton" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="ApplyButtonTip" xml:space="preserve">
+    <value>Save the changes and stay in Settings</value>
+  </data>
+  <data name="SaveButton" xml:space="preserve">
+    <value>Save and return to Live</value>
+  </data>
+  <data name="ConnectionSection" xml:space="preserve">
+    <value>Connection</value>
+  </data>
+  <data name="IpAddressLabel" xml:space="preserve">
+    <value>IP address</value>
+  </data>
+  <data name="RtspPortLabel" xml:space="preserve">
+    <value>RTSP port</value>
+  </data>
+  <data name="HttpPortLabel" xml:space="preserve">
+    <value>HTTP port</value>
+  </data>
+  <data name="UserLabel" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="PasswordLabel" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="ChannelCountLabel" xml:space="preserve">
+    <value>Number of channels</value>
+  </data>
+  <data name="ChannelCountTip" xml:space="preserve">
+    <value>How many cameras to show. With a Comelit recorder there is no need to type it: the connection test and “Refresh from recorder” read the real list. Changed by hand, it adds or removes channels at the end of the numbering.</value>
+  </data>
+  <data name="PasswordHint" xml:space="preserve">
+    <value>The password is saved encrypted (DPAPI) and only your Windows account can read it.</value>
+  </data>
+  <data name="CheckSection" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="TestConnectionButton" xml:space="preserve">
+    <value>Test connection</value>
+  </data>
+  <data name="TestConnectionTip" xml:space="preserve">
+    <value>Logs in to the NVR, reads firmware, channels and camera names and resyncs the program's list (no change to the device)</value>
+  </data>
+  <data name="DiagnosticsButton" xml:space="preserve">
+    <value>NVR diagnostics</value>
+  </data>
+  <data name="DiagnosticsTip" xml:space="preserve">
+    <value>Reads device info, channels, disks, sessions and motion (no changes) and saves a report in the log folder</value>
+  </data>
+  <data name="TestHelp" xml:space="preserve">
+    <value>The test reads the camera list from the NVR again: it adds the new cameras, removes the channels left without a camera and updates the names you have not changed. It takes effect with “Save”; with “Cancel” nothing changes. Each test opens a session on the NVR: use it when needed.</value>
+  </data>
+  <data name="CamerasTab" xml:space="preserve">
+    <value>Cameras</value>
+  </data>
+  <data name="CamerasHelp" xml:space="preserve">
+    <value>Name, visibility and quality of each channel. “Auto” quality picks the stream from the size of the tile. “Direct IP”: if you type the camera's address, live view and motion come from the camera instead of the NVR and work even with the NVR off; recordings are still those of the NVR. It uses the same credentials as the NVR.</value>
+  </data>
+  <data name="SyncFromRecorderButton" xml:space="preserve">
+    <value>Refresh from recorder</value>
+  </data>
+  <data name="SyncFromRecorderTip" xml:space="preserve">
+    <value>Reads the camera list from the recorder again after a change made there: adds the new cameras, removes the channels left without a camera, updates the names you have not changed. Visibility, quality and direct IPs stay. Opens a session on the recorder, no change to the device</value>
+  </data>
+  <data name="FillDirectButton" xml:space="preserve">
+    <value>Fill direct IPs from NVR</value>
+  </data>
+  <data name="FillDirectTip" xml:space="preserve">
+    <value>Uses the camera addresses read from the NVR with “Test connection” or “Refresh from recorder”</value>
+  </data>
+  <data name="ClearDirectButton" xml:space="preserve">
+    <value>All via NVR</value>
+  </data>
+  <data name="ClearDirectTip" xml:space="preserve">
+    <value>Clears the direct IPs: all channels go through the NVR again</value>
+  </data>
+  <data name="CameraNameAccessible" xml:space="preserve">
+    <value>Camera name</value>
+  </data>
+  <data name="CameraNameTip" xml:space="preserve">
+    <value>Name shown in the tile</value>
+  </data>
+  <data name="CameraVisible" xml:space="preserve">
+    <value>Visible</value>
+  </data>
+  <data name="CameraMotion" xml:space="preserve">
+    <value>Detect motion</value>
+  </data>
+  <data name="QualityLabel" xml:space="preserve">
+    <value>Quality</value>
+  </data>
+  <data name="QualityAuto" xml:space="preserve">
+    <value>Auto (adaptive)</value>
+  </data>
+  <data name="QualityMain" xml:space="preserve">
+    <value>High (1080p)</value>
+  </data>
+  <data name="QualitySub" xml:space="preserve">
+    <value>Low (360p)</value>
+  </data>
+  <data name="DirectIpLabel" xml:space="preserve">
+    <value>Direct IP</value>
+  </data>
+  <data name="DirectIpTip" xml:space="preserve">
+    <value>Camera address (e.g. 192.168.1.50). Empty = stream from the NVR</value>
+  </data>
+  <data name="DirectIpInvalid" xml:space="preserve">
+    <value>CH{0}: “{1}” is not a valid address. Type the camera's IP (e.g. 192.168.1.50) or leave it empty to use the NVR.</value>
+  </data>
+  <data name="DirectIpsNotRead" xml:space="preserve">
+    <value>Addresses not read yet: run “Test connection” in the NVR tab, then come back here.</value>
+  </data>
+  <data name="DirectIpsFilled" xml:space="preserve">
+    <value>{0} cameras filled in with the NVR addresses. Takes effect with “Save”.</value>
+  </data>
+  <data name="DirectIpsCleared" xml:space="preserve">
+    <value>All channels go back to the NVR. Takes effect with “Save”.</value>
+  </data>
+  <data name="RecorderAddressMissing" xml:space="preserve">
+    <value>The recorder address is missing (NVR tab).</value>
+  </data>
+  <data name="ReadingRecorderList" xml:space="preserve">
+    <value>Reading the list from the recorder...</value>
+  </data>
+  <data name="ReadFailed" xml:space="preserve">
+    <value>Read failed: {0}</value>
+  </data>
+  <data name="RecorderNoChannels" xml:space="preserve">
+    <value>The recorder did not return the channel list.</value>
+  </data>
+  <data name="EnterIpAddress" xml:space="preserve">
+    <value>Enter the IP address</value>
+  </data>
+  <data name="TestInProgress" xml:space="preserve">
+    <value>Testing...</value>
+  </data>
+  <data name="DiagnosticsInProgress" xml:space="preserve">
+    <value>Diagnostics running (reads only)...</value>
+  </data>
+  <data name="ReportSaved" xml:space="preserve">
+    <value>Report saved: {0}</value>
+  </data>
+  <data name="ErrorWithMessage" xml:space="preserve">
+    <value>Error: {0}</value>
+  </data>
+  <data name="ChannelsWithCamera" xml:space="preserve">
+    <value>{0} channels, {1} with a camera.</value>
+  </data>
+  <data name="ChannelsDetected" xml:space="preserve">
+    <value>{0} channels found.</value>
+  </data>
+  <data name="TakesEffectOnSave" xml:space="preserve">
+    <value>Takes effect with “Save”.</value>
+  </data>
+  <data name="SyncAdded" xml:space="preserve">
+    <value>Added: {0}.</value>
+  </data>
+  <data name="SyncRemoved" xml:space="preserve">
+    <value>Removed, because on the recorder they no longer have a camera: {0}.</value>
+  </data>
+  <data name="SyncRenamed" xml:space="preserve">
+    <value>Names updated: {0}.</value>
+  </data>
+  <data name="SyncUnchanged" xml:space="preserve">
+    <value>The list matches the recorder's.</value>
+  </data>
+  <data name="SyncKeptNames" xml:space="preserve">
+    <value>Your names, left as they are: {0}.</value>
+  </data>
+  <data name="SyncDirectIpMismatch" xml:space="preserve">
+    <value>Direct IP different from the one the recorder has: {0}.</value>
+  </data>
+  <data name="SyncBindingsUnknown" xml:space="preserve">
+    <value>The recorder does not say which channels have a camera: the channel list was not touched.</value>
+  </data>
+  <data name="SyncChannelName" xml:space="preserve">
+    <value>CH{0} “{1}”</value>
+  </data>
+  <data name="SyncKeptName" xml:space="preserve">
+    <value>CH{0} “{1}” (on the recorder “{2}”)</value>
+  </data>
+  <data name="SyncDirectIpItem" xml:space="preserve">
+    <value>CH{0} {1} (recorder: {2})</value>
+  </data>
+  <data name="MotionTab" xml:space="preserve">
+    <value>Motion detection</value>
+  </data>
+  <data name="EventSourceSection" xml:space="preserve">
+    <value>Event source</value>
+  </data>
+  <data name="MotionModeNvr" xml:space="preserve">
+    <value>NVR (native events, recommended)</value>
+  </data>
+  <data name="MotionModePixel" xml:space="preserve">
+    <value>Software frame analysis</value>
+  </data>
+  <data name="MotionModeHelp" xml:space="preserve">
+    <value>NVR: uses the detection computed by the cameras, accurate and with no CPU load; the zones are set up on the device. Software analysis: compares the frames on the PC, useful if the NVR does not publish events.</value>
+  </data>
+  <data name="SoundSection" xml:space="preserve">
+    <value>Sound alert</value>
+  </data>
+  <data name="SoundCheck" xml:space="preserve">
+    <value>Play a sound when motion starts</value>
+  </data>
+  <data name="SoundLabel" xml:space="preserve">
+    <value>Sound</value>
+  </data>
+  <data name="SoundTestButton" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="SoundTestTip" xml:space="preserve">
+    <value>Plays the chosen sound now</value>
+  </data>
+  <data name="SoundDefaultButton" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="SoundDefaultTip" xml:space="preserve">
+    <value>Goes back to the sound built into the application</value>
+  </data>
+  <data name="BrowseButton" xml:space="preserve">
+    <value>Browse…</value>
+  </data>
+  <data name="SoundFileTip" xml:space="preserve">
+    <value>Path of a WAV file. Empty = default sound</value>
+  </data>
+  <data name="VolumeLabel" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="VolumeTip" xml:space="preserve">
+    <value>Alert volume; “Test” plays it at this volume</value>
+  </data>
+  <data name="SoundIntervalLabel" xml:space="preserve">
+    <value>Do not repeat within</value>
+  </data>
+  <data name="SoundIntervalTip" xml:space="preserve">
+    <value>Minimum seconds between two alerts (0-3600)</value>
+  </data>
+  <data name="SecondsUnit" xml:space="preserve">
+    <value>seconds</value>
+  </data>
+  <data name="SoundHelp" xml:space="preserve">
+    <value>Plays at the start of every motion on the cameras with “Detect motion” on, even if they are not on screen at that moment. With the field left empty the application's sound is used; with “Browse” you choose a WAV file of your own. The volume above lowers the alert relative to the Windows volume: at 100% the sound plays at the application's level in the Windows mixer, no louder.</value>
+  </data>
+  <data name="SensitivitySection" xml:space="preserve">
+    <value>Software analysis sensitivity</value>
+  </data>
+  <data name="SensitivityHelp" xml:space="preserve">
+    <value>Used only with the “Software analysis” source. Lower value = more sensitive.</value>
+  </data>
+  <data name="SoundDialogTitle" xml:space="preserve">
+    <value>Choose the alert sound</value>
+  </data>
+  <data name="SoundDialogFilter" xml:space="preserve">
+    <value>WAV audio files (*.wav)|*.wav</value>
+  </data>
+  <data name="SoundFileNotFound" xml:space="preserve">
+    <value>Audio file not found: {0}</value>
+  </data>
+  <data name="SoundNotWav" xml:space="preserve">
+    <value>The file is not a WAV: {0}</value>
+  </data>
+  <data name="SoundVolumeNotAdjustable" xml:space="preserve">
+    <value>Volume cannot be adjusted on this file ({0}): played at full volume</value>
+  </data>
+  <data name="SoundFileTooLarge" xml:space="preserve">
+    <value>file too large</value>
+  </data>
+  <data name="SoundNotPcm" xml:space="preserve">
+    <value>audio format not PCM</value>
+  </data>
+  <data name="StartupTab" xml:space="preserve">
+    <value>Startup and exit</value>
+  </data>
+  <data name="LanguageSection" xml:space="preserve">
+    <value>Interface language</value>
+  </data>
+  <data name="LanguageSameAsWindows" xml:space="preserve">
+    <value>Same as Windows</value>
+  </data>
+  <data name="LanguageHint" xml:space="preserve">
+    <value>The change takes effect the next time the program starts.</value>
+  </data>
+  <data name="AutostartSection" xml:space="preserve">
+    <value>Start with Windows</value>
+  </data>
+  <data name="AutostartCheck" xml:space="preserve">
+    <value>Start Camelot View 101 when you sign in to Windows</value>
+  </data>
+  <data name="AutostartDelayLabel" xml:space="preserve">
+    <value>Wait</value>
+  </data>
+  <data name="AutostartDelayTip" xml:space="preserve">
+    <value>Seconds to wait before connecting (0-600)</value>
+  </data>
+  <data name="AutostartDelayUnit" xml:space="preserve">
+    <value>seconds before connecting to the NVR</value>
+  </data>
+  <data name="AutostartHelp" xml:space="preserve">
+    <value>Creates a shortcut in the Windows Startup folder (Win+R → shell:startup), which you can also see and remove by hand; no change to the registry. The wait is there because at power-on the network may not be ready yet. For a delay managed by Windows you can use Task Scheduler instead, with the --autostart argument.</value>
+  </data>
+  <data name="AutostartNotChanged" xml:space="preserve">
+    <value>Start with Windows not changed: {0}</value>
+  </data>
+  <data name="FullscreenSection" xml:space="preserve">
+    <value>Full screen</value>
+  </data>
+  <data name="FullscreenCheck" xml:space="preserve">
+    <value>Always start in full screen</value>
+  </data>
+  <data name="FullscreenHelp" xml:space="preserve">
+    <value>Applies to every start, automatic or manual. In full screen only the video tiles stay visible: sidebar, toolbar and status bar are hidden. F11 enters and leaves full screen, Esc also leaves it. The --fullscreen (or --kiosk) argument has the same effect.</value>
+  </data>
+  <data name="TilesSection" xml:space="preserve">
+    <value>Video tiles</value>
+  </data>
+  <data name="HardwareDecodingCheck" xml:space="preserve">
+    <value>Decode video on the graphics card</value>
+  </data>
+  <data name="HardwareDecodingHelp" xml:space="preserve">
+    <value>It is usually best left on. If the live video stutters, try turning it off (the processor decodes) and run the “Performance test” in the Live toolbar again: keep the mode that gives more frames per second.</value>
+  </data>
+  <data name="TitleBarAtBottomCheck" xml:space="preserve">
+    <value>Put the bar with the camera name at the bottom</value>
+  </data>
+  <data name="TitleBarAtBottomHelp" xml:space="preserve">
+    <value>The bar with name, status and buttons is normally at the top. Move it to the bottom if it covers the text (date, time, name) that the camera overlays on the video.</value>
+  </data>
+  <data name="ScheduledExitSection" xml:space="preserve">
+    <value>Scheduled exit</value>
+  </data>
+  <data name="ScheduledExitCheck" xml:space="preserve">
+    <value>Close the app every day at</value>
+  </data>
+  <data name="ScheduledExitTimeTip" xml:space="preserve">
+    <value>Time in 24-hour format, e.g. 23:00</value>
+  </data>
+  <data name="ScheduledExitTimeError" xml:space="preserve">
+    <value>Invalid time: use the HH:mm format (for example 23:00).</value>
+  </data>
+  <data name="ShutdownPcCheck" xml:space="preserve">
+    <value>Also shut down the PC</value>
+  </data>
+  <data name="ScheduledExitHelp" xml:space="preserve">
+    <value>At the set time the app closes the streams, sending the TEARDOWN to the NVR, and exits. If the app is started after the set time it does not close right away: it waits for the next day. Five minutes before, a warning appears in the status bar.</value>
+  </data>
+  <data name="ShutdownPcHelp" xml:space="preserve">
+    <value>The PC shutdown starts only once the streams are closed, with a 20-second Windows warning (it can be cancelled from the command line with: shutdown /a). The Windows account needs permission to shut down the computer, otherwise the command is refused and the error ends up in the log.</value>
+  </data>
+  <data name="AutostartShortcutDescription" xml:space="preserve">
+    <value>Camelot View 101, start at sign-in</value>
+  </data>
+  <data name="AutostartNoExecutablePath" xml:space="preserve">
+    <value>Cannot determine the path of the executable</value>
+  </data>
+  <data name="AutostartNoWScript" xml:space="preserve">
+    <value>WScript.Shell component not available</value>
+  </data>
+  <data name="AdvancedTab" xml:space="preserve">
+    <value>Advanced</value>
+  </data>
+  <data name="UrlFormatSection" xml:space="preserve">
+    <value>RTSP URL format</value>
+  </data>
+  <data name="UrlFormatHelp" xml:space="preserve">
+    <value>Only needed for devices from other manufacturers. Pick a preset or edit the templates by hand.</value>
+  </data>
+  <data name="PresetLabel" xml:space="preserve">
+    <value>Manufacturer preset</value>
+  </data>
+  <data name="MainTemplateLabel" xml:space="preserve">
+    <value>Main stream template</value>
+  </data>
+  <data name="SubTemplateLabel" xml:space="preserve">
+    <value>Sub stream template</value>
+  </data>
+  <data name="PlaybackTemplateLabel" xml:space="preserve">
+    <value>Recording playback template</value>
+  </data>
+  <data name="TemplatePlaceholdersHelp" xml:space="preserve">
+    <value>Placeholders: {username} {password} {ip} {port} {channel} {channel:D2}; for playback also {start} and {stop} (yyyyMMddHHmmss)</value>
+  </data>
+  <data name="PresetSingleCamera" xml:space="preserve">
+    <value>{0} (single camera)</value>
+  </data>
+  <data name="PresetCamera" xml:space="preserve">
+    <value>{0} (camera)</value>
+  </data>
+  <data name="PresetNoteComelit" xml:space="preserve">
+    <value>Camelot View 101 default (tested on IPNVR116D)</value>
+  </data>
+  <data name="PresetNoteHikvision" xml:space="preserve">
+    <value>Enable RTSP under Configuration &gt; Network</value>
+  </data>
+  <data name="PresetNoteHikvisionCamera" xml:space="preserve">
+    <value>Fixed channel 1</value>
+  </data>
+  <data name="PresetNoteLorex" xml:space="preserve">
+    <value>Some Lorex units run Hikvision firmware: if so, try that preset</value>
+  </data>
+  <data name="PresetNoteImou" xml:space="preserve">
+    <value>Imou: enable RTSP from the Imou Life app</value>
+  </data>
+  <data name="PresetNoteReolink" xml:space="preserve">
+    <value>Avoid special characters in the password</value>
+  </data>
+  <data name="PresetNoteTapo" xml:space="preserve">
+    <value>Tapo: create a dedicated "Camera Account" in the app</value>
+  </data>
+  <data name="PresetNoteFoscam" xml:space="preserve">
+    <value>Note: the default RTSP port is 88 (not 554)</value>
+  </data>
+  <data name="PresetNoteAxis" xml:space="preserve">
+    <value>The sub stream is set by parameters (resolution/streamprofile)</value>
+  </data>
+  <data name="PresetNoteVivotek" xml:space="preserve">
+    <value>Recent firmware after a factory reset: live1s1.sdp</value>
+  </data>
+  <data name="ReportFileName" xml:space="preserve">
+    <value>nvr-diagnostics-{0}.txt</value>
+  </data>
+  <data name="ReportTitle" xml:space="preserve">
+    <value>=== NVR diagnostics {0} — {1} ===</value>
+  </data>
+  <data name="ReportReadOnly" xml:space="preserve">
+    <value>(reads only, no change to the device)</value>
+  </data>
+  <data name="ReportLoginFailed" xml:space="preserve">
+    <value>FAILED</value>
+  </data>
+  <data name="ReportSessionReused" xml:space="preserve">
+    <value>(session reused)</value>
+  </data>
+  <data name="ReportCannotContinue" xml:space="preserve">
+    <value>Cannot continue ({0}): {1}</value>
+  </data>
+  <data name="ReportTotalDuration" xml:space="preserve">
+    <value>Total duration: {0} ms</value>
+  </data>
+  <data name="ReportDeviceHeader" xml:space="preserve">
+    <value>--- Device ---</value>
+  </data>
+  <data name="ReportType" xml:space="preserve">
+    <value>Type:</value>
+  </data>
+  <data name="ReportCompatibility" xml:space="preserve">
+    <value>Compatibility:</value>
+  </data>
+  <data name="ReportSerial" xml:space="preserve">
+    <value>Serial:</value>
+  </data>
+  <data name="ReportChannels" xml:space="preserve">
+    <value>Channels:</value>
+  </data>
+  <data name="ReportPorts" xml:space="preserve">
+    <value>Ports:</value>
+  </data>
+  <data name="ReportAlarms" xml:space="preserve">
+    <value>Alarms:</value>
+  </data>
+  <data name="ReportAlarmCounts" xml:space="preserve">
+    <value>{0} inputs, {1} outputs</value>
+  </data>
+  <data name="ReportSmart" xml:space="preserve">
+    <value>Smart/AI:</value>
+  </data>
+  <data name="ReportSupported" xml:space="preserve">
+    <value>supported</value>
+  </data>
+  <data name="ReportNo" xml:space="preserve">
+    <value>no</value>
+  </data>
+  <data name="ReportDeclaredIps" xml:space="preserve">
+    <value>Declared IPs:</value>
+  </data>
+  <data name="ReportChannelsHeader" xml:space="preserve">
+    <value>--- Channels ---</value>
+  </data>
+  <data name="ReportNoCamera" xml:space="preserve">
+    <value>(no camera)</value>
+  </data>
+  <data name="ReportChannelsTotal" xml:space="preserve">
+    <value>Total: {0} channels, {1} with a camera assigned</value>
+  </data>
+  <data name="ReportDisksHeader" xml:space="preserve">
+    <value>--- Disks (frmGetHDInfo) ---</value>
+  </data>
+  <data name="ReportDisk" xml:space="preserve">
+    <value>HD{0}  {1:F0} GB, free {2:F0} GB, status={3}, {4}</value>
+  </data>
+  <data name="ReportRecording" xml:space="preserve">
+    <value>recording</value>
+  </data>
+  <data name="ReportNotRecording" xml:space="preserve">
+    <value>not recording</value>
+  </data>
+  <data name="ReportNoDisk" xml:space="preserve">
+    <value>No disk present</value>
+  </data>
+  <data name="ReportSessionsHeader" xml:space="preserve">
+    <value>--- Sessions recorded on the NVR (frmUserOnline) ---</value>
+  </data>
+  <data name="ReportLocal" xml:space="preserve">
+    <value>local</value>
+  </data>
+  <data name="ReportRemote" xml:space="preserve">
+    <value>remote</value>
+  </data>
+  <data name="ReportLastLogin" xml:space="preserve">
+    <value>last login {0}</value>
+  </data>
+  <data name="ReportSessionsTotal" xml:space="preserve">
+    <value>Total: {0} entries. Note: every HTTP login adds an entry and the NVR has no logout; the app logs in only once per operation.</value>
+  </data>
+  <data name="ReportMotionHeader" xml:space="preserve">
+    <value>--- Motion detection per channel (frmMotionDetPara) ---</value>
+  </data>
+  <data name="ReportReadFailed" xml:space="preserve">
+    <value>read failed</value>
+  </data>
+  <data name="ReportMotionOn" xml:space="preserve">
+    <value>on</value>
+  </data>
+  <data name="ReportMotionOff" xml:space="preserve">
+    <value>off</value>
+  </data>
+  <data name="ReportMotion" xml:space="preserve">
+    <value>sensitivity={0} grid={1}x{2} active cells={3}</value>
+  </data>
+</root>

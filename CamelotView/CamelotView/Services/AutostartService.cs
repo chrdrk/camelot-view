@@ -1,4 +1,5 @@
 using System.IO;
+using CamelotView.Localization;
 
 namespace CamelotView.Services;
 
@@ -38,17 +39,17 @@ public static class AutostartService
         {
             var exe = Environment.ProcessPath;
             if (string.IsNullOrEmpty(exe) || !File.Exists(exe))
-                return "Percorso dell'eseguibile non determinabile";
+                return SettingsText.AutostartNoExecutablePath;
 
             // WScript.Shell via COM late-binding: evita dipendenze aggiuntive
             var shellType = Type.GetTypeFromProgID("WScript.Shell");
-            if (shellType == null) return "Componente WScript.Shell non disponibile";
+            if (shellType == null) return SettingsText.AutostartNoWScript;
             dynamic shell = Activator.CreateInstance(shellType)!;
             dynamic shortcut = shell.CreateShortcut(ShortcutPath);
             shortcut.TargetPath = exe;
             shortcut.Arguments = AutostartArgument;
             shortcut.WorkingDirectory = Path.GetDirectoryName(exe);
-            shortcut.Description = "Camelot View 101, avvio automatico all'accesso";
+            shortcut.Description = SettingsText.AutostartShortcutDescription;
             shortcut.IconLocation = exe + ",0";
             shortcut.Save();
             Log.Info("Autostart", $"Collegamento creato: {ShortcutPath} → {exe} {AutostartArgument}");

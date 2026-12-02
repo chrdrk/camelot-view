@@ -1,3 +1,5 @@
+using CamelotView.Localization;
+
 namespace CamelotView.Models;
 
 /// <summary>
@@ -33,45 +35,49 @@ public class RtspTemplatePreset
 /// </summary>
 public static class RtspTemplatePresets
 {
-    public static readonly IReadOnlyList<RtspTemplatePreset> All = new List<RtspTemplatePreset>
+    /// <summary>
+    /// I preset, con nomi e note nella lingua dell'interfaccia: un elenco nuovo a ogni lettura
+    /// (chi lo mostra lo legge una volta e tiene quello).
+    /// </summary>
+    public static IReadOnlyList<RtspTemplatePreset> All => new List<RtspTemplatePreset>
     {
         new("Comelit / antsvision (NVR)",
             "rtsp://{username}:{password}@{ip}:{port}/ch{channel:D2}.264",
             "rtsp://{username}:{password}@{ip}:{port}/ch{channel:D2}_sub.264",
             554,
-            "Default Camelot View 101 (testato su IPNVR116D)"),
+            SettingsText.PresetNoteComelit),
 
         new("Hikvision / HiLook / Annke (NVR)",
             "rtsp://{username}:{password}@{ip}:{port}/Streaming/Channels/{channel}01",
             "rtsp://{username}:{password}@{ip}:{port}/Streaming/Channels/{channel}02",
             554,
-            "Abilitare RTSP su Configurazione > Rete"),
+            SettingsText.PresetNoteHikvision),
 
-        new("Hikvision (telecamera singola)",
+        new(SingleCamera("Hikvision"),
             "rtsp://{username}:{password}@{ip}:{port}/Streaming/Channels/101",
             "rtsp://{username}:{password}@{ip}:{port}/Streaming/Channels/102",
             554,
-            "Canale fisso 1"),
+            SettingsText.PresetNoteHikvisionCamera),
 
         new("Dahua / Amcrest / Lorex (NVR)",
             "rtsp://{username}:{password}@{ip}:{port}/cam/realmonitor?channel={channel}&subtype=0",
             "rtsp://{username}:{password}@{ip}:{port}/cam/realmonitor?channel={channel}&subtype=1",
             554,
-            "Alcuni Lorex montano firmware Hikvision: in caso provare quel preset"),
+            SettingsText.PresetNoteLorex),
 
-        new("Dahua / Imou (telecamera singola)",
+        new(SingleCamera("Dahua / Imou"),
             "rtsp://{username}:{password}@{ip}:{port}/cam/realmonitor?channel=1&subtype=0",
             "rtsp://{username}:{password}@{ip}:{port}/cam/realmonitor?channel=1&subtype=1",
             554,
-            "Imou: abilitare RTSP dall'app Imou Life"),
+            SettingsText.PresetNoteImou),
 
         new("Reolink (NVR)",
             "rtsp://{username}:{password}@{ip}:{port}/Preview_{channel:D2}_main",
             "rtsp://{username}:{password}@{ip}:{port}/Preview_{channel:D2}_sub",
             554,
-            "Evitare caratteri speciali nella password"),
+            SettingsText.PresetNoteReolink),
 
-        new("Reolink (telecamera singola)",
+        new(SingleCamera("Reolink"),
             "rtsp://{username}:{password}@{ip}:{port}/Preview_01_main",
             "rtsp://{username}:{password}@{ip}:{port}/Preview_01_sub",
             554,
@@ -83,17 +89,17 @@ public static class RtspTemplatePresets
             554,
             ""),
 
-        new("Uniview / UNV (telecamera singola)",
+        new(SingleCamera("Uniview / UNV"),
             "rtsp://{username}:{password}@{ip}:{port}/media/video1",
             "rtsp://{username}:{password}@{ip}:{port}/media/video2",
             554,
             ""),
 
-        new("TP-Link Tapo / VIGI (telecamera)",
+        new(Camera("TP-Link Tapo / VIGI"),
             "rtsp://{username}:{password}@{ip}:{port}/stream1",
             "rtsp://{username}:{password}@{ip}:{port}/stream2",
             554,
-            "Tapo: creare un \"Camera Account\" dedicato nell'app"),
+            SettingsText.PresetNoteTapo),
 
         new("TP-Link VIGI (NVR)",
             "rtsp://{username}:{password}@{ip}:{port}/live/{channel}/1/avm",
@@ -101,22 +107,27 @@ public static class RtspTemplatePresets
             554,
             ""),
 
-        new("Foscam (telecamera)",
+        new(Camera("Foscam"),
             "rtsp://{username}:{password}@{ip}:{port}/videoMain",
             "rtsp://{username}:{password}@{ip}:{port}/videoSub",
             88,
-            "Attenzione: porta RTSP di default 88 (non 554)"),
+            SettingsText.PresetNoteFoscam),
 
-        new("Axis (telecamera)",
+        new(Camera("Axis"),
             "rtsp://{username}:{password}@{ip}:{port}/axis-media/media.amp",
             "rtsp://{username}:{password}@{ip}:{port}/axis-media/media.amp?resolution=640x480",
             554,
-            "Il substream è parametrico (resolution/streamprofile)"),
+            SettingsText.PresetNoteAxis),
 
-        new("Vivotek (telecamera)",
+        new(Camera("Vivotek"),
             "rtsp://{username}:{password}@{ip}:{port}/live.sdp",
             "rtsp://{username}:{password}@{ip}:{port}/live2.sdp",
             554,
-            "Firmware recenti dopo factory reset: live1s1.sdp"),
+            SettingsText.PresetNoteVivotek),
     };
+
+    /// <summary>Il nome di un preset per una telecamera collegata da sola, senza registratore.</summary>
+    private static string SingleCamera(string manufacturer) => TextLookup.Format(SettingsText.PresetSingleCamera, manufacturer);
+
+    private static string Camera(string manufacturer) => TextLookup.Format(SettingsText.PresetCamera, manufacturer);
 }

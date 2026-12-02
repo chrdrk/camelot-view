@@ -1,7 +1,9 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using CamelotView.Localization;
 using CamelotView.Models;
 using CamelotView.Services;
 using CamelotView.ViewModels;
@@ -74,8 +76,8 @@ public partial class SettingsPanel : UserControl
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Scegli il suono dell'avviso",
-            Filter = "File audio WAV (*.wav)|*.wav",
+            Title = SettingsText.SoundDialogTitle,
+            Filter = SettingsText.SoundDialogFilter,
             CheckFileExists = true
         };
         var current = _model.SoundFile.Trim();
@@ -100,7 +102,8 @@ public partial class SettingsPanel : UserControl
     private static async Task<string> SaveDiagnosticsReportAsync(string report)
     {
         Directory.CreateDirectory(Log.LogDirectory);
-        var path = Path.Combine(Log.LogDirectory, $"diagnostica-nvr-{DateTime.Now:yyyyMMdd-HHmmss}.txt");
+        var path = Path.Combine(Log.LogDirectory, TextLookup.Format(SettingsText.ReportFileName,
+            DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)));
         await File.WriteAllTextAsync(path, report);
         return path;
     }

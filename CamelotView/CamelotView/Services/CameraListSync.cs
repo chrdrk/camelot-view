@@ -1,5 +1,5 @@
 using System.Globalization;
-using System.Text;
+using CamelotView.Localization;
 using CamelotView.Models;
 
 namespace CamelotView.Services;
@@ -43,28 +43,32 @@ public sealed class CameraSyncPlan
     /// <summary>La frase per l'utente.</summary>
     public string Describe()
     {
-        var inv = CultureInfo.InvariantCulture;
-        var sb = new StringBuilder();
+        var sentences = new List<string>();
 
         if (ToAdd.Count > 0)
-            sb.Append(inv, $"Aggiunte: {string.Join(", ", ToAdd.Select(c => $"CH{c.Channel} «{c.Name}»"))}. ");
+            sentences.Add(Format(SettingsText.SyncAdded, List(ToAdd.Select(c => Format(SettingsText.SyncChannelName, c.Channel, c.Name)))));
         if (ToRemove.Count > 0)
-            sb.Append(inv, $"Tolte, perché sul registratore non hanno più una telecamera: {string.Join(", ", ToRemove.Select(c => $"CH{c}"))}. ");
+            sentences.Add(Format(SettingsText.SyncRemoved, List(ToRemove.Select(c => string.Create(CultureInfo.InvariantCulture, $"CH{c}")))));
         if (NewNames.Count > 0)
-            sb.Append(inv, $"Nomi aggiornati: {string.Join(", ", NewNames.OrderBy(n => n.Key).Select(n => $"CH{n.Key} «{n.Value}»"))}. ");
+            sentences.Add(Format(SettingsText.SyncRenamed, List(NewNames.OrderBy(n => n.Key).Select(n => Format(SettingsText.SyncChannelName, n.Key, n.Value)))));
 
         if (!HasChanges)
-            sb.Append("L'elenco corrisponde a quello del registratore. ");
+            sentences.Add(SettingsText.SyncUnchanged);
 
         if (KeptNames.Count > 0)
-            sb.Append(inv, $"Nomi tuoi, lasciati come sono: {string.Join(", ", KeptNames.OrderBy(n => n.Key).Select(n => $"CH{n.Key} «{n.Value.Local}» (sul registratore «{n.Value.Recorder}»)"))}. ");
+            sentences.Add(Format(SettingsText.SyncKeptNames, List(KeptNames.OrderBy(n => n.Key).Select(n => Format(SettingsText.SyncKeptName, n.Key, n.Value.Local, n.Value.Recorder)))));
         if (DirectIpMismatch.Count > 0)
-            sb.Append(inv, $"IP diretto diverso da quello che risulta al registratore: {string.Join(", ", DirectIpMismatch.OrderBy(n => n.Key).Select(n => $"CH{n.Key} {n.Value.Local} (registratore: {n.Value.Recorder})"))}. ");
+            sentences.Add(Format(SettingsText.SyncDirectIpMismatch, List(DirectIpMismatch.OrderBy(n => n.Key).Select(n => Format(SettingsText.SyncDirectIpItem, n.Key, n.Value.Local, n.Value.Recorder)))));
         if (!BindingsKnown)
-            sb.Append("Il registratore non dice quali canali hanno una telecamera: l'elenco dei canali non è stato toccato. ");
+            sentences.Add(SettingsText.SyncBindingsUnknown);
 
-        return sb.ToString().TrimEnd();
+        return string.Join(" ", sentences);
     }
+
+    // Numeri di canale e nomi: nessun formato che dipenda dalla cultura
+    private static string Format(string format, params object[] args) => string.Format(CultureInfo.InvariantCulture, format, args);
+
+    private static string List(IEnumerable<string> items) => string.Join(", ", items);
 }
 
 /// <summary>
