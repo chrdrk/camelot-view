@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using CamelotView.Localization;
 using CamelotView.Models;
 using CamelotView.Services;
 using CamelotView.Themes;
@@ -180,15 +181,15 @@ public partial class CameraPanel : UserControl
     {
         var contextMenu = new ContextMenu();
 
-        var snapshotItem = new MenuItem { Header = "Istantanea (salva e copia)" };
+        var snapshotItem = new MenuItem { Header = LiveText.MenuSnapshot };
         snapshotItem.Click += Snapshot_Click;
         contextMenu.Items.Add(snapshotItem);
 
-        var folderItem = new MenuItem { Header = "Apri cartella istantanee" };
+        var folderItem = new MenuItem { Header = LiveText.MenuOpenSnapshotFolder };
         folderItem.Click += OpenSnapshotFolder_Click;
         contextMenu.Items.Add(folderItem);
 
-        var reconnectItem = new MenuItem { Header = "Riconnetti" };
+        var reconnectItem = new MenuItem { Header = LiveText.MenuReconnect };
         reconnectItem.Click += Reconnect_Click;
         contextMenu.Items.Add(reconnectItem);
 
@@ -198,7 +199,7 @@ public partial class CameraPanel : UserControl
         {
             bool listening = cameraService.AudioChannel == _channel;
             var channel = _channel;
-            var audioItem = new MenuItem { Header = listening ? "Spegni l'audio" : "Ascolta l'audio di questa telecamera" };
+            var audioItem = new MenuItem { Header = listening ? LiveText.MenuAudioOff : LiveText.TileListenAudio };
             audioItem.Click += (s, a) => cameraService.SetAudioChannel(listening ? null : channel);
             contextMenu.Items.Add(audioItem);
         }
@@ -207,12 +208,12 @@ public partial class CameraPanel : UserControl
 
         // Due cose diverse: la vista singola ingrandisce QUESTA telecamera, il tutto
         // schermo toglie cornice e barre lasciando a video la disposizione corrente
-        var fullscreenItem = new MenuItem { Header = IsSingleView ? "Torna alla disposizione precedente" : "Ingrandisci questa telecamera" };
+        var fullscreenItem = new MenuItem { Header = IsSingleView ? LiveText.MenuBackToPreviousLayout : LiveText.MenuEnlargeCamera };
         fullscreenItem.Click += Fullscreen_Click;
         contextMenu.Items.Add(fullscreenItem);
 
         bool windowFullscreen = Window.GetWindow(this)?.WindowStyle == WindowStyle.None;
-        var windowItem = new MenuItem { Header = windowFullscreen ? "Esci dal tutto schermo (Esc)" : "Tutto schermo (F11)" };
+        var windowItem = new MenuItem { Header = windowFullscreen ? LiveText.MenuExitFullscreen : LiveText.MenuFullscreen };
         windowItem.Click += (s, a) => WindowFullscreenRequested?.Invoke(this, EventArgs.Empty);
         contextMenu.Items.Add(windowItem);
 
@@ -221,7 +222,7 @@ public partial class CameraPanel : UserControl
         {
             contextMenu.Items.Add(new Separator());
 
-            var swapMenu = new MenuItem { Header = "Scambia con..." };
+            var swapMenu = new MenuItem { Header = LiveText.MenuSwapWith };
             foreach (var cam in _swapCandidates.OrderBy(c => c.Channel))
             {
                 var swapItem = new MenuItem
@@ -362,14 +363,14 @@ public partial class CameraPanel : UserControl
             {
                 // Motion attivo - icona e bordo rossi
                 MotionIcon.Foreground = ThemeBrushes.MotionFrame;
-                MotionIcon.ToolTip = "Movimento rilevato!";
+                MotionIcon.ToolTip = LiveText.TileMotionDetectedTooltip;
                 MotionBorder.BorderBrush = ThemeBrushes.MotionFrame;
             }
             else
             {
                 // Nessun motion - icona grigia, bordo trasparente
                 MotionIcon.Foreground = ThemeBrushes.FgOnVideoDim;
-                MotionIcon.ToolTip = "Motion Detection";
+                MotionIcon.ToolTip = LiveText.TileMotionTooltip;
                 MotionBorder.BorderBrush = Brushes.Transparent;
             }
         });
@@ -397,12 +398,12 @@ public partial class CameraPanel : UserControl
                     break;
                 case CameraStatus.Error:
                     StatusIndicator.Fill = ThemeBrushes.StatusError;
-                    DisconnectedMessage.Text = "Errore - riconnessione automatica...";
+                    DisconnectedMessage.Text = LiveText.TileError;
                     DisconnectedMessage.Visibility = Visibility.Visible;
                     break;
                 case CameraStatus.Disconnected:
                     StatusIndicator.Fill = ThemeBrushes.StatusStopped;
-                    DisconnectedMessage.Text = "Disconnesso";
+                    DisconnectedMessage.Text = LiveText.TileDisconnected;
                     DisconnectedMessage.Visibility = Visibility.Visible;
                     break;
             }
@@ -431,17 +432,17 @@ public partial class CameraPanel : UserControl
                 _lastSnapshotPath = filePath;
                 var copied = SnapshotStore.CopyToClipboard(filePath);
                 Log.Info("CameraPanel", $"CH{_channel}: Istantanea {filePath} (appunti: {copied})");
-                ShowNotice(copied ? "Istantanea salvata e copiata negli appunti" : "Istantanea salvata");
+                ShowNotice(copied ? LiveText.TileSnapshotSavedAndCopied : LiveText.TileSnapshotSaved);
             }
             else
             {
-                ShowNotice("Istantanea non riuscita (nessun video?)");
+                ShowNotice(LiveText.TileSnapshotFailedNoVideo);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Log.Warning("CameraPanel", $"CH{_channel}: Istantanea non riuscita: {ex.Message}");
-            ShowNotice("Istantanea non riuscita");
+            ShowNotice(LiveText.TileSnapshotFailed);
         }
     }
 
@@ -470,8 +471,8 @@ public partial class CameraPanel : UserControl
         AudioButton.Content = listening ? "\uE767" : "\uE74F";
         AudioButton.Foreground = (Brush)FindResource(listening ? "Brush.Accent" : "Brush.Fg.Primary");
         AudioButton.ToolTip = listening
-            ? "Audio acceso: clicca per spegnerlo"
-            : "Ascolta l'audio di questa telecamera (spegne quello delle altre)";
+            ? LiveText.TileAudioOn
+            : LiveText.TileListenAudioOnlyThis;
     }
 
     /// <summary>

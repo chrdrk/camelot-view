@@ -3,6 +3,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using CamelotView.Localization;
 using CamelotView.Services;
 
 namespace CamelotView.Controls;
@@ -29,7 +30,7 @@ public sealed class LayoutBar : StackPanel
         Orientation = Orientation.Horizontal;
         _more.SetResourceReference(StyleProperty, "Button.Default");
         _more.Name = "LayoutMoreButton";
-        _more.ToolTip = "Le disposizioni che non stanno nella barra (si scelgono nella pagina «Disposizioni»)";
+        _more.ToolTip = LiveText.MoreButtonTooltip;
         _more.Click += (_, _) =>
         {
             if (_more.ContextMenu is not { } menu) return;
@@ -56,7 +57,7 @@ public sealed class LayoutBar : StackPanel
             radio.IsChecked = LayoutCatalog.SameKey((string)radio.Tag, activeKey);
 
         var hidden = others.FirstOrDefault(e => LayoutCatalog.SameKey(e.Key, activeKey));
-        _more.Content = hidden == null ? "Altre ▾" : $"Altre: {hidden.Name} ▾";
+        _more.Content = hidden == null ? LiveText.MoreButton : TextLookup.Format(LiveText.MoreButtonWithActive, hidden.Name);
     }
 
     private void Rebuild(IReadOnlyList<LayoutEntry> bar, IReadOnlyList<LayoutEntry> others)
@@ -73,7 +74,7 @@ public sealed class LayoutBar : StackPanel
                 GroupName = "LayoutBar",
                 Tag = entry.Key,
                 Content = Item(entry),
-                ToolTip = $"{entry.Name} ({entry.KindText.ToLowerInvariant()}), Ctrl+{i + 1}",
+                ToolTip = TextLookup.Format(LiveText.LayoutButtonTooltip, entry.Name, entry.KindText.ToLowerInvariant(), i + 1),
             };
             radio.SetResourceReference(StyleProperty, "Toolbar.Radio");
             AutomationProperties.SetAutomationId(radio, entry.ButtonId);

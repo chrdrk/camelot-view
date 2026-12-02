@@ -1,3 +1,4 @@
+using CamelotView.Localization;
 using CamelotView.Models;
 using CamelotView.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -56,8 +57,8 @@ public sealed partial class StatusBarViewModel : ObservableObject
     /// <summary>A che cosa è collegato il programma.</summary>
     public string ConnectionLabel =>
         !string.IsNullOrWhiteSpace(_config.Nvr.Ip) ? $"NVR {_config.Nvr.Ip}"
-        : _config.IsConfigured ? "Telecamere dirette"
-        : "Nessun dispositivo configurato";
+        : _config.IsConfigured ? LiveText.ConnectionDirectCameras
+        : LiveText.ConnectionNotConfigured;
 
     /// <summary>Configurazione cambiata: la scritta torna alla sola sorgente, finché non arriva il conto dei flussi.</summary>
     public void ResetConnection() => ConnectionText = ConnectionLabel;
@@ -88,9 +89,9 @@ public sealed partial class StatusBarViewModel : ObservableObject
                : StreamHealth.Partial;
         ConnectionText = shownChannels.Count == 0
             ? ConnectionLabel
-            : $"{ConnectionLabel} · {connected}/{shownChannels.Count} stream";
+            : TextLookup.Format(LiveText.ConnectionStreams, ConnectionLabel, connected, shownChannels.Count);
 
-        return liveVisible && errors > 0 ? $"{errors} stream in errore: riconnessione automatica in corso" : null;
+        return liveVisible && errors > 0 ? TextLookup.Format(LiveText.StreamErrors, errors) : null;
     }
 
     /// <summary>
@@ -98,10 +99,10 @@ public sealed partial class StatusBarViewModel : ObservableObject
     /// </summary>
     public void ShowMotion(int channel, bool active, DateTime at)
     {
-        var name = _config.Cameras.FirstOrDefault(c => c.Channel == channel)?.Name ?? $"Camera {channel}";
+        var name = _config.Cameras.FirstOrDefault(c => c.Channel == channel)?.Name ?? TextLookup.Format(LiveText.MotionCameraFallback, channel);
         MotionText = active
-            ? $"⚠ Movimento: {name} · {at:HH:mm:ss}"
-            : $"Ultimo movimento: {name} · {at:HH:mm:ss}";
+            ? TextLookup.Format(LiveText.MotionActive, name, at)
+            : TextLookup.Format(LiveText.MotionLast, name, at);
         IsMotionActive = active;
     }
 }

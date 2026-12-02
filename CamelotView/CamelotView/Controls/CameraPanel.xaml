@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vlc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF"
+             xmlns:loc="clr-namespace:CamelotView.Localization"
              Background="{StaticResource Brush.Bg.Window}">
 
     <!-- Border esterno per indicare motion detection -->
@@ -64,7 +65,7 @@
                                    FontWeight="Bold"
                                    Margin="4,0"
                                    VerticalAlignment="Center"
-                                   ToolTip="Motion Detection"
+                                   ToolTip="{x:Static loc:LiveText.TileMotionTooltip}"
                                    Visibility="Visible"/>
 
                         <!-- Nome camera -->
@@ -99,8 +100,8 @@
                                     Focusable="False"
                                     Visibility="Collapsed"
                                     Click="Audio_Click"
-                                    AutomationProperties.Name="Audio"
-                                    ToolTip="Ascolta l'audio di questa telecamera"/>
+                                    AutomationProperties.Name="{x:Static loc:LiveText.TileAudioName}"
+                                    ToolTip="{x:Static loc:LiveText.TileListenAudio}"/>
 
                             <!-- Istantanea: salva il fotogramma e lo copia negli appunti -->
                             <Button x:Name="SnapshotButton"
@@ -114,15 +115,15 @@
                                     Cursor="Hand"
                                     Focusable="False"
                                     Click="Snapshot_Click"
-                                    AutomationProperties.Name="Istantanea"
-                                    ToolTip="Salva un'istantanea in Immagini\CamelotView e la copia negli appunti"/>
+                                    AutomationProperties.Name="{x:Static loc:LiveText.TileSnapshotName}"
+                                    ToolTip="{x:Static loc:LiveText.TileSnapshotTooltip}"/>
                         </StackPanel>
                     </Grid>
                 </Border>
 
                 <!-- Messaggio quando disconnesso -->
                 <TextBlock x:Name="DisconnectedMessage"
-                           Text="Nessun segnale"
+                           Text="{x:Static loc:LiveText.TileNoSignal}"
                            Foreground="{StaticResource Brush.Fg.OnVideo.Dim}"
                            FontSize="14"
                            HorizontalAlignment="Center"

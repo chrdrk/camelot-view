@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using CamelotView.Controls;
+using CamelotView.Localization;
 using CamelotView.Models;
 using CamelotView.Services;
 using CamelotView.Themes;
@@ -174,14 +175,14 @@ public partial class MainWindow : Window
         {
             Log.Info("Autostart", $"Avvio automatico: connessione all'NVR tra {delay} s");
             var remaining = delay;
-            StatusText.Text = $"Avvio automatico: connessione all'NVR tra {remaining} s";
+            StatusText.Text = TextLookup.Format(LiveText.StatusAutostartCountdown, remaining);
             var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             timer.Tick += (s, args) =>
             {
                 remaining--;
                 if (remaining > 0)
                 {
-                    StatusText.Text = $"Avvio automatico: connessione all'NVR tra {remaining} s";
+                    StatusText.Text = TextLookup.Format(LiveText.StatusAutostartCountdown, remaining);
                     return;
                 }
                 timer.Stop();
@@ -436,7 +437,7 @@ public partial class MainWindow : Window
             else _emptyCells.Add(TileGrid.AddEmpty(CameraGrid, cell));
         }
 
-        StatusText.Text = $"Layout {layout.Name}: {_cameraPanels.Count} telecamere";
+        StatusText.Text = TextLookup.Format(LiveText.StatusLayoutShown, layout.Name, _cameraPanels.Count);
         Log.Debug("MainWindow", $"Disposizione {_layout.LogName}: {_cameraPanels.Count} riquadri, {kept} tenuti con il flusso aperto");
         UpdateStreamStatusBar();
     }
@@ -578,7 +579,6 @@ public partial class MainWindow : Window
     // vedi LiveLayoutViewModel) e mostra l'esito. Gli eventi che arrivano mentre la finestra allinea
     // i controlli diventano richieste per lo stato già in vigore, e il modello risponde «niente».
 
-
     private void FocusCamera_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (_layout is null) return;
@@ -610,7 +610,7 @@ public partial class MainWindow : Window
             if (_nav.ViewForFullscreen() is AppView view) ShowView(view);
 
             // Suggerimento prima di nascondere la barra di stato (resta visibile all'uscita)
-            StatusText.Text = "Tutto schermo: premi Esc (o F11) per uscire";
+            StatusText.Text = LiveText.StatusFullscreenHint;
 
             _preFullscreenStyle = WindowStyle;
             _preFullscreenState = WindowState;
@@ -628,7 +628,7 @@ public partial class MainWindow : Window
             WindowState = WindowState.Maximized;
 
             _isFullscreenWindow = true;
-            FullscreenWindowButton.Content = "Esci da tutto schermo";
+            FullscreenWindowButton.Content = LiveText.FullscreenExitButton;
             Log.Info("Kiosk", "Modalità tutto schermo attivata");
         }
         else
@@ -647,8 +647,8 @@ public partial class MainWindow : Window
             StatusBarBorder.Visibility = Visibility.Visible;
 
             _isFullscreenWindow = false;
-            FullscreenWindowButton.Content = "Tutto schermo";
-            StatusText.Text = "Tutto schermo disattivato";
+            FullscreenWindowButton.Content = LiveText.FullscreenButton;
+            StatusText.Text = LiveText.StatusFullscreenOff;
             Log.Info("Kiosk", "Modalità tutto schermo disattivata");
         }
 
@@ -679,7 +679,7 @@ public partial class MainWindow : Window
         }
         if (_cameraService == null || _cameraPanels.Count == 0)
         {
-            StatusText.Text = "Prova prestazioni: nessuna telecamera a video";
+            StatusText.Text = LiveText.StatusPerformanceTestNoCameras;
             return;
         }
 
@@ -759,7 +759,7 @@ public partial class MainWindow : Window
         switch (_exitClock.Check(cfg, DateTime.Now))
         {
             case ScheduledExitAction.Warn:
-                StatusText.Text = $"Chiusura programmata alle {cfg.Time}";
+                StatusText.Text = TextLookup.Format(LiveText.StatusScheduledExitWarning, cfg.Time);
                 Log.Info("Chiusura", $"Avviso: chiusura programmata alle {cfg.Time}");
                 break;
 
@@ -803,7 +803,7 @@ public partial class MainWindow : Window
 
     private void ReconnectAll_Click(object sender, RoutedEventArgs e)
     {
-        StatusText.Text = "Riconnessione in corso...";
+        StatusText.Text = LiveText.StatusReconnecting;
         ApplyLayout(rebuild: true);
     }
 
@@ -989,7 +989,7 @@ public partial class MainWindow : Window
                 ConnectionInfo.Text = _status.ConnectionText;
             }
 
-            StatusText.Text = "Configurazione salvata";
+            StatusText.Text = LiveText.StatusSettingsSaved;
         }
 
         // «Salva» senza uscire: il pannello riparte dalla configurazione appena salvata
@@ -1225,7 +1225,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             Log.Error("MainWindow", "Scambio dei riquadri non riuscito", ex);
-            StatusText.Text = $"Errore durante lo scambio: {ex.Message}";
+            StatusText.Text = TextLookup.Format(LiveText.StatusSwapError, ex.Message);
         }
     }
 

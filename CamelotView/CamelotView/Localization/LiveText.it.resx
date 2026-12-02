@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="NavLive" xml:space="preserve">
+    <value>Live</value>
+  </data>
+  <data name="NavLiveTooltip" xml:space="preserve">
+    <value>Visualizzazione in diretta (F1)</value>
+  </data>
+  <data name="NavLayouts" xml:space="preserve">
+    <value>Disposizioni</value>
+  </data>
+  <data name="NavLayoutsTooltip" xml:space="preserve">
+    <value>Disposizioni del dal vivo: forme, telecamere e barra (F5)</value>
+  </data>
+  <data name="NavRecordings" xml:space="preserve">
+    <value>Registrazioni</value>
+  </data>
+  <data name="NavRecordingsTooltip" xml:space="preserve">
+    <value>Cerca le registrazioni sull'NVR (F2)</value>
+  </data>
+  <data name="NavDevice" xml:space="preserve">
+    <value>Dispositivo</value>
+  </data>
+  <data name="NavDeviceTooltip" xml:space="preserve">
+    <value>Stato e configurazione dell'NVR, sola lettura (F4)</value>
+  </data>
+  <data name="NavSettings" xml:space="preserve">
+    <value>Impostazioni</value>
+  </data>
+  <data name="NavSettingsTooltip" xml:space="preserve">
+    <value>Impostazioni (F3)</value>
+  </data>
+  <data name="FullscreenButton" xml:space="preserve">
+    <value>Tutto schermo</value>
+  </data>
+  <data name="FullscreenExitButton" xml:space="preserve">
+    <value>Esci da tutto schermo</value>
+  </data>
+  <data name="FullscreenTooltip" xml:space="preserve">
+    <value>Nasconde barre e menu, lascia solo i riquadri (F11). Esc per uscire.</value>
+  </data>
+  <data name="PerformanceTestButton" xml:space="preserve">
+    <value>Prova prestazioni</value>
+  </data>
+  <data name="PerformanceTestTooltip" xml:space="preserve">
+    <value>Misura per mezzo minuto se questo PC regge la disposizione a video senza scatti</value>
+  </data>
+  <data name="ReconnectAllButton" xml:space="preserve">
+    <value>Riconnetti tutto</value>
+  </data>
+  <data name="ReconnectAllTooltip" xml:space="preserve">
+    <value>Chiude e riapre tutti gli stream</value>
+  </data>
+  <data name="LayoutLabel" xml:space="preserve">
+    <value>Layout</value>
+  </data>
+  <data name="CameraLabel" xml:space="preserve">
+    <value>Telecamera</value>
+  </data>
+  <data name="UnlockButton" xml:space="preserve">
+    <value>🔓 Sblocca</value>
+  </data>
+  <data name="LockButton" xml:space="preserve">
+    <value>🔒 Blocca</value>
+  </data>
+  <data name="LockTooltip" xml:space="preserve">
+    <value>Sblocca per riordinare le telecamere trascinandole dalla barra del titolo</value>
+  </data>
+  <data name="MoreButton" xml:space="preserve">
+    <value>Altre ▾</value>
+  </data>
+  <data name="MoreButtonWithActive" xml:space="preserve">
+    <value>Altre: {0} ▾</value>
+  </data>
+  <data name="MoreButtonTooltip" xml:space="preserve">
+    <value>Le disposizioni che non stanno nella barra (si scelgono nella pagina «Disposizioni»)</value>
+  </data>
+  <data name="LayoutButtonTooltip" xml:space="preserve">
+    <value>{0} ({1}), Ctrl+{2}</value>
+  </data>
+  <data name="NotConfiguredTitle" xml:space="preserve">
+    <value>Nessun registratore configurato</value>
+  </data>
+  <data name="NotConfiguredHelp" xml:space="preserve">
+    <value>Per vedere le telecamere indica nelle Impostazioni l'indirizzo e le credenziali del registratore, oppure l'indirizzo diretto delle telecamere.</value>
+  </data>
+  <data name="OpenSettingsButton" xml:space="preserve">
+    <value>Apri Impostazioni</value>
+  </data>
+  <data name="StatusReady" xml:space="preserve">
+    <value>Pronto</value>
+  </data>
+  <data name="OpenLogButton" xml:space="preserve">
+    <value>Log</value>
+  </data>
+  <data name="OpenLogTooltip" xml:space="preserve">
+    <value>Apre la cartella dei log</value>
+  </data>
+  <data name="StatusAutostartCountdown" xml:space="preserve">
+    <value>Avvio automatico: connessione all'NVR tra {0} s</value>
+  </data>
+  <data name="StatusLayoutShown" xml:space="preserve">
+    <value>Layout {0}: {1} telecamere</value>
+  </data>
+  <data name="StatusFullscreenHint" xml:space="preserve">
+    <value>Tutto schermo: premi Esc (o F11) per uscire</value>
+  </data>
+  <data name="StatusFullscreenOff" xml:space="preserve">
+    <value>Tutto schermo disattivato</value>
+  </data>
+  <data name="StatusPerformanceTestNoCameras" xml:space="preserve">
+    <value>Prova prestazioni: nessuna telecamera a video</value>
+  </data>
+  <data name="StatusScheduledExitWarning" xml:space="preserve">
+    <value>Chiusura programmata alle {0}</value>
+  </data>
+  <data name="StatusReconnecting" xml:space="preserve">
+    <value>Riconnessione in corso...</value>
+  </data>
+  <data name="StatusSettingsSaved" xml:space="preserve">
+    <value>Configurazione salvata</value>
+  </data>
+  <data name="StatusSwapError" xml:space="preserve">
+    <value>Errore durante lo scambio: {0}</value>
+  </data>
+  <data name="CaptionRecordings" xml:space="preserve">
+    <value>Registrazioni: ricerca in sola lettura sull'NVR</value>
+  </data>
+  <data name="CaptionDevice" xml:space="preserve">
+    <value>Dispositivo: stato e configurazione dell'NVR in sola lettura</value>
+  </data>
+  <data name="CaptionSettings" xml:space="preserve">
+    <value>Impostazioni</value>
+  </data>
+  <data name="CaptionLayouts" xml:space="preserve">
+    <value>Disposizioni: forme, telecamere e barra del dal vivo</value>
+  </data>
+  <data name="ConnectionDirectCameras" xml:space="preserve">
+    <value>Telecamere dirette</value>
+  </data>
+  <data name="ConnectionNotConfigured" xml:space="preserve">
+    <value>Nessun dispositivo configurato</value>
+  </data>
+  <data name="ConnectionStreams" xml:space="preserve">
+    <value>{0} · {1}/{2} stream</value>
+  </data>
+  <data name="StreamErrors" xml:space="preserve">
+    <value>{0} stream in errore: riconnessione automatica in corso</value>
+  </data>
+  <data name="MotionCameraFallback" xml:space="preserve">
+    <value>Camera {0}</value>
+  </data>
+  <data name="MotionActive" xml:space="preserve">
+    <value>⚠ Movimento: {0} · {1:HH:mm:ss}</value>
+  </data>
+  <data name="MotionLast" xml:space="preserve">
+    <value>Ultimo movimento: {0} · {1:HH:mm:ss}</value>
+  </data>
+  <data name="PresetApplied" xml:space="preserve">
+    <value>Disposizione «{0}» applicata</value>
+  </data>
+  <data name="PresetSaved" xml:space="preserve">
+    <value>Disposizione «{0}» salvata</value>
+  </data>
+  <data name="MainCameraChanged" xml:space="preserve">
+    <value>Camera principale: CH{0}</value>
+  </data>
+  <data name="CamerasSwapped" xml:space="preserve">
+    <value>Scambiate: {0} &lt;-&gt; {1}</value>
+  </data>
+  <data name="LayoutLocked" xml:space="preserve">
+    <value>Layout bloccato</value>
+  </data>
+  <data name="LayoutUnlocked" xml:space="preserve">
+    <value>Layout sbloccato - Trascina dalla barra del titolo per scambiare</value>
+  </data>
+  <data name="TileMotionTooltip" xml:space="preserve">
+    <value>Motion Detection</value>
+  </data>
+  <data name="TileMotionDetectedTooltip" xml:space="preserve">
+    <value>Movimento rilevato!</value>
+  </data>
+  <data name="TileNoSignal" xml:space="preserve">
+    <value>Nessun segnale</value>
+  </data>
+  <data name="TileError" xml:space="preserve">
+    <value>Errore - riconnessione automatica...</value>
+  </data>
+  <data name="TileDisconnected" xml:space="preserve">
+    <value>Disconnesso</value>
+  </data>
+  <data name="TileAudioName" xml:space="preserve">
+    <value>Audio</value>
+  </data>
+  <data name="TileListenAudio" xml:space="preserve">
+    <value>Ascolta l'audio di questa telecamera</value>
+  </data>
+  <data name="TileListenAudioOnlyThis" xml:space="preserve">
+    <value>Ascolta l'audio di questa telecamera (spegne quello delle altre)</value>
+  </data>
+  <data name="TileAudioOn" xml:space="preserve">
+    <value>Audio acceso: clicca per spegnerlo</value>
+  </data>
+  <data name="TileSnapshotName" xml:space="preserve">
+    <value>Istantanea</value>
+  </data>
+  <data name="TileSnapshotTooltip" xml:space="preserve">
+    <value>Salva un'istantanea in Immagini\CamelotView e la copia negli appunti</value>
+  </data>
+  <data name="TileSnapshotSavedAndCopied" xml:space="preserve">
+    <value>Istantanea salvata e copiata negli appunti</value>
+  </data>
+  <data name="TileSnapshotSaved" xml:space="preserve">
+    <value>Istantanea salvata</value>
+  </data>
+  <data name="TileSnapshotFailedNoVideo" xml:space="preserve">
+    <value>Istantanea non riuscita (nessun video?)</value>
+  </data>
+  <data name="TileSnapshotFailed" xml:space="preserve">
+    <value>Istantanea non riuscita</value>
+  </data>
+  <data name="MenuSnapshot" xml:space="preserve">
+    <value>Istantanea (salva e copia)</value>
+  </data>
+  <data name="MenuOpenSnapshotFolder" xml:space="preserve">
+    <value>Apri cartella istantanee</value>
+  </data>
+  <data name="MenuReconnect" xml:space="preserve">
+    <value>Riconnetti</value>
+  </data>
+  <data name="MenuAudioOff" xml:space="preserve">
+    <value>Spegni l'audio</value>
+  </data>
+  <data name="MenuBackToPreviousLayout" xml:space="preserve">
+    <value>Torna alla disposizione precedente</value>
+  </data>
+  <data name="MenuEnlargeCamera" xml:space="preserve">
+    <value>Ingrandisci questa telecamera</value>
+  </data>
+  <data name="MenuExitFullscreen" xml:space="preserve">
+    <value>Esci dal tutto schermo (Esc)</value>
+  </data>
+  <data name="MenuFullscreen" xml:space="preserve">
+    <value>Tutto schermo (F11)</value>
+  </data>
+  <data name="MenuSwapWith" xml:space="preserve">
+    <value>Scambia con...</value>
+  </data>
+  <data name="ShutdownReason" xml:space="preserve">
+    <value>Camelot View 101: spegnimento programmato</value>
+  </data>
+  <data name="GpuNotDetected" xml:space="preserve">
+    <value>Scheda video non rilevata</value>
+  </data>
+  <data name="GpuInUse" xml:space="preserve">
+    <value>Scheda video usata per il video: {0}</value>
+  </data>
+  <data name="GpuInUseWithOthers" xml:space="preserve">
+    <value>Scheda video usata per il video: {0} (il PC ha anche: {1})</value>
+  </data>
+</root>

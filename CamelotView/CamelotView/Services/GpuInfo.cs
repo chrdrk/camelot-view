@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using CamelotView.Localization;
 
 namespace CamelotView.Services;
 
@@ -39,9 +40,9 @@ public static class GpuInfo
         var adapters = VisibleAdapters;
         return adapters.Count switch
         {
-            0 => "Scheda video non rilevata",
-            1 => $"Scheda video usata per il video: {adapters[0]}",
-            _ => $"Scheda video usata per il video: {adapters[0]} (il PC ha anche: {string.Join(", ", adapters.Skip(1))})"
+            0 => LiveText.GpuNotDetected,
+            1 => TextLookup.Format(LiveText.GpuInUse, adapters[0]),
+            _ => TextLookup.Format(LiveText.GpuInUseWithOthers, adapters[0], string.Join(", ", adapters.Skip(1)))
         };
     }
 

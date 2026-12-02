@@ -2,7 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:CamelotView.Controls"
-        Title="Camelot View 101"
+        xmlns:loc="clr-namespace:CamelotView.Localization"
+        Title="{x:Static loc:CommonText.AppTitle}"
         Height="720" Width="1280"
         MinHeight="480" MinWidth="800"
         Background="{StaticResource Brush.Bg.Surface}"
@@ -27,24 +28,24 @@
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top">
                     <TextBlock Text="CV" FontSize="16" FontWeight="Bold" Foreground="{StaticResource Brush.Accent}"
-                               HorizontalAlignment="Center" Margin="0,14,0,10" ToolTip="Camelot View 101"/>
-                    <RadioButton x:Name="NavLive" Content="Live" Tag="▶" GroupName="Nav"
+                               HorizontalAlignment="Center" Margin="0,14,0,10" ToolTip="{x:Static loc:CommonText.AppTitle}"/>
+                    <RadioButton x:Name="NavLive" Content="{x:Static loc:LiveText.NavLive}" Tag="▶" GroupName="Nav"
                                  Style="{StaticResource Nav.Item}" IsChecked="True"
-                                 ToolTip="Visualizzazione in diretta (F1)" Checked="Nav_Checked"/>
-                    <RadioButton x:Name="NavLayouts" Content="Disposizioni" Tag="▦" GroupName="Nav"
+                                 ToolTip="{x:Static loc:LiveText.NavLiveTooltip}" Checked="Nav_Checked"/>
+                    <RadioButton x:Name="NavLayouts" Content="{x:Static loc:LiveText.NavLayouts}" Tag="▦" GroupName="Nav"
                                  Style="{StaticResource Nav.Item}" Checked="Nav_Checked"
-                                 ToolTip="Disposizioni del dal vivo: forme, telecamere e barra (F5)"/>
-                    <RadioButton x:Name="NavRecordings" Content="Registrazioni" Tag="◷" GroupName="Nav"
+                                 ToolTip="{x:Static loc:LiveText.NavLayoutsTooltip}"/>
+                    <RadioButton x:Name="NavRecordings" Content="{x:Static loc:LiveText.NavRecordings}" Tag="◷" GroupName="Nav"
                                  Style="{StaticResource Nav.Item}"
-                                 ToolTip="Cerca le registrazioni sull'NVR (F2)" Checked="Nav_Checked"/>
-                    <RadioButton x:Name="NavDevice" Content="Dispositivo" Tag="▤" GroupName="Nav"
+                                 ToolTip="{x:Static loc:LiveText.NavRecordingsTooltip}" Checked="Nav_Checked"/>
+                    <RadioButton x:Name="NavDevice" Content="{x:Static loc:LiveText.NavDevice}" Tag="▤" GroupName="Nav"
                                  Style="{StaticResource Nav.Item}" Checked="Nav_Checked"
-                                 ToolTip="Stato e configurazione dell'NVR, sola lettura (F4)"/>
+                                 ToolTip="{x:Static loc:LiveText.NavDeviceTooltip}"/>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,8">
-                    <RadioButton x:Name="NavSettings" Content="Impostazioni" Tag="⚙" GroupName="Nav"
+                    <RadioButton x:Name="NavSettings" Content="{x:Static loc:LiveText.NavSettings}" Tag="⚙" GroupName="Nav"
                                  Style="{StaticResource Nav.Item}"
-                                 ToolTip="Impostazioni (F3)" Checked="Nav_Checked"/>
+                                 ToolTip="{x:Static loc:LiveText.NavSettingsTooltip}" Checked="Nav_Checked"/>
                 </StackPanel>
                 <Grid/>
             </DockPanel>
@@ -65,36 +66,36 @@
                         BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1" Padding="12,6">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <Button x:Name="FullscreenWindowButton" Content="Tutto schermo"
+                            <Button x:Name="FullscreenWindowButton" Content="{x:Static loc:LiveText.FullscreenButton}"
                                     Style="{StaticResource Button.Default}" Margin="0,0,8,0"
-                                    ToolTip="Nasconde barre e menu, lascia solo i riquadri (F11). Esc per uscire."
+                                    ToolTip="{x:Static loc:LiveText.FullscreenTooltip}"
                                     Click="FullscreenWindow_Click"/>
-                            <Button x:Name="PerformanceTestButton" Content="Prova prestazioni" Style="{StaticResource Button.Default}" Margin="0,0,8,0"
-                                    ToolTip="Misura per mezzo minuto se questo PC regge la disposizione a video senza scatti"
+                            <Button x:Name="PerformanceTestButton" Content="{x:Static loc:LiveText.PerformanceTestButton}" Style="{StaticResource Button.Default}" Margin="0,0,8,0"
+                                    ToolTip="{x:Static loc:LiveText.PerformanceTestTooltip}"
                                     Click="PerformanceTest_Click"/>
-                            <Button x:Name="ReconnectAllButton" Content="Riconnetti tutto" Style="{StaticResource Button.Default}"
-                                    ToolTip="Chiude e riapre tutti gli stream" Click="ReconnectAll_Click"/>
+                            <Button x:Name="ReconnectAllButton" Content="{x:Static loc:LiveText.ReconnectAllButton}" Style="{StaticResource Button.Default}"
+                                    ToolTip="{x:Static loc:LiveText.ReconnectAllTooltip}" Click="ReconnectAll_Click"/>
                         </StackPanel>
 
                         <!-- WrapPanel: con finestre strette i comandi vanno a capo invece di essere tagliati -->
                         <WrapPanel Orientation="Horizontal">
-                            <TextBlock Text="Layout" Style="{StaticResource Text.Label}"/>
+                            <TextBlock Text="{x:Static loc:LiveText.LayoutLabel}" Style="{StaticResource Text.Label}"/>
                             <!-- Le disposizioni della barra e «Altre ▾»: le sceglie la pagina «Disposizioni» -->
                             <controls:LayoutBar x:Name="LayoutBarPanel"/>
 
                             <!-- Selettore telecamera principale (solo layout Principale/Singola) -->
                             <StackPanel x:Name="FocusCameraSelector" Orientation="Horizontal"
                                         Visibility="Collapsed" Margin="12,0,0,0">
-                                <TextBlock Text="Telecamera" Style="{StaticResource Text.Label}"/>
+                                <TextBlock Text="{x:Static loc:LiveText.CameraLabel}" Style="{StaticResource Text.Label}"/>
                                 <ComboBox x:Name="FocusCameraCombo" Width="180" Style="{StaticResource Input.ComboBox}"
                                           SelectionChanged="FocusCamera_Changed"/>
                             </StackPanel>
 
                             <Border Width="1" Background="{StaticResource Brush.Border}" Margin="12,2"/>
 
-                            <ToggleButton x:Name="LockLayoutButton" Content="🔓 Sblocca"
+                            <ToggleButton x:Name="LockLayoutButton" Content="{x:Static loc:LiveText.UnlockButton}"
                                           Style="{StaticResource Toolbar.Toggle}"
-                                          ToolTip="Sblocca per riordinare le telecamere trascinandole dalla barra del titolo"
+                                          ToolTip="{x:Static loc:LiveText.LockTooltip}"
                                           Checked="LockLayout_Changed" Unchecked="LockLayout_Changed"/>
                         </WrapPanel>
                     </DockPanel>
@@ -108,12 +109,12 @@
                 <Border x:Name="NotConfiguredPanel" Grid.Row="1" Visibility="Collapsed"
                         Background="{StaticResource Brush.Bg.Window}">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="480">
-                        <TextBlock Text="Nessun registratore configurato" Style="{StaticResource Text.Section}"
+                        <TextBlock Text="{x:Static loc:LiveText.NotConfiguredTitle}" Style="{StaticResource Text.Section}"
                                    HorizontalAlignment="Center"/>
                         <TextBlock Style="{StaticResource Text.Help}" TextWrapping="Wrap" TextAlignment="Center"
                                    Margin="0,8,0,16"
-                                   Text="Per vedere le telecamere indica nelle Impostazioni l'indirizzo e le credenziali del registratore, oppure l'indirizzo diretto delle telecamere."/>
-                        <Button x:Name="OpenSettingsButton" Content="Apri Impostazioni" Style="{StaticResource Button.Accent}"
+                                   Text="{x:Static loc:LiveText.NotConfiguredHelp}"/>
+                        <Button x:Name="OpenSettingsButton" Content="{x:Static loc:LiveText.OpenSettingsButton}" Style="{StaticResource Button.Accent}"
                                 HorizontalAlignment="Center" Click="OpenSettingsFromEmptyState_Click"/>
                     </StackPanel>
                 </Border>
@@ -144,10 +145,10 @@
                              VerticalAlignment="Center" Margin="0,0,6,0"/>
                     <TextBlock x:Name="ConnectionInfo" Text="NVR" Style="{StaticResource Text.Help}"
                                VerticalAlignment="Center" Margin="0,0,16,0"/>
-                    <Button x:Name="OpenLogButton" Content="Log" Style="{StaticResource Button.Default}"
-                            Padding="8,2" FontSize="11" ToolTip="Apre la cartella dei log" Click="OpenLog_Click"/>
+                    <Button x:Name="OpenLogButton" Content="{x:Static loc:LiveText.OpenLogButton}" Style="{StaticResource Button.Default}"
+                            Padding="8,2" FontSize="11" ToolTip="{x:Static loc:LiveText.OpenLogTooltip}" Click="OpenLog_Click"/>
                 </StackPanel>
-                <TextBlock x:Name="StatusText" Text="Pronto" Style="{StaticResource Text.Help}"
+                <TextBlock x:Name="StatusText" Text="{x:Static loc:LiveText.StatusReady}" Style="{StaticResource Text.Help}"
                            Foreground="{StaticResource Brush.Fg.Secondary}" VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis"/>
             </DockPanel>

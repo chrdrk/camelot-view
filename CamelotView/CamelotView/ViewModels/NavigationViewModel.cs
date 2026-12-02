@@ -1,3 +1,4 @@
+using CamelotView.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CamelotView.ViewModels;
@@ -71,10 +72,10 @@ public sealed partial class NavigationViewModel : ObservableObject
     /// </summary>
     public static string Caption(AppView view) => view switch
     {
-        AppView.Recordings => "Registrazioni: ricerca in sola lettura sull'NVR",
-        AppView.Device => "Dispositivo: stato e configurazione dell'NVR in sola lettura",
-        AppView.Settings => "Impostazioni",
-        AppView.Layouts => "Disposizioni: forme, telecamere e barra del dal vivo",
+        AppView.Recordings => LiveText.CaptionRecordings,
+        AppView.Device => LiveText.CaptionDevice,
+        AppView.Settings => LiveText.CaptionSettings,
+        AppView.Layouts => LiveText.CaptionLayouts,
         _ => string.Empty
     };
 }

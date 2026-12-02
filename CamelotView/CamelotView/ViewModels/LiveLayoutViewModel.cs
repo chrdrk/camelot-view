@@ -1,3 +1,4 @@
+using CamelotView.Localization;
 using CamelotView.Models;
 using CamelotView.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -149,7 +150,7 @@ public sealed partial class LiveLayoutViewModel : ObservableObject
     public bool HasMainCamera => ActiveCustomId == null && Layout is LayoutType.Focus or LayoutType.Fullscreen;
 
     /// <summary>Il pulsante del blocco mostra l'azione disponibile.</summary>
-    public string LockButtonText => IsLocked ? "🔓 Sblocca" : "🔒 Blocca";
+    public string LockButtonText => IsLocked ? LiveText.UnlockButton : LiveText.LockButton;
 
     public int FocusCamera => _config.Layout.FocusCamera;
 
@@ -411,7 +412,7 @@ public sealed partial class LiveLayoutViewModel : ObservableObject
         }
         ReviewFocusCamera();
         _save();
-        return LayoutOutcome.Redrawn($"Disposizione «{preset.Name}» applicata");
+        return LayoutOutcome.Redrawn(TextLookup.Format(LiveText.PresetApplied, preset.Name));
     }
 
     /// <summary>
@@ -440,9 +441,9 @@ public sealed partial class LiveLayoutViewModel : ObservableObject
         _save();
         ClearPreset();
         if (result.Change == ArrangementChange.FocusChanged)
-            return LayoutOutcome.Redrawn($"Camera principale: CH{result.FocusCamera}");
+            return LayoutOutcome.Redrawn(TextLookup.Format(LiveText.MainCameraChanged, result.FocusCamera));
 
-        var message = $"Scambiate: {result.FirstName} <-> {result.SecondName}";
+        var message = TextLookup.Format(LiveText.CamerasSwapped, result.FirstName, result.SecondName);
         return HasMainCamera
             ? LayoutOutcome.Redrawn(message)
             : new LayoutOutcome(true, LayoutRedraw.SwapTiles, message, source, target);
@@ -473,7 +474,7 @@ public sealed partial class LiveLayoutViewModel : ObservableObject
         _save();
         ClearPreset();
 
-        var message = $"Scambiate: {first.Name} <-> {second.Name}";
+        var message = TextLookup.Format(LiveText.CamerasSwapped, first.Name, second.Name);
         bool sameSize = to >= 0 && slots[from].RowSpan == slots[to].RowSpan && slots[from].ColumnSpan == slots[to].ColumnSpan;
         return sameSize ? new LayoutOutcome(true, LayoutRedraw.SwapTiles, message, source, target) : LayoutOutcome.Redrawn(message);
     }
@@ -487,8 +488,8 @@ public sealed partial class LiveLayoutViewModel : ObservableObject
         _config.Layout.Locked = locked;
         _save();
         return LayoutOutcome.StateOnly(locked
-            ? "Layout bloccato"
-            : "Layout sbloccato - Trascina dalla barra del titolo per scambiare");
+            ? LiveText.LayoutLocked
+            : LiveText.LayoutUnlocked);
     }
 
     // ------------------------------------------------------------------ disposizioni con nome: salvataggio
@@ -522,7 +523,7 @@ public sealed partial class LiveLayoutViewModel : ObservableObject
         Log.Info("Preset", $"Salvata «{preset.Name}»: layout={preset.LayoutType}, " +
                           $"principale=CH{preset.FocusCamera}, {preset.Positions.Count} posizioni, " +
                           $"{preset.HiddenChannels.Count} canali nascosti");
-        return LayoutOutcome.StateOnly($"Disposizione «{preset.Name}» salvata");
+        return LayoutOutcome.StateOnly(TextLookup.Format(LiveText.PresetSaved, preset.Name));
     }
 
     // ------------------------------------------------------------------ interni

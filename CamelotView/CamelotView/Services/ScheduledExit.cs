@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using CamelotView.Localization;
 using CamelotView.Models;
 
 namespace CamelotView.Services;
@@ -66,7 +67,7 @@ public static class PcShutdown
     /// </summary>
     public static void Launch()
     {
-        const string arguments = "/s /t 20 /c \"Camelot View 101: spegnimento programmato\"";
+        var arguments = "/s /t 20 /c \"" + LiveText.ShutdownReason + "\"";
         Log.Info("Chiusura", $"Spegnimento PC richiesto: shutdown.exe {arguments}");
         try
         {
