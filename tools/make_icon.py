@@ -4,7 +4,8 @@ Draws the program's icon: a castle with cameras in place of the cannons.
 
     python tools/make_icon.py [.ico file] [folder for the PNG previews]
 
-Without arguments it writes CamelotView/CamelotView/Resources/app.ico. Needs Pillow
+Without arguments it writes CamelotView/CamelotView/Resources/app.ico and, from the same
+drawing, CamelotView/docs/icon.png (the image at the top of the README). Needs Pillow
 (`pip install pillow`). The icon is drawn entirely here: no third-party images.
 The small sizes (16-32) have a simpler drawing, not a scaled-down version of the large one.
 """
@@ -106,11 +107,15 @@ def main():
     target = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
         here, '..', 'CamelotView', 'CamelotView', 'Resources', 'app.ico')
     previews = sys.argv[2] if len(sys.argv) > 2 else None
+    readme_image = None if len(sys.argv) > 1 else os.path.join(here, '..', 'CamelotView', 'docs', 'icon.png')
 
     full, simple = draw(False), draw(True)
     frames = [(simple if size <= 32 else full).resize((size, size), Image.Resampling.LANCZOS) for size in SIZES]
     frames[-1].save(target, format='ICO', sizes=[(s, s) for s in SIZES], append_images=frames[:-1])
     print('written', os.path.normpath(target))
+    if readme_image:
+        frames[-1].save(readme_image)
+        print('written', os.path.normpath(readme_image))
 
     if previews:
         os.makedirs(previews, exist_ok=True)

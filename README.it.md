@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="CamelotView/docs/icon.png" width="128" alt="L'icona di Camelot View 101: un castello con le telecamere al posto dei cannoni">
+</p>
+
 # Camelot View 101
 
 *[Read in English](README.md)*
@@ -14,17 +18,14 @@ conservate sull'NVR. Funziona su Windows 11.
 
 ## Perché esiste
 
-Il client per PC fornito con questo impianto è **Comelit View 100**. Sull'impianto
-dell'autore funziona con Windows 10 ma non con Windows 11. L'interfaccia web dei
+Il programma per Windows che Comelit fornisce per questi dispositivi è
+**Comelit View 100**. Sull'impianto per cui è nato questo progetto funziona con
+Windows 10 ma non con Windows 11. L'interfaccia web dei
 dispositivi si apre ancora in un browser attuale per la configurazione, ma
 visione dal vivo e riproduzione richiedono un plug-in (ActiveX o Flash) che
 nessun browser attuale esegue. NVR e telecamere funzionano ancora benissimo: manca solo un modo
-per usarli da un PC di oggi.
-
-È stato provato anche il software per PC attuale del produttore, CCTV Manager
-Pro (novembre 2026): è il client di un server VMS separato ed è pensato per le
-serie più recenti, e non è stato possibile collegarlo a questo NVR. CCTV Manager
-Lite non è stato provato.
+per usarli da un PC di oggi. Il software attuale di Comelit, CCTV Manager Pro, è
+fatto per le serie più recenti e non è stato possibile collegarlo a questo NVR.
 
 Questo progetto colma quel vuoto usando standard aperti (RTSP, RTP, ONVIF) e
 ciò che si è potuto capire osservando come i dispositivi comunicano sulla rete
@@ -67,9 +68,9 @@ funzionare anche per te.
 
 Tutto ciò che sta in questo repository è stato sviluppato e verificato su
 questo solo impianto. Appartiene alla **serie 100** di Comelit, quella gestita
-dal client per PC *Comelit View 100* (ultima versione 2.0, maggio 2019), che
+dal programma *Comelit View 100* (ultima versione 2.0, maggio 2019), che
 secondo Comelit non è garantito sui sistemi successivi a Windows 7. Per quel
-client Comelit elenca 67 modelli (registratori IPNVR1xx e AHDVR1xx, telecamere
+programma Comelit elenca 67 modelli (registratori IPNVR1xx e AHDVR1xx, telecamere
 IPCAM1xx e IPPTZ1xx): è l'hardware a cui questo progetto si rivolge.
 
 Quanto ci si può aspettare che funzioni, in tre livelli:

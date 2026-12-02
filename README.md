@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="CamelotView/docs/icon.png" width="128" alt="The Camelot View 101 icon: a castle with cameras in place of the cannons">
+</p>
+
 # Camelot View 101
 
 *[Leggi in italiano](README.it.md)*
@@ -13,17 +17,15 @@ plays back and exports the recordings stored on the NVR. It runs on Windows 11.
 
 ## Why this exists
 
-The PC client supplied for this system is **Comelit View 100**. On the author's
-installation it runs on Windows 10 but not on Windows 11. The web interface of
+Comelit's own Windows program for these devices is **Comelit View 100**. On the
+system this project was written for, it runs on Windows 10 but not on
+Windows 11. The web interface of
 the devices still opens in a current browser for configuration, but live view
 and playback need a plug-in (ActiveX or Flash) that no current browser runs.
 The NVR and the cameras themselves still work perfectly well; what is missing
-is a way to use them from a current PC.
-
-The manufacturer's current PC software, CCTV Manager Pro, was tried as well
-(November 2026): it is a client for a separate VMS server and is aimed at newer
-product lines, and it could not be connected to this NVR. CCTV Manager Lite was
-not tried.
+is a way to use them from a current PC. Comelit's current software, CCTV
+Manager Pro, is made for its newer product lines and could not be connected to
+this NVR.
 
 This project fills that gap using open standards (RTSP, RTP, ONVIF) plus what
 could be learned by observing how the devices talk on the local network. If you
@@ -62,9 +64,9 @@ you too.
 
 Everything in this repository was developed and verified against this one
 installation. It belongs to Comelit's **100 series**, the family served by the
-*Comelit View 100* PC client (last release 2.0, May 2019), which according to
+*Comelit View 100* program (last release 2.0, May 2019), which according to
 Comelit is not guaranteed to work on anything newer than Windows 7. Comelit
-lists 67 models for that client (recorders IPNVR1xx and AHDVR1xx, cameras
+lists 67 models for it (recorders IPNVR1xx and AHDVR1xx, cameras
 IPCAM1xx and IPPTZ1xx): that is the hardware this project is meant for.
 
 How much of it is expected to work, in three levels:
