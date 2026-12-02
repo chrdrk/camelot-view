@@ -37,7 +37,7 @@ public partial class MainWindow : Window
     private bool _isShuttingDown;
     /// <summary>
     /// The active view and the rules to change it. It already exists during InitializeComponent:
-    /// the XAML selects «Live» and that event arrives here without effects.
+    /// the XAML selects "Live" and that event arrives here without effects.
     /// </summary>
     private readonly NavigationViewModel _nav = new();
     /// <summary>The status bar: state of the streams on screen, source, last motion.</summary>
@@ -104,7 +104,7 @@ public partial class MainWindow : Window
             _cameraService.StatusChanged += OnGlobalStatusChanged;
             Log.Debug("MainWindow", "CameraService created");
 
-            // «Layout» bar aligned to the model: layout, main camera, lock,
+            // "Layout" bar aligned to the model: layout, main camera, lock,
             // saved layouts (none selected at start-up: the current state may not
             // match any of them)
             SyncLayoutControls();
@@ -205,7 +205,7 @@ public partial class MainWindow : Window
         StartStreamEnumerationIfNeeded();
     }
 
-    // ------------------------------------------------------------ «Layout» bar and model
+    // ------------------------------------------------------------ "Layout" bar and model
 
     /// <summary>
     /// Shows the outcome of an operation of the model: controls aligned, tiles redrawn or moved,
@@ -225,7 +225,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Aligns the «Layout» bar to the state of the model. The controls that change fire their
+    /// Aligns the "Layout" bar to the state of the model. The controls that change fire their
     /// events, which reach the model as requests for the state it is already in: no effect.
     /// </summary>
     private void SyncLayoutControls()
@@ -437,7 +437,7 @@ public partial class MainWindow : Window
             else _emptyCells.Add(TileGrid.AddEmpty(CameraGrid, cell));
         }
 
-        StatusText.Text = TextLookup.Format(LiveText.StatusLayoutShown, layout.Name, _cameraPanels.Count);
+        StatusText.Text = TextLookup.Format(TextLookup.Plural(_cameraPanels.Count, LiveText.StatusLayoutShownOne, LiveText.StatusLayoutShownMany), layout.Name, _cameraPanels.Count);
         Log.Debug("MainWindow", $"Layout {_layout.LogName}: {_cameraPanels.Count} tiles, {kept} kept with the stream open");
         UpdateStreamStatusBar();
     }
@@ -860,7 +860,7 @@ public partial class MainWindow : Window
         switch (view)
         {
             case AppView.Live:
-                // The «Layouts» page may have changed bar and layouts: the model reviews them
+                // The "Layouts" page may have changed bar and layouts: the model reviews them
                 ShowLayoutOutcome(_layout.EnterLive());
                 await RebuildMotionDetectionAsync();
                 return;
@@ -972,7 +972,7 @@ public partial class MainWindow : Window
             _configService.Save(_config);
 
             // Names, channels and visibility may have changed: main camera reviewed,
-            // «Camera» list rebuilt, named layout deselected
+            // "Camera" list rebuilt, named layout deselected
             ShowLayoutOutcome(_layout.AfterSettingsSaved());
 
             // Reread the exit schedule (time/activation updated)
@@ -1046,23 +1046,16 @@ public partial class MainWindow : Window
     {
         Log.Debug("MainWindow", "Rebuilding the motion detection...");
 
-        // Tear down any source still active (normally already stopped by EnterSettingsMode)
+        // Tear down any source still active (normally ShowView already stopped it when leaving the live view)
         StopMotionSourceBackground();
 
         // Wait for the previous sessions to close completely (TEARDOWNs sent)
         try { await _motionTeardownTask; }
-        catch (OperationCanceledException) { /* teardown errors already logged */ }
+        catch (OperationCanceledException) { /* never cancelled today; the teardown logs its own errors and does not throw */ }
 
         InitializeLocalMotionDetection();
     }
 
-    /// <summary>
-    /// Exit with an ordered teardown: the Stops of the players (blocking, they send
-    /// the RTSP TEARDOWN that frees the slots on NVR/cameras) happen in
-    /// parallel on background threads, NEVER on the UI thread, where the incoming
-    /// LibVLC events would create a deadlock. Timeout + Exit guarantee
-    /// that no zombie processes remain holding the connections.
-    /// </summary>
     /// <summary>True when it is Windows that ends the session (shutdown/logoff).</summary>
     private bool _sessionEnding;
 
@@ -1079,6 +1072,13 @@ public partial class MainWindow : Window
         Close();
     }
 
+    /// <summary>
+    /// Exit with an ordered teardown: the Stops of the players (blocking, they send the RTSP
+    /// TEARDOWN that frees the slots on NVR/cameras) run in parallel on a background thread,
+    /// never on the UI thread, where a Stop waiting for the video output, which waits for the
+    /// window, would hang the program. A timeout and <see cref="Environment.Exit(int)"/>
+    /// guarantee that no zombie process remains holding the connections.
+    /// </summary>
     private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
     {
         // Teardown already in progress: the real exit comes from Environment.Exit

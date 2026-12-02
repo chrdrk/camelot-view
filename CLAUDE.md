@@ -162,13 +162,14 @@ below come from failures actually observed, not from generic caution.
   (`FakeNvrWeb`); the XAML bindings are tested by loading the real view on an STA thread
   (`BindingErrorTests`): a wrong binding compiles and fails silently, so every data-bound
   view has its own test.
-  The tests that create the WPF `Application` are in the same xUnit collection ("Applicazione
-  WPF"): there can be only one per process. With `CAMELOTVIEW_RENDER_DIR=<folder>`,
+  The tests that create the WPF `Application` are in the same xUnit collection ("WPF
+  application"): there can be only one per process. With `CAMELOTVIEW_RENDER_DIR=<folder>`,
   `RenderedPagesTests` draws the pages without video to PNG with made-up data, to look at
   them without opening windows: every tab of Settings, Device, Layouts (list, editor, live
   view bar), first-run wizard, performance test with its result, prompt dialog, each in both
-  languages (`<name>.it.png`, `<name>.en.png`), so an English text too long for its place
-  shows up next to the Italian one.
+  languages (`<name>.en.png`, `<name>.it.png`: `settings-<tab>`, `device`, `layouts-list`,
+  `layouts-editor`, `layout-bar`, `first-run`, `performance-test`, `name-prompt`), so a text
+  too long for its place in one language shows up next to the other.
   A view that aligns its controls from code uses no anti-reentrancy flags: the model answers
   "nothing to do" (`Unchanged`) to a request for the state already in effect, and the events
   of the controls just aligned arrive there with no effect.
@@ -190,15 +191,22 @@ below come from failures actually observed, not from generic caution.
   `Localization/<Area>Text.cs` with `<Area>Text.resx` (English) and `<Area>Text.it.resx`
   (Italian): one hand-written property per text, the property name is the key, no generated
   code. XAML uses `{x:Static loc:<Area>Text.Key}`, C# `<Area>Text.Key`, texts with values are
-  composite format strings used with `TextLookup.Format`. No text is captured in a static field
-  or constant: the language (`AppLanguage`: `--lang`, then the `language` config field, else the
+  composite format strings used with `TextLookup.Format`. A text with a count has two keys,
+  `…One` for 1 and `…Many` for any other count (zero included), chosen with
+  `TextLookup.Plural` (`TextLookup.FormatCount` when the count is the only value): English
+  and Italian have only these two forms. With two counts each has a pair of its own
+  (`SessionsFromOrigins` = "{0} from {1}" with `SessionCount…` and `OriginCount…`); a count
+  in a ratio follows the total ("1/1 stream", "1/2 streams"). No text is captured in a
+  static field or constant: the language (`AppLanguage`: `--lang`, then the `language` config field, else the
   Windows display language) is applied once at startup, so a change takes effect at the next
   start. Log messages, config values and anything the code parses or compares are not
   localized. `LocalizationTests` checks that properties, keys, placeholders and the two
   languages agree, `LocalizationRulesTests` that the XAML holds no literal texts; the unit
-  tests run in Italian (`TestCulture`), the UI tests start the program with `--lang it`
-  (`EnglishInterfaceTests` with `--lang en`). A text that quotes another control quotes its
-  label as it is in that language; English uses “…” where the Italian has «…».
+  tests are pinned to English (`TestCulture`, for every thread of the test process) and the
+  tests about the language switch to Italian only on their own thread; the UI tests start
+  the program with `--lang en` (`ItalianInterfaceTests` with `--lang it`). A text that quotes
+  another control quotes its label as it is in that language; English uses “…” where the
+  Italian has «…». Comments and documents quote interface labels with "…".
 - **Motion detection**: the devices send only repeated `State="true"` events, NEVER an
   explicit `false` → the client turns motion off by timeout (cooldown). Topic/field not
   uniform across firmware (`MotionAlarm`/`State` vs `CellMotionDetector`/`IsMotion`).
@@ -222,10 +230,10 @@ below come from failures actually observed, not from generic caution.
   or `BG1002 .baml`, clean `obj/` and rebuild.
 - **Tests**: `CamelotView.Tests` (xUnit) covers the parts without UI or network
   (`AntsCombDemuxer`, `H264TsMuxer`, playback URLs, `ConfigService` on a temporary file;
-  computation of the window position; evaluation of the performance test and of stream continuity; neutral configuration; reasons for a failed login to the recorder; verdict on the firmware; video check; resync of the list to the recorder; reading of motion events; reading of RTSP sessions; detection by frame comparison; recovery of a broken configuration; view models and main window models, and data bindings of the views that have them; log; project rules) and,
+  computation of the window position; texts in both languages and their plural forms; evaluation of the performance test and of stream continuity; neutral configuration; reasons for a failed login to the recorder; verdict on the firmware; video check; resync of the list to the recorder; reading of motion events; reading of RTSP sessions; detection by frame comparison; recovery of a broken configuration; view models and main window models, and data bindings of the views that have them; log; project rules) and,
   against a fake RTSP recorder listening only on this PC (`FakeRtspRecorder`), the sessions
   opened by hand: fast playback, stream check, motion events, video check
-  (803 tests in all, about 4 seconds) with synthetic data: no real recordings enter the
+  (826 tests in all, about 4 seconds) with synthetic data: no real recordings enter the
   repo. They are run with `dotnet test` from the solution folder; if the program is open (it
   locks `bin\Debug`) add `-o <folder>`.
   Whoever touches those components adds or updates the tests. The real devices have no
@@ -240,7 +248,7 @@ below come from failures actually observed, not from generic caution.
   `AutomationProperties.AutomationId` with the channel (`CameraName{n}`, `DirectIp{n}`). At
   every close the driver checks by itself: the program exits on its own with code 0, a
   TEARDOWN for every RTSP session, only reads from the recorder, no `[Binding]` line and no
-  error line in the log, no LibVLC video window outside the tiles. "n/n stream" in the status
+  error line in the log, no LibVLC video window outside the tiles. "n/n streams" in the status
   bar does not prove that video is arriving (it stays like that for about 12 s even without
   video): the tests wait 13 s. The fake recorder also serves the recordings: search,
   `/recording` in real time with seek and pause, `/recording_comb` at the reader's pace,
@@ -250,7 +258,9 @@ below come from failures actually observed, not from generic caution.
   seconds: setting it does what the click does. With `--output-dir` exports and snapshots go
   to the test's folder, without "Save as" and without the clipboard. They open windows and
   take the foreground: they are run when the PC is not needed for anything else, targeted at
-  the views touched (filter on the name), and all together only before a release.
+  the views touched (filter on the name), and all together only before a release. The
+  driver starts the program with `--lang en` (the tests assert the English texts);
+  `ItalianInterfaceTests` starts it with `--lang it` and checks the Italian satellite.
 - **Analyzers**: `AnalysisMode=Recommended` in the csproj; the build must be kept at **zero
   warnings** and the compiler enforces it (`TreatWarningsAsErrors`; only the reports on
   dependencies, NU190x, remain warnings). `.editorconfig` in the solution folder enables at
@@ -271,7 +281,7 @@ below come from failures actually observed, not from generic caution.
 | On commit, with the hook enabled | Formatting of the C# files being committed (`dotnet format --verify-no-changes`: whitespace, line endings, encoding, order of the `using` directives) | Yes; fixed with `dotnet format CamelotView/CamelotView.sln` |
 | On commit, with the hook enabled | Build and xUnit tests, if the commit touches the code | Yes |
 | By hand (`dotnet test` from the solution folder) | The same tests, during work | — |
-| By hand, with `CAMELOTVIEW_UI_TESTS=1` (`dotnet test CamelotView.UiTests`) | The UI in the real program: startup, resolution measurement, layouts, navigation, reconnection, named layouts, Layouts page, motion, Settings, Device, Recordings (search, playback, seeks, exports, snapshot), first-run wizard, full screen, scheduled exit, interface in English | — (41 UI tests, 7 to 15 minutes; opens windows) |
+| By hand, with `CAMELOTVIEW_UI_TESTS=1` (`dotnet test CamelotView.UiTests`) | The UI in the real program: startup, resolution measurement, layouts, navigation, reconnection, named layouts, Layouts page, motion, Settings, Device, Recordings (search, playback, seeks, exports, snapshot), first-run wizard, full screen, scheduled exit, interface in Italian | — (41 UI tests, 7 to 15 minutes; opens windows) |
 
 The hook is `.githooks/pre-commit`. Git does not enable a repository's hooks by itself: once,
 after cloning, run `git config core.hooksPath .githooks`. It builds in a separate folder
@@ -295,7 +305,7 @@ LF for scripts) and `.editorconfig` (UTF-8 without BOM). The .NET SDK version is
 | The log is written only through `Log` | `Console.Write…` outside `Log.cs` |
 | Catch what you expect | generic `catch` (without a type, or `Exception` without a `when` filter): allowed only at the boundaries (event handler, loop that must stay alive, call from native code); elsewhere `catch (Exception ex) when (ExpectedFailures.Is…(ex))`. **Counted debt**: 9, can only go down |
 | An error does not vanish | every generic `catch` writes to the log or rethrows |
-| A file does not do too many things | more than 600 lines: forbidden for new files; the three already over it each have a cap (**counted debt**) and can only shrink |
+| A file does not do too many things | more than 600 lines: forbidden for new files; the three already over it each have a cap (**counted debt**: `MainWindow.xaml.cs` 1,252, `NvrApiService.cs` 692, `CameraService.cs` 693) and can only shrink |
 | No blocking waits on asynchronous tasks | `.Wait()`, `Task.WaitAll`, `GetAwaiter().GetResult()`: the four intended ones remain, explained where they are (**counted debt**) |
 | View models know nothing of the UI | in the files of `ViewModels/`: `System.Windows.Controls`, `MessageBox`, `Dispatcher`, `FindResource`, brushes. No debt |
 | The views take their texts from the text classes | in the XAML: `Content`, `Text`, `Header`, `ToolTip`, `Title`, `AutomationProperties.Name`/`HelpText` (also in style setters) and element text holding a literal with a word of three or more letters instead of `{x:Static …}` or a binding; a short allowlist in `LocalizationRulesTests` for acronyms and placeholders replaced from code. No debt |
@@ -311,8 +321,8 @@ some makes the test fail. A new rule in this file should come, where possible, w
 **Test coverage.** It is measured without installing anything else, from the solution folder:
 
 ```
-dotnet test --collect "Code Coverage;Format=cobertura" --results-directory <cartella>
-python tools/coverage_report.py <cartella>
+dotnet test --collect "Code Coverage;Format=cobertura" --results-directory <folder>
+python tools/coverage_report.py <folder>
 ```
 
 Last measurement: 53.8% of the executable lines overall, 56.3% in the services, 97.9% in the
@@ -340,7 +350,8 @@ xUnit for the tests. There is nothing else to install besides the .NET SDK.
   the detail useful only to whoever is investigating (clicks, internal steps): it reaches the
   file only when the program is started with `--verbose`. A failed operation is `Warning` if
   the program carries on, `Error` with the exception if the user is left without what they
-  asked for.
+  asked for. A line reads `[HH:mm:ss.fff] LEVEL [Component] message`, the level written as
+  `DEBUG`, `INFO `, `WARN ` or `ERROR` (the UI tests look for `] ERROR [`).
 - `Log` strips from every line the credentials that appear in URLs: there is no need to mask
   them by hand, and no way to write them by mistake.
 - A `catch` states what it can handle: `catch (Exception ex) when (ExpectedFailures.IsNetwork(ex))`.

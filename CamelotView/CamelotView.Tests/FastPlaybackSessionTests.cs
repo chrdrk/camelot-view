@@ -97,7 +97,7 @@ public class FastPlaybackSessionTests
     }
 
     [Fact]
-    public async Task A_recorder_that_drops_halfway_leaves_a_readable_error()
+    public async Task A_recorder_that_drops_halfway_ends_the_session()
     {
         using var recorder = new FakeRtspRecorder
         {

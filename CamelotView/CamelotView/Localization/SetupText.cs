@@ -38,8 +38,10 @@ public static class SetupText
     public static string TestInProgress => Get();
     /// <summary>{0} = what went wrong.</summary>
     public static string TestError => Get();
-    /// <summary>{0} = the recorder's answer, {1} = channels, {2} = <see cref="OutOfChannels"/> or nothing.</summary>
-    public static string ChannelsToConfigure => Get();
+    /// <summary>{0} = the recorder's answer, {1} = channels (1), {2} = <see cref="OutOfChannels"/> or nothing.</summary>
+    public static string ChannelsToConfigureOne => Get();
+    /// <summary>{0} = the recorder's answer, {1} = channels (not 1), {2} = <see cref="OutOfChannels"/> or nothing.</summary>
+    public static string ChannelsToConfigureMany => Get();
     /// <summary>{0} = all the recorder's channels.</summary>
     public static string OutOfChannels => Get();
 

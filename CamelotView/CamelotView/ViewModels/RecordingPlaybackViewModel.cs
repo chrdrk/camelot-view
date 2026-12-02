@@ -200,7 +200,7 @@ public sealed partial class RecordingPlaybackViewModel : ObservableObject
             return;
         }
         var text = PlayingText(rate, paused);
-        if (started < total) text += TextLookup.Format(RecordingsText.StartedCamerasOfTotal, started, total);
+        if (started < total) text += TextLookup.Format(TextLookup.Plural(started, RecordingsText.StartedCamerasOfTotalOne, RecordingsText.StartedCamerasOfTotalMany), started, total);
         Status.Set(text + _togetherNote, error: started < total);
     }
 

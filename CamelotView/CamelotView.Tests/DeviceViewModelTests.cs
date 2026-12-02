@@ -59,7 +59,7 @@ public class DeviceViewModelTests
         Assert.Contains(model.NetworkRows, r => r.Label == "Gateway" && r.Value == "192.0.2.1");
         Assert.Equal("Accounts: 2", model.UsersStatus.Text);
         Assert.Equal(["Administrator", "Normal user"], model.UserRows.Select(u => u.Role));
-        Assert.StartsWith("1 disk(s) in 2 bays — ", model.DisksStatus.Text, StringComparison.Ordinal);
+        Assert.StartsWith("1 disk in 2 bays — ", model.DisksStatus.Text, StringComparison.Ordinal);
         Assert.Equal(["Disk 1", "Disk 2"], model.DiskRows.Select(d => d.Title));
         Assert.Equal((1024L, 1024L), (model.DiskRows[0].UsedMb, model.DiskRows[0].FreeMb));
         Assert.Equal("no disk in the slot", model.DiskRows[1].Detail);

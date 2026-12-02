@@ -280,7 +280,9 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
         if (channels.Count == 0)
             ChannelsStatus.Set(DeviceText.ChannelsNotAvailable, error: true);
         else
-            ChannelsStatus.Set(TextLookup.Format(DeviceText.CamerasOnChannels, bound.Count, channels.Count));
+            ChannelsStatus.Set(TextLookup.Format(DeviceText.CamerasOnChannels,
+                TextLookup.FormatCount(bound.Count, DeviceText.CameraCountOne, DeviceText.CameraCountMany),
+                TextLookup.FormatCount(channels.Count, DeviceText.ChannelCountOne, DeviceText.ChannelCountMany)));
         return channels;
     }
 
@@ -362,7 +364,9 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
 
         foreach (var (origin, count, names, lastLogin) in DeviceSummary.SessionGroups(users))
             SessionRows.Add(new SessionRow { Origin = origin, Count = count, Users = names, LastLogin = lastLogin });
-        SessionsStatus.Set(TextLookup.Format(DeviceText.SessionsFromOrigins, users.Count, SessionRows.Count));
+        SessionsStatus.Set(TextLookup.Format(DeviceText.SessionsFromOrigins,
+            TextLookup.FormatCount(users.Count, DeviceText.SessionCountOne, DeviceText.SessionCountMany),
+            TextLookup.FormatCount(SessionRows.Count, DeviceText.OriginCountOne, DeviceText.OriginCountMany)));
     }
 
     private static void Replace<T>(ObservableCollection<T> rows, IEnumerable<T> items)

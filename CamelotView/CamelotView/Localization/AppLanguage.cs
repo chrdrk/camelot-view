@@ -20,7 +20,7 @@ public static class AppLanguage
     /// <summary>
     /// A setting value as a supported language code (<c>"en"</c>, <c>"it"</c>), or null to follow
     /// Windows. Case and surrounding spaces do not matter; what comes from the configuration file
-    /// or the command line is not trusted, so anything unknown counts as «follow Windows».
+    /// or the command line is not trusted, so anything unknown counts as "follow Windows".
     /// </summary>
     public static string? Normalize(string? value)
     {

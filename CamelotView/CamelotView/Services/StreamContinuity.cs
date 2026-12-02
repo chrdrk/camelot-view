@@ -45,7 +45,7 @@ public sealed record ContinuityResult(
         if (!Measured) return PerformanceText.NotChecked;
         if (IsComplete) return PerformanceText.Complete;
         if (Jumps.Count > 0)
-            return TextLookup.Format(PerformanceText.JumpsMissing, Jumps.Count, Jumps.Count == 1 ? PerformanceText.JumpOne : PerformanceText.JumpMany, MissingSeconds);
+            return TextLookup.Format(PerformanceText.JumpsMissing, Jumps.Count, TextLookup.Plural(Jumps.Count, PerformanceText.JumpOne, PerformanceText.JumpMany), MissingSeconds);
         if (Pace < MinPace)
             return TextLookup.Format(PerformanceText.SlowedDown, Pace * 100);
         return TextLookup.Format(PerformanceText.Interrupted, LongestSilenceSeconds);
@@ -148,7 +148,7 @@ public sealed record ContinuitySummary(bool AllComplete, string Headline, IReadO
         if (incomplete.Count == 0)
         {
             headline = PerformanceText.HeadlineAllComplete;
-            findings.Add(TextLookup.Format(PerformanceText.AllCompleteFinding, measured.Count));
+            findings.Add(TextLookup.FormatCount(measured.Count, PerformanceText.AllCompleteFindingOne, PerformanceText.AllCompleteFindingMany));
         }
         else
         {
@@ -162,7 +162,7 @@ public sealed record ContinuitySummary(bool AllComplete, string Headline, IReadO
         }
 
         if (notChecked > 0)
-            findings.Add(TextLookup.Format(PerformanceText.StreamsNotChecked, notChecked));
+            findings.Add(TextLookup.FormatCount(notChecked, PerformanceText.StreamsNotCheckedOne, PerformanceText.StreamsNotCheckedMany));
 
         return new ContinuitySummary(incomplete.Count == 0, headline, findings, suggestions);
     }

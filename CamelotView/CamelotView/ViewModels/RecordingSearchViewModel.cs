@@ -163,7 +163,7 @@ public sealed partial class RecordingSearchViewModel : ObservableObject
         Segments.Clear();
         Timelines.Clear();
         IsSearching = true;
-        Status.Set(TextLookup.Format(RecordingsText.Searching, selected.Count));
+        Status.Set(TextLookup.FormatCount(selected.Count, RecordingsText.SearchingOne, RecordingsText.SearchingMany));
         try
         {
             var names = Channels.ToDictionary(c => c.Channel, c => c.Name);
@@ -218,7 +218,7 @@ public sealed partial class RecordingSearchViewModel : ObservableObject
         var date = day.ToDateTime(TimeOnly.MinValue);
         Summary = result.Count == 0
             ? TextLookup.Format(RecordingsText.NoRecordingsOnDay, date)
-            : TextLookup.Format(RecordingsText.DaySummary, date, result.Count, FormatDuration(total), motion);
+            : TextLookup.Format(TextLookup.Plural(result.Count, RecordingsText.DaySummaryOne, RecordingsText.DaySummaryMany), date, result.Count, FormatDuration(total), motion);
         Status.Set(result.Count == 0 ? RecordingsText.NoResults : RecordingsText.SearchCompleted);
     }
 
@@ -282,6 +282,6 @@ public sealed partial class RecordingSearchViewModel : ObservableObject
         }
 
         int left = others.Count - recorded.Count;
-        return new TogetherPlan([(channel, name), .. recorded], left > 0 ? TextLookup.Format(RecordingsText.TogetherLeftOut, left) : string.Empty);
+        return new TogetherPlan([(channel, name), .. recorded], left > 0 ? TextLookup.FormatCount(left, RecordingsText.TogetherLeftOutOne, RecordingsText.TogetherLeftOutMany) : string.Empty);
     }
 }

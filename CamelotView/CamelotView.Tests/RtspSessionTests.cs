@@ -19,13 +19,20 @@ public class RtspSessionTests
         Nvr = new NvrConfig { Ip = "127.0.0.1", Port = recorder.Port, Username = recorder.Username, Password = recorder.Password }
     };
 
-    /// <summary>Video frames at 25 per second: one packet per frame, with the end-of-frame marker.</summary>
+    /// <summary>
+    /// Video frames at 25 per second: one packet per frame, with the end-of-frame marker. Frame i
+    /// leaves at i × 40 ms from the start, not 40 ms after the previous one: a delay of 40 ms lasts
+    /// longer than that (timer resolution, and much more with the PC under load), and added up
+    /// frame after frame it would make the fake send at 15-20 frames per second.
+    /// </summary>
     private static async Task SendVideoAsync(FakeRtspRecorder.Connection connection, CancellationToken token)
     {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         for (int i = 0; !token.IsCancellationRequested; i++)
         {
             await connection.SendPacketAsync(0, FakeRtspRecorder.Rtp(96, marker: true, i, (uint)(i * 3600), new byte[200]));
-            await Task.Delay(40, token);
+            var untilNext = TimeSpan.FromMilliseconds(40 * (i + 1)) - clock.Elapsed;
+            if (untilNext > TimeSpan.Zero) await Task.Delay(untilNext, token);
         }
     }
 

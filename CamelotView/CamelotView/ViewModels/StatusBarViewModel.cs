@@ -89,9 +89,9 @@ public sealed partial class StatusBarViewModel : ObservableObject
                : StreamHealth.Partial;
         ConnectionText = shownChannels.Count == 0
             ? ConnectionLabel
-            : TextLookup.Format(LiveText.ConnectionStreams, ConnectionLabel, connected, shownChannels.Count);
+            : TextLookup.Format(TextLookup.Plural(shownChannels.Count, LiveText.ConnectionStreamsOne, LiveText.ConnectionStreamsMany), ConnectionLabel, connected, shownChannels.Count);
 
-        return liveVisible && errors > 0 ? TextLookup.Format(LiveText.StreamErrors, errors) : null;
+        return liveVisible && errors > 0 ? TextLookup.FormatCount(errors, LiveText.StreamErrorsOne, LiveText.StreamErrorsMany) : null;
     }
 
     /// <summary>

@@ -176,7 +176,7 @@ public sealed partial class CameraListViewModel : ObservableObject
                 filled++;
             }
         }
-        Info = TextLookup.Format(SettingsText.DirectIpsFilled, filled);
+        Info = TextLookup.FormatCount(filled, SettingsText.DirectIpsFilledOne, SettingsText.DirectIpsFilledMany);
     }
 
     /// <summary>"All via NVR": every channel goes back to the stream from the NVR.</summary>

@@ -126,7 +126,7 @@ public sealed partial class LayoutsViewModel : ObservableObject
 
     // ------------------------------------------------------------------ bar
 
-    /// <summary>The "In the live view bar" tick of a row.</summary>
+    /// <summary>The "In the bar" tick of a row.</summary>
     [RelayCommand]
     private void ToggleBar(LayoutEntryViewModel? row)
     {

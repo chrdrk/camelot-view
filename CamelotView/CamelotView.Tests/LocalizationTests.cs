@@ -16,7 +16,7 @@ namespace CamelotView.Tests;
 /// </summary>
 public partial class LocalizationTests
 {
-    /// <summary>The public static classes of the localization namespace whose name ends in «Text».</summary>
+    /// <summary>The public static classes of the localization namespace whose name ends in "Text".</summary>
     private static List<Type> TextClasses() =>
         typeof(CommonText).Assembly.GetTypes()
             .Where(t => t.Namespace == "CamelotView.Localization" && t.IsPublic && t.IsAbstract && t.IsSealed

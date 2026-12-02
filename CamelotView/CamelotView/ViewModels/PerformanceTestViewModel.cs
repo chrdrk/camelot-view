@@ -66,7 +66,7 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
     {
         _cameras = cameras;
         _effects = effects;
-        RunningText = TextLookup.Format(PerformanceText.RunningText, cameras.Count);
+        RunningText = TextLookup.FormatCount(cameras.Count, PerformanceText.RunningTextOne, PerformanceText.RunningTextMany);
         RemainingText = SystemText = ResultText = string.Empty;
         CloseLabel = PerformanceText.CancelButton;
         CopyLabel = PerformanceText.CopyResultButton;
@@ -212,7 +212,7 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
 
         // The bar covers both halves of the test
         Progress = Math.Min(1, now / TestSeconds) * TestSeconds / TotalSeconds;
-        RemainingText = TextLookup.Format(PerformanceText.PcLoadRemaining, Math.Max(0, TestSeconds - (int)now));
+        RemainingText = TextLookup.FormatCount(Math.Max(0, TestSeconds - (int)now), PerformanceText.PcLoadRemainingOne, PerformanceText.PcLoadRemainingMany);
 
         if (now < TestSeconds) return Task.CompletedTask;
         Phase = PerformanceTestPhase.Arrival;

@@ -173,17 +173,6 @@ public class DeviceDiscoveryService
         return Task.FromResult<DeviceInfo?>(device);
     }
 
-    /// <summary>
-    /// Tests the RTSP credentials for a device
-    /// </summary>
-    public static async Task<bool> TestCredentialsAsync(DeviceInfo device, string username, string password, CancellationToken ct = default)
-    {
-        // A complete test of the credentials would require attempting
-        // a real RTSP connection, which is more complex.
-        // For now we return true if the port is open
-        return await TestRtspPortAsync(device.Ip, ct);
-    }
-
     private void OnDeviceFound(DeviceInfo device)
     {
         DeviceFound?.Invoke(this, device);

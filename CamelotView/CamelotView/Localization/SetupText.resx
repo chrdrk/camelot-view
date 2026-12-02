@@ -69,7 +69,10 @@
   <data name="TestError" xml:space="preserve">
     <value>Error: {0}</value>
   </data>
-  <data name="ChannelsToConfigure" xml:space="preserve">
+  <data name="ChannelsToConfigureOne" xml:space="preserve">
+    <value>{0} — {1} channel will be configured{2}</value>
+  </data>
+  <data name="ChannelsToConfigureMany" xml:space="preserve">
     <value>{0} — {1} channels will be configured{2}</value>
   </data>
   <data name="OutOfChannels" xml:space="preserve">

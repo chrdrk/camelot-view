@@ -91,7 +91,7 @@ public class StatusBarViewModelTests
         status.SetStreamStatus(3, CameraStatus.Connected);
         status.ForgetAllStreams();
         status.Refresh([3], liveVisible: true);
-        Assert.Equal("NVR 192.0.2.10 · 0/1 streams", status.ConnectionText);
+        Assert.Equal("NVR 192.0.2.10 · 0/1 stream", status.ConnectionText);
     }
 
     [Theory]

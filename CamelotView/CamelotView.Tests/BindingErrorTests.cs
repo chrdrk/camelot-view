@@ -361,14 +361,14 @@ public class BindingErrorTests
         // Rows: name, stream, frames, lost, stutters, stream received, with the tone colors
         var streams = Named<ItemsControl>(window!, "StreamsList");
         Assert.Equal(4, streams.Items.Count);
-        var ingresso = TextsOfRow(streams, 0);
+        var entrance = TextsOfRow(streams, 0);
         Assert.Equal(["Ingresso", "main", 25.0.ToString("0.0", System.Globalization.CultureInfo.CurrentCulture), "0%", "0 s", "complete"],
-            ingresso.Select(t => t.Text));
-        Assert.Equal(ThemeColor("Brush.Fg.Primary"), Foreground(ingresso[3]));
-        Assert.Equal(ThemeColor("Brush.Fg.Primary"), Foreground(ingresso[5]));
-        var cortile = TextsOfRow(streams, 1);
-        Assert.Equal(ThemeColor("Brush.Fg.Muted"), Foreground(cortile[3]));
-        Assert.Equal(ThemeColor("Brush.Warning"), Foreground(cortile[5]));
+            entrance.Select(t => t.Text));
+        Assert.Equal(ThemeColor("Brush.Fg.Primary"), Foreground(entrance[3]));
+        Assert.Equal(ThemeColor("Brush.Fg.Primary"), Foreground(entrance[5]));
+        var courtyard = TextsOfRow(streams, 1);
+        Assert.Equal(ThemeColor("Brush.Fg.Muted"), Foreground(courtyard[3]));
+        Assert.Equal(ThemeColor("Brush.Warning"), Foreground(courtyard[5]));
         var garage = TextsOfRow(streams, 3);
         Assert.Equal(["Garage", "—", "not measured", "—", "—", "not checked"], garage.Select(t => t.Text));
         Assert.Equal(ThemeColor("Brush.Fg.Muted"), Foreground(garage[3]));

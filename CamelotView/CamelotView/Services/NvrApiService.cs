@@ -415,16 +415,16 @@ public sealed class NvrApiService : IDisposable
     }
 
     /// <summary>
-    /// Gets the list of channels from the NVR with the real name (frmGetPreviewInfo) and
-    /// the associated camera (frmNetDevCFG). If the detail APIs fail,
-    /// it returns the channels numbered according to the login's ChanNum anyway.
-    /// </summary>
-    /// <summary>
     /// True if the last <see cref="GetChannelsAsync"/> knew which channels have an associated
     /// camera. False = the recorder does not say so and the channels all appear as used.
     /// </summary>
     public bool ChannelBindingsKnown { get; private set; }
 
+    /// <summary>
+    /// Gets the list of channels from the NVR with the real name (frmGetPreviewInfo) and
+    /// the associated camera (frmNetDevCFG). If the detail APIs fail,
+    /// it returns the channels numbered according to the login's ChanNum anyway.
+    /// </summary>
     public async Task<List<ChannelInfo>> GetChannelsAsync()
     {
         if (_channels != null) return _channels;

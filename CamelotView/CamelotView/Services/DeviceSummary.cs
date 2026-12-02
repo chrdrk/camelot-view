@@ -33,14 +33,17 @@ public static class DeviceSummary
         // device): when present, the value from the device parameters is preferred
         var alarmIn = system is { AlarmInCount: > 0 } ? system.AlarmInCount : info.AlarmInCount;
         var alarmOut = system is { AlarmOutCount: > 0 } ? system.AlarmOutCount : info.AlarmOutCount;
-        Add(DeviceText.RowAlarmInputsOutputs,
-            TextLookup.Format(alarmIn == 1 ? DeviceText.AlarmInputOne : DeviceText.AlarmInputMany, alarmIn) + ", " +
-            TextLookup.Format(alarmOut == 1 ? DeviceText.AlarmOutputOne : DeviceText.AlarmOutputMany, alarmOut));
+        Add(DeviceText.RowAlarmInputsOutputs, AlarmInputsOutputs(alarmIn, alarmOut));
         Add(DeviceText.RowLocalVideoOutput, system?.LocalResolution);
         Add(DeviceText.RowSmartAnalysis, info.SupportSmart ? DeviceText.SmartSupported : DeviceText.SmartNotSupported);
         Add(DeviceText.RowDeclaredIps, string.Join(", ", info.NvrIps));
         return rows;
     }
+
+    /// <summary>The number of alarm inputs and outputs, each with its noun ("4 inputs, 1 output").</summary>
+    public static string AlarmInputsOutputs(int inputs, int outputs) =>
+        TextLookup.FormatCount(inputs, DeviceText.AlarmInputOne, DeviceText.AlarmInputMany) + ", " +
+        TextLookup.FormatCount(outputs, DeviceText.AlarmOutputOne, DeviceText.AlarmOutputMany);
 
     /// <summary>The "Network and time" tab: first the network, then the clock. What was not read is missing.</summary>
     /// <param name="now">The time of this PC, to tell how far the device's clock drifts.</param>
@@ -162,9 +165,11 @@ public static class DeviceSummary
         var present = disks.Where(d => d.Present).ToList();
         long totalMb = present.Sum(d => (long)d.CapacityMb);
         long freeMb = present.Sum(d => (long)d.FreeMb);
+        var bays = TextLookup.FormatCount(disks.Count, DeviceText.BayCountOne, DeviceText.BayCountMany);
         return present.Count == 0
-            ? TextLookup.Format(DeviceText.DisksNonePresent, disks.Count)
-            : TextLookup.Format(DeviceText.DisksSummary, present.Count, disks.Count, FormatSize(freeMb), FormatSize(totalMb));
+            ? TextLookup.Format(DeviceText.DisksNonePresent, bays)
+            : TextLookup.Format(DeviceText.DisksSummary, TextLookup.FormatCount(present.Count, DeviceText.DiskCountOne, DeviceText.DiskCountMany),
+                bays, FormatSize(freeMb), FormatSize(totalMb));
     }
 
     // ------------------------------------------------------------------ Channels, schedules, motion
@@ -182,8 +187,10 @@ public static class DeviceSummary
 
     /// <summary>The state of the tabs read channel by channel: how many read and how many not.</summary>
     public static string ChannelsRead(int channels, int failed) => failed == 0
-        ? TextLookup.Format(DeviceText.ChannelsAll, channels)
-        : TextLookup.Format(DeviceText.ChannelsPartial, channels - failed, failed);
+        ? TextLookup.FormatCount(channels, DeviceText.ChannelCountOne, DeviceText.ChannelCountMany)
+        : TextLookup.Format(DeviceText.ChannelsPartial,
+            TextLookup.FormatCount(channels - failed, DeviceText.ChannelsReadOne, DeviceText.ChannelsReadMany),
+            TextLookup.FormatCount(failed, DeviceText.ChannelsNotAvailableOne, DeviceText.ChannelsNotAvailableMany));
 
     /// <summary>The abbreviated days of the week, from Monday: read at every use, in the interface language.</summary>
     private static string[] DayNames =>
@@ -240,7 +247,7 @@ public static class DeviceSummary
         if (total == 0) return DeviceText.MotionGridNotAvailable;
         return active == total
             ? TextLookup.Format(DeviceText.MotionWholeImage, rows, cols)
-            : TextLookup.Format(DeviceText.MotionCells, active, total, rows, cols, (double)active / total);
+            : TextLookup.Format(TextLookup.Plural(active, DeviceText.MotionCellsOne, DeviceText.MotionCellsMany), active, total, rows, cols, (double)active / total);
     }
 
     // ------------------------------------------------------------------ Sessions

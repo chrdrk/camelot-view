@@ -52,6 +52,8 @@ First public version. What the program does at this point:
 - The interface is in English and Italian. It follows the Windows display language;
   Settings → "Startup and exit" → "Interface language" picks one, and `--lang <en|it>`
   on the command line wins over both. A change takes effect at the next start.
+- Counts agree with their noun in both languages ("1 camera", "2 cameras"; "1 telecamera",
+  "2 telecamere").
 - Exported files follow the interface language: the recordings list CSV (column names,
   recording types, file name `recordings-<day>.csv` or `registrazioni-<day>.csv`) and the
   NVR diagnostics report (`nvr-diagnostics-<time>.txt` or `diagnostica-nvr-<time>.txt`).

@@ -442,7 +442,7 @@ public sealed class CameraService : IDisposable
 
     /// <summary>
     /// RTSP address, credentials included, the channel is playing, or null if it never
-    /// started. It must not be written to the log: use <see cref="MaskCredentials"/>.
+    /// started. It must not be written to the log: use <see cref="LogWriter.MaskCredentials"/>.
     /// </summary>
     public string? GetActiveUrl(int channel)
     {

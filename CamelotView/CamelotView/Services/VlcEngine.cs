@@ -48,8 +48,8 @@ public static class VlcEngine
             "--rtsp-frame-buffer-size=1000000", // frames up to 1 MB (default 250 kB)
             "--quiet",
             // By default the decoder opens one thread per core FOR EACH stream, each one with
-            // its own copies of the frames: with the graphics card decoding they are not needed,
-            // and without it two are enough (a Full HD stream costs 5% of a fast core). Measured with 6
+            // its own copies of the frames: they are not needed when the graphics card decodes, and
+            // when the processor decodes two per stream are enough (a Full HD stream costs 5% of a fast core). Measured with 6
             // main streams: 1.88 GB -> 1.64 GB of RAM, still 25 frames/s with none lost
             "--avcodec-threads=2"
         };
@@ -183,8 +183,8 @@ public static class VlcEngine
     /// that is for the caller, and the app hangs forever. From that thread a pool thread
     /// therefore runs it and the wait happens here: the order of the commands stays the same
     /// and this wait lets cross-window messages through (tested: five view changes during
-    /// the start of the streams without hangs, against the hang at the second with the direct
-    /// Stop). From a background thread it stops directly.
+    /// the start of the streams without a hang, where calling Stop directly on the UI thread
+    /// hung the program at the second view change). From a background thread it stops directly.
     /// </summary>
     public static void StopAndWait(MediaPlayer player)
     {

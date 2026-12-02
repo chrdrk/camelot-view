@@ -181,7 +181,7 @@ public sealed class MotionDetectionService : IMotionSource
     /// in grayscale the comparison costs very little; the old round-robin with N channels
     /// made the round (N x interval) longer than the cooldown, losing motion events.
     /// An error on one channel stops neither the other channels nor the following rounds. The timer calls it;
-    /// it is public for the tests, which call it without waiting for the timer.
+    /// it is internal so that the tests can call it without waiting for the timer.
     /// </summary>
     internal void AnalyzeOnce() => Guarded("analysis round", () =>
     {

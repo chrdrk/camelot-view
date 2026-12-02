@@ -66,7 +66,7 @@ public static class NvrDiagnostics
         sb.AppendLine(Inv, $"{SettingsText.ReportSerial,-Label}{info.SerialNumber}");
         sb.AppendLine(Inv, $"{SettingsText.ReportChannels,-Label}{info.ChannelCount}");
         sb.AppendLine(Inv, $"{SettingsText.ReportPorts,-Label}HTTP {info.HttpPort}, RTSP {info.RtspPort}, RTMP {info.RtmpPort}, DVR {info.DvrPort}");
-        sb.AppendLine(Inv, $"{SettingsText.ReportAlarms,-Label}{F(SettingsText.ReportAlarmCounts, info.AlarmInCount, info.AlarmOutCount)}");
+        sb.AppendLine(Inv, $"{SettingsText.ReportAlarms,-Label}{DeviceSummary.AlarmInputsOutputs(info.AlarmInCount, info.AlarmOutCount)}");
         sb.AppendLine(Inv, $"{SettingsText.ReportSmart,-Label}{(info.SupportSmart ? SettingsText.ReportSupported : SettingsText.ReportNo)}");
         sb.AppendLine(Inv, $"{SettingsText.ReportDeclaredIps,-Label}{string.Join(", ", info.NvrIps)}");
     }
@@ -80,7 +80,7 @@ public static class NvrDiagnostics
             var ipc = c.HasIpc ? $"{c.IpcIp}:{c.IpcPort} proto={c.IpcProtocol}{(string.IsNullOrEmpty(c.IpcMac) ? "" : " mac=" + c.IpcMac)}" : SettingsText.ReportNoCamera;
             sb.AppendLine(Inv, $"CH{c.Channel:D2}  {c.Name,-32} {ipc}");
         }
-        sb.AppendLine(F(SettingsText.ReportChannelsTotal, channels.Count, channels.Count(c => c.HasIpc)));
+        sb.AppendLine(F(TextLookup.Plural(channels.Count, SettingsText.ReportChannelsTotalOne, SettingsText.ReportChannelsTotalMany), channels.Count, channels.Count(c => c.HasIpc)));
     }
 
     private static void AppendDisks(StringBuilder sb, List<DiskInfo> disks)
@@ -101,7 +101,7 @@ public static class NvrDiagnostics
             var last = g.Max(u => u.LoginTime);
             sb.AppendLine(Inv, $"{g.Key.LoginIp,-16} {g.Key.UserName,-12} x{g.Count(),-3} {(g.Key.IsLocal ? SettingsText.ReportLocal : SettingsText.ReportRemote)}  {F(SettingsText.ReportLastLogin, last)}");
         }
-        sb.AppendLine(F(SettingsText.ReportSessionsTotal, users.Count));
+        sb.AppendLine(F(TextLookup.Plural(users.Count, SettingsText.ReportSessionsTotalOne, SettingsText.ReportSessionsTotalMany), users.Count));
     }
 
     private static async Task AppendMotionAsync(StringBuilder sb, NvrApiService api, List<ChannelInfo> channels)

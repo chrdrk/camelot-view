@@ -264,12 +264,12 @@ public class ScheduledExitConfig
     [JsonPropertyName("shutdownPc")]
     public bool ShutdownPc { get; set; }
 
+    private static readonly string[] TimeFormats = { "HH:mm", "H:mm" };
+
     /// <summary>
     /// Parses a "HH:mm" time (also accepts "H:mm"). Invariant culture:
     /// the separator is always ":" regardless of the regional settings.
     /// </summary>
-    private static readonly string[] TimeFormats = { "HH:mm", "H:mm" };
-
     public static bool TryParseTime(string? text, out TimeSpan time)
     {
         time = default;

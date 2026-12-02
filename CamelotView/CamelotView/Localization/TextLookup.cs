@@ -38,4 +38,18 @@ internal static class TextLookup
     /// </summary>
     public static string Format(string format, params object?[] args) =>
         string.Format(CultureInfo.CurrentCulture, format, args);
+
+    /// <summary>
+    /// The form of a text that agrees with <paramref name="count"/>: <paramref name="one"/> for
+    /// exactly 1, <paramref name="many"/> for any other count, zero included. English and Italian
+    /// both have just these two forms, so a text that changes with a number has two keys
+    /// (<c>…One</c> and <c>…Many</c>); a language with more forms would need more than this.
+    /// </summary>
+    public static string Plural(int count, string one, string many) => count == 1 ? one : many;
+
+    /// <summary>
+    /// A text whose only value is the count (<c>"{0} cameras"</c>), in the form that agrees with
+    /// it: <see cref="Plural"/> and <see cref="Format"/> together.
+    /// </summary>
+    public static string FormatCount(int count, string one, string many) => Format(Plural(count, one, many), count);
 }

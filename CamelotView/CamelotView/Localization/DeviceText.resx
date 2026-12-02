@@ -142,7 +142,19 @@
     <value>Channel list not available</value>
   </data>
   <data name="CamerasOnChannels" xml:space="preserve">
-    <value>{0} cameras on {1} channels</value>
+    <value>{0} on {1}</value>
+  </data>
+  <data name="CameraCountOne" xml:space="preserve">
+    <value>{0} camera</value>
+  </data>
+  <data name="CameraCountMany" xml:space="preserve">
+    <value>{0} cameras</value>
+  </data>
+  <data name="ChannelCountOne" xml:space="preserve">
+    <value>{0} channel</value>
+  </data>
+  <data name="ChannelCountMany" xml:space="preserve">
+    <value>{0} channels</value>
   </data>
   <data name="NoChannelWithCamera" xml:space="preserve">
     <value>No channel with a camera</value>
@@ -157,7 +169,19 @@
     <value>No sessions reported</value>
   </data>
   <data name="SessionsFromOrigins" xml:space="preserve">
-    <value>{0} sessions from {1} origins</value>
+    <value>{0} from {1}</value>
+  </data>
+  <data name="SessionCountOne" xml:space="preserve">
+    <value>{0} session</value>
+  </data>
+  <data name="SessionCountMany" xml:space="preserve">
+    <value>{0} sessions</value>
+  </data>
+  <data name="OriginCountOne" xml:space="preserve">
+    <value>{0} origin</value>
+  </data>
+  <data name="OriginCountMany" xml:space="preserve">
+    <value>{0} origins</value>
   </data>
   <data name="RowAddress" xml:space="preserve">
     <value>Address</value>
@@ -343,16 +367,37 @@
     <value>status {0}</value>
   </data>
   <data name="DisksNonePresent" xml:space="preserve">
-    <value>{0} bays, no disk present</value>
+    <value>{0}, no disk present</value>
   </data>
   <data name="DisksSummary" xml:space="preserve">
-    <value>{0} disk(s) in {1} bays — {2} free of {3}</value>
+    <value>{0} in {1} — {2} free of {3}</value>
   </data>
-  <data name="ChannelsAll" xml:space="preserve">
-    <value>{0} channels</value>
+  <data name="DiskCountOne" xml:space="preserve">
+    <value>{0} disk</value>
+  </data>
+  <data name="DiskCountMany" xml:space="preserve">
+    <value>{0} disks</value>
+  </data>
+  <data name="BayCountOne" xml:space="preserve">
+    <value>{0} bay</value>
+  </data>
+  <data name="BayCountMany" xml:space="preserve">
+    <value>{0} bays</value>
   </data>
   <data name="ChannelsPartial" xml:space="preserve">
-    <value>{0} channels read, {1} not available</value>
+    <value>{0}, {1}</value>
+  </data>
+  <data name="ChannelsReadOne" xml:space="preserve">
+    <value>{0} channel read</value>
+  </data>
+  <data name="ChannelsReadMany" xml:space="preserve">
+    <value>{0} channels read</value>
+  </data>
+  <data name="ChannelsNotAvailableOne" xml:space="preserve">
+    <value>{0} not available</value>
+  </data>
+  <data name="ChannelsNotAvailableMany" xml:space="preserve">
+    <value>{0} not available</value>
   </data>
   <data name="DayMonday" xml:space="preserve">
     <value>Mon</value>
@@ -387,7 +432,10 @@
   <data name="MotionWholeImage" xml:space="preserve">
     <value>whole image ({0}×{1} cells)</value>
   </data>
-  <data name="MotionCells" xml:space="preserve">
+  <data name="MotionCellsOne" xml:space="preserve">
+    <value>{0} of {1} cells ({2}×{3}, {4:P0})</value>
+  </data>
+  <data name="MotionCellsMany" xml:space="preserve">
     <value>{0} of {1} cells ({2}×{3}, {4:P0})</value>
   </data>
   <data name="RecordModeNone" xml:space="preserve">

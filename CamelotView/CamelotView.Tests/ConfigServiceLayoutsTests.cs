@@ -15,7 +15,7 @@ public sealed class ConfigServiceLayoutsTests : IDisposable
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "CamelotView.Tests-" + Guid.NewGuid().ToString("N"));
     private string ConfigPath => Path.Combine(_dir, "config.json");
 
-    private ConfigService NewService() => new(ConfigPath, Path.Combine(_dir, "non-esiste.json"));
+    private ConfigService NewService() => new(ConfigPath, Path.Combine(_dir, "does-not-exist.json"));
 
     public void Dispose()
     {
@@ -59,9 +59,9 @@ public sealed class ConfigServiceLayoutsTests : IDisposable
         Assert.Empty(config.CustomLayouts);
         Assert.Equal(["grid", "wide", "focus", "fullscreen"], LayoutCatalog.BarKeys(config));
         Assert.Equal(["preset:Notte"], LayoutCatalog.OtherEntries(config).Select(e => e.Key));
-        var notte = Assert.Single(config.LayoutPresets);
-        Assert.Equal(("wide", 1, 2, 0, 1), (notte.LayoutType, notte.FocusCamera, notte.Positions[1], notte.Positions[2], notte.Positions[3]));
-        Assert.Equal([2], notte.HiddenChannels);
+        var night = Assert.Single(config.LayoutPresets);
+        Assert.Equal(("wide", 1, 2, 0, 1), (night.LayoutType, night.FocusCamera, night.Positions[1], night.Positions[2], night.Positions[3]));
+        Assert.Equal([2], night.HiddenChannels);
 
         // The live view starts again as it was and the named layout applies as before
         var live = new LiveLayoutViewModel(config, () => { });

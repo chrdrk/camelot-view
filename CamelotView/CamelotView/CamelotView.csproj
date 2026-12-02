@@ -20,7 +20,7 @@
     <!-- .NET (Roslyn) analyzers with the recommended rule set: the CAxxxx
          warnings show up at every build. It must be kept at zero warnings. -->
     <AnalysisMode>Recommended</AnalysisMode>
-    <!-- «Zero warnings» guaranteed by the compiler: a warning stops the build. The style rules
+    <!-- "Zero warnings" guaranteed by the compiler: a warning stops the build. The style rules
          chosen in .editorconfig (dead code, unused parameters) also apply at build time.
          Warnings about dependencies with known vulnerabilities (NU190x) stay warnings: they depend
          on an external list that changes, and must not prevent building code that has not changed. -->
@@ -28,7 +28,7 @@
     <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <!-- CA1716/CA1720: naming rules for libraries consumed by other languages
-         (VB: «Stop», «Object»). This is an application, not a library. -->
+         (VB: "Stop", "Object"). This is an application, not a library. -->
     <NoWarn>$(NoWarn);CA1716;CA1720</NoWarn>
     <FileVersion>1.0.0</FileVersion>
     <InformationalVersion>1.0.0</InformationalVersion>

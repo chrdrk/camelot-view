@@ -138,7 +138,10 @@
   <data name="DirectIpsNotRead" xml:space="preserve">
     <value>Indirizzi non ancora letti: esegui «Test connessione» nella scheda NVR, poi torna qui.</value>
   </data>
-  <data name="DirectIpsFilled" xml:space="preserve">
+  <data name="DirectIpsFilledOne" xml:space="preserve">
+    <value>{0} telecamera compilata con l'indirizzo dell'NVR. Vale da «Salva».</value>
+  </data>
+  <data name="DirectIpsFilledMany" xml:space="preserve">
     <value>{0} telecamere compilate con gli indirizzi dell'NVR. Vale da «Salva».</value>
   </data>
   <data name="DirectIpsCleared" xml:space="preserve">
@@ -171,10 +174,16 @@
   <data name="ErrorWithMessage" xml:space="preserve">
     <value>Errore: {0}</value>
   </data>
-  <data name="ChannelsWithCamera" xml:space="preserve">
+  <data name="ChannelsWithCameraOne" xml:space="preserve">
+    <value>{0} canale, {1} con telecamera.</value>
+  </data>
+  <data name="ChannelsWithCameraMany" xml:space="preserve">
     <value>{0} canali, {1} con telecamera.</value>
   </data>
-  <data name="ChannelsDetected" xml:space="preserve">
+  <data name="ChannelsDetectedOne" xml:space="preserve">
+    <value>{0} canale rilevato.</value>
+  </data>
+  <data name="ChannelsDetectedMany" xml:space="preserve">
     <value>{0} canali rilevati.</value>
   </data>
   <data name="TakesEffectOnSave" xml:space="preserve">
@@ -486,9 +495,6 @@
   <data name="ReportAlarms" xml:space="preserve">
     <value>Allarmi:</value>
   </data>
-  <data name="ReportAlarmCounts" xml:space="preserve">
-    <value>{0} ingressi, {1} uscite</value>
-  </data>
   <data name="ReportSmart" xml:space="preserve">
     <value>Smart/IA:</value>
   </data>
@@ -507,7 +513,10 @@
   <data name="ReportNoCamera" xml:space="preserve">
     <value>(nessuna telecamera)</value>
   </data>
-  <data name="ReportChannelsTotal" xml:space="preserve">
+  <data name="ReportChannelsTotalOne" xml:space="preserve">
+    <value>Totale: {0} canale, {1} con telecamera associata</value>
+  </data>
+  <data name="ReportChannelsTotalMany" xml:space="preserve">
     <value>Totale: {0} canali, {1} con telecamera associata</value>
   </data>
   <data name="ReportDisksHeader" xml:space="preserve">
@@ -537,7 +546,10 @@
   <data name="ReportLastLogin" xml:space="preserve">
     <value>ultimo login {0}</value>
   </data>
-  <data name="ReportSessionsTotal" xml:space="preserve">
+  <data name="ReportSessionsTotalOne" xml:space="preserve">
+    <value>Totale: {0} voce. Nota: ogni login HTTP aggiunge una voce e l'NVR non espone un logout; l'app fa un solo login per operazione.</value>
+  </data>
+  <data name="ReportSessionsTotalMany" xml:space="preserve">
     <value>Totale: {0} voci. Nota: ogni login HTTP aggiunge una voce e l'NVR non espone un logout; l'app fa un solo login per operazione.</value>
   </data>
   <data name="ReportMotionHeader" xml:space="preserve">

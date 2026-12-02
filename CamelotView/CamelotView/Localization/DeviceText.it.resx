@@ -142,7 +142,19 @@
     <value>Elenco canali non disponibile</value>
   </data>
   <data name="CamerasOnChannels" xml:space="preserve">
-    <value>{0} telecamere su {1} canali</value>
+    <value>{0} su {1}</value>
+  </data>
+  <data name="CameraCountOne" xml:space="preserve">
+    <value>{0} telecamera</value>
+  </data>
+  <data name="CameraCountMany" xml:space="preserve">
+    <value>{0} telecamere</value>
+  </data>
+  <data name="ChannelCountOne" xml:space="preserve">
+    <value>{0} canale</value>
+  </data>
+  <data name="ChannelCountMany" xml:space="preserve">
+    <value>{0} canali</value>
   </data>
   <data name="NoChannelWithCamera" xml:space="preserve">
     <value>Nessun canale con telecamera</value>
@@ -157,7 +169,19 @@
     <value>Nessuna sessione riportata</value>
   </data>
   <data name="SessionsFromOrigins" xml:space="preserve">
-    <value>{0} sessioni da {1} origini</value>
+    <value>{0} da {1}</value>
+  </data>
+  <data name="SessionCountOne" xml:space="preserve">
+    <value>{0} sessione</value>
+  </data>
+  <data name="SessionCountMany" xml:space="preserve">
+    <value>{0} sessioni</value>
+  </data>
+  <data name="OriginCountOne" xml:space="preserve">
+    <value>{0} origine</value>
+  </data>
+  <data name="OriginCountMany" xml:space="preserve">
+    <value>{0} origini</value>
   </data>
   <data name="RowAddress" xml:space="preserve">
     <value>Indirizzo</value>
@@ -343,16 +367,37 @@
     <value>stato {0}</value>
   </data>
   <data name="DisksNonePresent" xml:space="preserve">
-    <value>{0} alloggiamenti, nessun disco presente</value>
+    <value>{0}, nessun disco presente</value>
   </data>
   <data name="DisksSummary" xml:space="preserve">
-    <value>{0} disco/i su {1} alloggiamenti — {2} liberi su {3}</value>
+    <value>{0} su {1} — {2} liberi su {3}</value>
   </data>
-  <data name="ChannelsAll" xml:space="preserve">
-    <value>{0} canali</value>
+  <data name="DiskCountOne" xml:space="preserve">
+    <value>{0} disco</value>
+  </data>
+  <data name="DiskCountMany" xml:space="preserve">
+    <value>{0} dischi</value>
+  </data>
+  <data name="BayCountOne" xml:space="preserve">
+    <value>{0} alloggiamento</value>
+  </data>
+  <data name="BayCountMany" xml:space="preserve">
+    <value>{0} alloggiamenti</value>
   </data>
   <data name="ChannelsPartial" xml:space="preserve">
-    <value>{0} canali letti, {1} non disponibili</value>
+    <value>{0}, {1}</value>
+  </data>
+  <data name="ChannelsReadOne" xml:space="preserve">
+    <value>{0} canale letto</value>
+  </data>
+  <data name="ChannelsReadMany" xml:space="preserve">
+    <value>{0} canali letti</value>
+  </data>
+  <data name="ChannelsNotAvailableOne" xml:space="preserve">
+    <value>{0} non disponibile</value>
+  </data>
+  <data name="ChannelsNotAvailableMany" xml:space="preserve">
+    <value>{0} non disponibili</value>
   </data>
   <data name="DayMonday" xml:space="preserve">
     <value>Lun</value>
@@ -387,7 +432,10 @@
   <data name="MotionWholeImage" xml:space="preserve">
     <value>tutta l'immagine ({0}×{1} celle)</value>
   </data>
-  <data name="MotionCells" xml:space="preserve">
+  <data name="MotionCellsOne" xml:space="preserve">
+    <value>{0} cella su {1} ({2}×{3}, {4:P0})</value>
+  </data>
+  <data name="MotionCellsMany" xml:space="preserve">
     <value>{0} celle su {1} ({2}×{3}, {4:P0})</value>
   </data>
   <data name="RecordModeNone" xml:space="preserve">

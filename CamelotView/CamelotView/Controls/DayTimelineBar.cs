@@ -86,8 +86,8 @@ public class DayTimelineBar : FrameworkElement
             var segments = Segments?.ToList() ?? [];
             if (segments.Count == 0) return RecordingsText.NoRecordings;
             var shown = segments.Take(6).Select(s => $"{s.Start:hh\\:mm\\:ss} → {s.End:hh\\:mm\\:ss} {s.TypeLabel}");
-            var more = segments.Count > 6 ? TextLookup.Format(RecordingsText.MoreSegments, segments.Count - 6) : string.Empty;
-            return TextLookup.Format(RecordingsText.TimelineDescription, segments.Count, string.Join(", ", shown), more);
+            var more = segments.Count > 6 ? TextLookup.FormatCount(segments.Count - 6, RecordingsText.MoreSegmentsOne, RecordingsText.MoreSegmentsMany) : string.Empty;
+            return TextLookup.Format(TextLookup.Plural(segments.Count, RecordingsText.TimelineDescriptionOne, RecordingsText.TimelineDescriptionMany), segments.Count, string.Join(", ", shown), more);
         }
     }
 

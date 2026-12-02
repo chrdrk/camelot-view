@@ -111,7 +111,10 @@
   <data name="StatusAutostartCountdown" xml:space="preserve">
     <value>Started with Windows: connecting to the NVR in {0} s</value>
   </data>
-  <data name="StatusLayoutShown" xml:space="preserve">
+  <data name="StatusLayoutShownOne" xml:space="preserve">
+    <value>Layout “{0}”: {1} camera</value>
+  </data>
+  <data name="StatusLayoutShownMany" xml:space="preserve">
     <value>Layout “{0}”: {1} cameras</value>
   </data>
   <data name="StatusFullscreenHint" xml:space="preserve">
@@ -153,10 +156,16 @@
   <data name="ConnectionNotConfigured" xml:space="preserve">
     <value>No device configured</value>
   </data>
-  <data name="ConnectionStreams" xml:space="preserve">
+  <data name="ConnectionStreamsOne" xml:space="preserve">
+    <value>{0} · {1}/{2} stream</value>
+  </data>
+  <data name="ConnectionStreamsMany" xml:space="preserve">
     <value>{0} · {1}/{2} streams</value>
   </data>
-  <data name="StreamErrors" xml:space="preserve">
+  <data name="StreamErrorsOne" xml:space="preserve">
+    <value>{0} stream in error: reconnecting automatically</value>
+  </data>
+  <data name="StreamErrorsMany" xml:space="preserve">
     <value>{0} streams in error: reconnecting automatically</value>
   </data>
   <data name="MotionCameraFallback" xml:space="preserve">

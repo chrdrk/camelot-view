@@ -1,8 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Tests of the parts without interface or network: reading the AntsComb container,
-       MPEG-TS packaging, building the URLs. The data is synthetic: no real recordings
-       enter the repo.
+  <!-- Tests without a device and without opening windows: the logic without interface
+       (recordings, layouts, motion, configuration, the recorder's answers read from
+       hand-written JSON), the view models and the data bindings of their views, the
+       texts in both languages, the project rules read from the sources, and the RTSP
+       sessions opened by hand against a fake recorder listening only on this PC. The data
+       is synthetic: no real recordings enter the repo.
        Run with: dotnet test (from the solution folder). -->
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>

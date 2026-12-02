@@ -66,7 +66,10 @@
   <data name="DayInFuture" xml:space="preserve">
     <value>The chosen day is in the future</value>
   </data>
-  <data name="Searching" xml:space="preserve">
+  <data name="SearchingOne" xml:space="preserve">
+    <value>Searching {0} camera…</value>
+  </data>
+  <data name="SearchingMany" xml:space="preserve">
     <value>Searching {0} cameras…</value>
   </data>
   <data name="SearchCancelled" xml:space="preserve">
@@ -81,7 +84,10 @@
   <data name="NoRecordingsOnDay" xml:space="preserve">
     <value>No recordings on {0:dddd d MMMM yyyy}</value>
   </data>
-  <data name="DaySummary" xml:space="preserve">
+  <data name="DaySummaryOne" xml:space="preserve">
+    <value>{0:dddd d MMMM yyyy}: {1} segment, {2} recorded, {3} with motion</value>
+  </data>
+  <data name="DaySummaryMany" xml:space="preserve">
     <value>{0:dddd d MMMM yyyy}: {1} segments, {2} recorded, {3} with motion</value>
   </data>
   <data name="NoResults" xml:space="preserve">
@@ -120,10 +126,16 @@
   <data name="NoRecordings" xml:space="preserve">
     <value>No recordings</value>
   </data>
-  <data name="MoreSegments" xml:space="preserve">
+  <data name="MoreSegmentsOne" xml:space="preserve">
     <value> and {0} more</value>
   </data>
-  <data name="TimelineDescription" xml:space="preserve">
+  <data name="MoreSegmentsMany" xml:space="preserve">
+    <value> and {0} more</value>
+  </data>
+  <data name="TimelineDescriptionOne" xml:space="preserve">
+    <value>{0} recorded segment: {1}{2}. Choose a time to play from there</value>
+  </data>
+  <data name="TimelineDescriptionMany" xml:space="preserve">
     <value>{0} recorded segments: {1}{2}. Choose a time to play from there</value>
   </data>
   <data name="TimelineTipPlayFromHere" xml:space="preserve">
@@ -147,7 +159,10 @@
   <data name="OthersNotRecorded" xml:space="preserve">
     <value>The other checked cameras have no recordings in this range: playing this one only</value>
   </data>
-  <data name="TogetherLeftOut" xml:space="preserve">
+  <data name="TogetherLeftOutOne" xml:space="preserve">
+    <value> · {0} checked with no recording in this range</value>
+  </data>
+  <data name="TogetherLeftOutMany" xml:space="preserve">
     <value> · {0} checked with no recording in this range</value>
   </data>
   <data name="TileQualityTooltip" xml:space="preserve">
@@ -168,7 +183,10 @@
   <data name="RecorderStartedNoCamera" xml:space="preserve">
     <value>The recorder did not start any camera</value>
   </data>
-  <data name="StartedCamerasOfTotal" xml:space="preserve">
+  <data name="StartedCamerasOfTotalOne" xml:space="preserve">
+    <value> · {0} of {1} cameras started</value>
+  </data>
+  <data name="StartedCamerasOfTotalMany" xml:space="preserve">
     <value> · {0} of {1} cameras started</value>
   </data>
   <data name="PlayPauseTooltip" xml:space="preserve">

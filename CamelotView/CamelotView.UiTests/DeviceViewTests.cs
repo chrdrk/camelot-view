@@ -46,7 +46,7 @@ public sealed class DeviceViewTests(ITestOutputHelper output)
         WaitForGlobalStatus(app, s => s.StartsWith("Updated at", StringComparison.Ordinal));
         Assert.Equal("3 cameras on 5 channels", app.Text("ChannelsStatusText"));
         Assert.Equal("Accounts: 2", app.Text("UsersStatusText"));
-        Assert.Equal("1 sessions from 1 origins", app.Text("SessionsStatusText"));
+        Assert.Equal("1 session from 1 origin", app.Text("SessionsStatusText"));
         Assert.Equal("", app.Text("DeviceStatusText"));
         // In the channel table only those with a camera
         Assert.Equal(3, Rows(app, "ChannelsGrid"));

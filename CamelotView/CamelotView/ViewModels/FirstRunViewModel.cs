@@ -254,7 +254,7 @@ public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
 
         CameraCount = count.ToString(CultureInfo.InvariantCulture);
         var outOf = bound.Count > 0 && bound.Count < channels.Count ? TextLookup.Format(SetupText.OutOfChannels, channels.Count) : string.Empty;
-        TestResult.Succeeded(TextLookup.Format(SetupText.ChannelsToConfigure, message, count, outOf));
+        TestResult.Succeeded(TextLookup.Format(TextLookup.Plural(count, SetupText.ChannelsToConfigureOne, SetupText.ChannelsToConfigureMany), message, count, outOf));
     }
 
     /// <summary>The channel the video is tested on: the first read from the recorder, otherwise the first.</summary>

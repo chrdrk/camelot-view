@@ -7,7 +7,7 @@ using CamelotView.Windows;
 namespace CamelotView.Controls;
 
 /// <summary>
-/// «Layouts» view. List, bar, actions and editor live in <see cref="LayoutsViewModel"/>;
+/// "Layouts" view. List, bar, actions and editor live in <see cref="LayoutsViewModel"/>;
 /// what remains here is the creation of the model and the modal windows it needs (confirmation and name).
 /// </summary>
 public partial class LayoutsView : UserControl

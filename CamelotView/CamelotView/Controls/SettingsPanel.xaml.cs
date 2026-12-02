@@ -11,7 +11,7 @@ using CamelotView.ViewModels;
 namespace CamelotView.Controls;
 
 /// <summary>
-/// «Settings» view. Fields, validation, saving and commands live in
+/// "Settings" view. Fields, validation, saving and commands live in
 /// <see cref="SettingsViewModel"/>; what remains here is the creation of the model with its real
 /// dependencies, the password bridge (the <see cref="PasswordBox"/> does not data-bind), the
 /// file chooser window and the focus on the field to correct when "Save" is rejected.

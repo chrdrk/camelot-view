@@ -57,8 +57,10 @@ public static class LiveText
     public static string OpenLogTooltip => Get();
     /// <summary>{0} = seconds left.</summary>
     public static string StatusAutostartCountdown => Get();
-    /// <summary>{0} = layout name, {1} = number of tiles.</summary>
-    public static string StatusLayoutShown => Get();
+    /// <summary>{0} = layout name, {1} = number of tiles (1).</summary>
+    public static string StatusLayoutShownOne => Get();
+    /// <summary>{0} = layout name, {1} = number of tiles (not 1).</summary>
+    public static string StatusLayoutShownMany => Get();
     public static string StatusFullscreenHint => Get();
     public static string StatusFullscreenOff => Get();
     public static string StatusPerformanceTestNoCameras => Get();
@@ -74,10 +76,14 @@ public static class LiveText
     public static string CaptionLayouts => Get();
     public static string ConnectionDirectCameras => Get();
     public static string ConnectionNotConfigured => Get();
-    /// <summary>{0} = source, {1} = connected streams, {2} = streams on screen.</summary>
-    public static string ConnectionStreams => Get();
-    /// <summary>{0} = streams in error.</summary>
-    public static string StreamErrors => Get();
+    /// <summary>{0} = source, {1} = connected streams, {2} = streams on screen (1).</summary>
+    public static string ConnectionStreamsOne => Get();
+    /// <summary>{0} = source, {1} = connected streams, {2} = streams on screen (not 1).</summary>
+    public static string ConnectionStreamsMany => Get();
+    /// <summary>{0} = streams in error (1).</summary>
+    public static string StreamErrorsOne => Get();
+    /// <summary>{0} = streams in error (not 1).</summary>
+    public static string StreamErrorsMany => Get();
     /// <summary>{0} = channel of a camera without a name.</summary>
     public static string MotionCameraFallback => Get();
     /// <summary>{0} = camera name, {1} = time of the event.</summary>

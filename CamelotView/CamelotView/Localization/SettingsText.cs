@@ -63,8 +63,10 @@ public static class SettingsText
     /// <summary>{0} = channel number, {1} = the address as typed.</summary>
     public static string DirectIpInvalid => Get();
     public static string DirectIpsNotRead => Get();
-    /// <summary>{0} = number of cameras.</summary>
-    public static string DirectIpsFilled => Get();
+    /// <summary>{0} = number of cameras (1).</summary>
+    public static string DirectIpsFilledOne => Get();
+    /// <summary>{0} = number of cameras (not 1).</summary>
+    public static string DirectIpsFilledMany => Get();
     public static string DirectIpsCleared => Get();
     public static string RecorderAddressMissing => Get();
     public static string ReadingRecorderList => Get();
@@ -80,10 +82,14 @@ public static class SettingsText
     public static string ReportSaved => Get();
     /// <summary>{0} = the error.</summary>
     public static string ErrorWithMessage => Get();
-    /// <summary>{0} = channels, {1} = channels with a camera.</summary>
-    public static string ChannelsWithCamera => Get();
-    /// <summary>{0} = channels.</summary>
-    public static string ChannelsDetected => Get();
+    /// <summary>{0} = channels (1), {1} = channels with a camera.</summary>
+    public static string ChannelsWithCameraOne => Get();
+    /// <summary>{0} = channels (not 1), {1} = channels with a camera.</summary>
+    public static string ChannelsWithCameraMany => Get();
+    /// <summary>{0} = channels (1).</summary>
+    public static string ChannelsDetectedOne => Get();
+    /// <summary>{0} = channels (not 1).</summary>
+    public static string ChannelsDetectedMany => Get();
     public static string TakesEffectOnSave => Get();
 
     // Camera list resync (the sentence after a read from the recorder)
@@ -221,16 +227,16 @@ public static class SettingsText
     public static string ReportChannels => Get();
     public static string ReportPorts => Get();
     public static string ReportAlarms => Get();
-    /// <summary>{0} = alarm inputs, {1} = alarm outputs.</summary>
-    public static string ReportAlarmCounts => Get();
     public static string ReportSmart => Get();
     public static string ReportSupported => Get();
     public static string ReportNo => Get();
     public static string ReportDeclaredIps => Get();
     public static string ReportChannelsHeader => Get();
     public static string ReportNoCamera => Get();
-    /// <summary>{0} = channels, {1} = channels with a camera.</summary>
-    public static string ReportChannelsTotal => Get();
+    /// <summary>{0} = channels (1), {1} = channels with a camera.</summary>
+    public static string ReportChannelsTotalOne => Get();
+    /// <summary>{0} = channels (not 1), {1} = channels with a camera.</summary>
+    public static string ReportChannelsTotalMany => Get();
     public static string ReportDisksHeader => Get();
     /// <summary>{0} = disk number, {1} = capacity, {2} = free space (GB), {3} = status code, {4} = recording or not.</summary>
     public static string ReportDisk => Get();
@@ -242,8 +248,10 @@ public static class SettingsText
     public static string ReportRemote => Get();
     /// <summary>{0} = time of the last login, as the recorder writes it.</summary>
     public static string ReportLastLogin => Get();
-    /// <summary>{0} = entries.</summary>
-    public static string ReportSessionsTotal => Get();
+    /// <summary>{0} = entries (1).</summary>
+    public static string ReportSessionsTotalOne => Get();
+    /// <summary>{0} = entries (not 1).</summary>
+    public static string ReportSessionsTotalMany => Get();
     public static string ReportMotionHeader => Get();
     public static string ReportReadFailed => Get();
     public static string ReportMotionOn => Get();

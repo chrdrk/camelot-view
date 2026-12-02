@@ -4,7 +4,7 @@ namespace CamelotView.Tests;
 
 /// <summary>
 /// The architecture rules written in CLAUDE.md, checked on the sources: whoever breaks one
-/// makes the test build fail instead of finding out from a fault. They are checks on the text
+/// makes the test run fail instead of finding out from a fault. They are checks on the text
 /// of the code (comments excluded), not on its meaning: they recognize the forms used in the
 /// project, not every possible way of getting around them.
 /// </summary>

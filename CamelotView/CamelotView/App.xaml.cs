@@ -88,8 +88,8 @@ public partial class App : Application
         // --verbose: the detail too in the log (clicks, internal steps), to investigate a problem
         if (e.Args.Any(a => a.Equals("--verbose", StringComparison.OrdinalIgnoreCase)))
             Log.MinimumLevel = LogLevel.Debug;
-        var versione = Assembly.GetExecutingAssembly().GetName().Version;
-        Log.Info("App", $"=== Camelot View 101 {versione} started ===");
+        var version = Assembly.GetExecutingAssembly().GetName().Version;
+        Log.Info("App", $"=== Camelot View 101 {version} started ===");
         // Wrong data bindings in the log, as [Binding] warnings: on its own WPF stays silent
         BindingErrorListener.Register();
 

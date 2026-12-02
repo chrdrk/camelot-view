@@ -38,7 +38,7 @@ public sealed partial class AppSession : IDisposable
         _lock = launchLock;
         _folder = folder;
         Recorder = recorder;
-        ConfigPath = Path.Combine(folder, "config-prova.json");
+        ConfigPath = Path.Combine(folder, "config-test.json");
     }
 
     public Process Process { get; private set; } = null!;
@@ -49,7 +49,7 @@ public sealed partial class AppSession : IDisposable
     public string ConfigPath { get; }
 
     /// <summary>Where the program saves exports and snapshots (<c>--output-dir</c>), in the test folder.</summary>
-    public string OutputFolder => Path.Combine(_folder, "uscita");
+    public string OutputFolder => Path.Combine(_folder, "output");
 
     public AppLog Log { get; private set; } = null!;
 
@@ -300,7 +300,7 @@ public sealed partial class AppSession : IDisposable
 
     // ------------------------------------------------------------------ status bar and streams
 
-    // "n/n streams" in English, "n/n stream" in Italian (ItalianInterfaceTests)
+    // "n/n streams" in English ("n/1 stream" with one stream on screen), "n/n stream" in Italian (ItalianInterfaceTests)
     [GeneratedRegex(@"(\d+)/(\d+) streams?")]
     private static partial Regex StreamCounter();
 

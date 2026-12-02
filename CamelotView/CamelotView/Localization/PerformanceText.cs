@@ -13,11 +13,15 @@ public static class PerformanceText
 
     // Window
     public static string WindowTitle => Get();
-    /// <summary>{0} = cameras on screen.</summary>
-    public static string RunningText => Get();
+    /// <summary>{0} = cameras on screen (1).</summary>
+    public static string RunningTextOne => Get();
+    /// <summary>{0} = cameras on screen (not 1).</summary>
+    public static string RunningTextMany => Get();
     public static string WaitingForStreams => Get();
-    /// <summary>{0} = seconds.</summary>
-    public static string PcLoadRemaining => Get();
+    /// <summary>{0} = seconds (1).</summary>
+    public static string PcLoadRemainingOne => Get();
+    /// <summary>{0} = seconds (not 1).</summary>
+    public static string PcLoadRemainingMany => Get();
     /// <summary>{0} = camera names, comma separated.</summary>
     public static string CheckingStreams => Get();
 
@@ -59,8 +63,10 @@ public static class PerformanceText
     /// <summary>{0} = free memory.</summary>
     public static string MemoryAlmostFull => Get();
     public static string SuggestCloseProgramsMemory => Get();
-    /// <summary>{0} = cameras.</summary>
-    public static string CamerasNotPlaying => Get();
+    /// <summary>{0} = cameras (1).</summary>
+    public static string CamerasNotPlayingOne => Get();
+    /// <summary>{0} = cameras (not 1).</summary>
+    public static string CamerasNotPlayingMany => Get();
     /// <summary>{0} = cameras without stutter, {1} = cameras measured, {2} = processor.</summary>
     public static string IsolatedHandlesLayout => Get();
     /// <summary>{0} = frames lost.</summary>
@@ -68,10 +74,14 @@ public static class PerformanceText
     /// <summary>{0} = cameras that stutter, {1} = worst frames lost.</summary>
     public static string IsolatedSomeStutter => Get();
     public static string SuggestCheckEncoding => Get();
-    /// <summary>{0} = cameras that stutter, {1} = cameras measured, {2} = worst frames lost.</summary>
-    public static string PcCannotKeepUp => Get();
-    /// <summary>{0} = cameras measured.</summary>
-    public static string HandlesLayoutNoStutter => Get();
+    /// <summary>{0} = cameras that stutter (1), {1} = cameras measured, {2} = worst frames lost.</summary>
+    public static string PcCannotKeepUpOne => Get();
+    /// <summary>{0} = cameras that stutter (not 1), {1} = cameras measured, {2} = worst frames lost.</summary>
+    public static string PcCannotKeepUpMany => Get();
+    /// <summary>{0} = cameras measured (1).</summary>
+    public static string HandlesLayoutNoStutterOne => Get();
+    /// <summary>{0} = cameras measured (not 1).</summary>
+    public static string HandlesLayoutNoStutterMany => Get();
     /// <summary>{0} = processor.</summary>
     public static string CpuBusy => Get();
     public static string SuggestCloseHeavyPrograms => Get();
@@ -87,14 +97,20 @@ public static class PerformanceText
     public static string SuggestOtherGpu => Get();
     public static string SuggestTurnOffHardwareDecoding => Get();
     public static string SuggestUpdateDrivers => Get();
-    /// <summary>{0} = seconds.</summary>
-    public static string SharedGaps => Get();
+    /// <summary>{0} = seconds (1).</summary>
+    public static string SharedGapsOne => Get();
+    /// <summary>{0} = seconds (not 1).</summary>
+    public static string SharedGapsMany => Get();
     public static string SuggestLightenRecorder => Get();
-    /// <summary>{0} = cameras.</summary>
-    public static string StreamsWithGaps => Get();
+    /// <summary>{0} = cameras (1).</summary>
+    public static string StreamsWithGapsOne => Get();
+    /// <summary>{0} = cameras (not 1).</summary>
+    public static string StreamsWithGapsMany => Get();
     public static string SuggestCheckNetworkRecorder => Get();
-    /// <summary>{0} = cameras.</summary>
-    public static string ExcludedSome => Get();
+    /// <summary>{0} = cameras (1).</summary>
+    public static string ExcludedOne => Get();
+    /// <summary>{0} = cameras (not 1).</summary>
+    public static string ExcludedMany => Get();
     public static string ExcludedAll => Get();
 
     // Result as text (Copy result)
@@ -143,8 +159,10 @@ public static class PerformanceText
     public static string ArrivalNotChecked => Get();
     public static string HeadlineNotChecked => Get();
     public static string HeadlineAllComplete => Get();
-    /// <summary>{0} = cameras checked.</summary>
-    public static string AllCompleteFinding => Get();
+    /// <summary>{0} = cameras checked (1).</summary>
+    public static string AllCompleteFindingOne => Get();
+    /// <summary>{0} = cameras checked (not 1).</summary>
+    public static string AllCompleteFindingMany => Get();
     /// <summary>{0} = cameras checked.</summary>
     public static string HeadlineOneIncomplete => Get();
     /// <summary>{0} = incomplete streams, {1} = cameras checked.</summary>
@@ -153,8 +171,10 @@ public static class PerformanceText
     public static string IncompleteStream => Get();
     public static string UpstreamFault => Get();
     public static string SuggestRestartCamera => Get();
-    /// <summary>{0} = streams.</summary>
-    public static string StreamsNotChecked => Get();
+    /// <summary>{0} = streams (1).</summary>
+    public static string StreamsNotCheckedOne => Get();
+    /// <summary>{0} = streams (not 1).</summary>
+    public static string StreamsNotCheckedMany => Get();
 
     private static string Get([CallerMemberName] string key = "") => TextLookup.Get(Resources, key);
 }

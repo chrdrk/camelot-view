@@ -13,7 +13,7 @@ public static class RecordingExportText
     /// <summary>Beyond this duration the export of a clip asks for confirmation.</summary>
     public const double LongClipMinutes = 30;
 
-    /// <summary>Estimate of the file size (measured: about 27 MB per minute on the main stream).</summary>
+    /// <summary>Estimate of the file size in MB per minute of the main stream: a little above the 27 MB measured.</summary>
     public const double EstimatedMbPerMinute = 28;
 
     public static string CsvFileName(DateOnly day) => TextLookup.Format(RecordingsText.CsvFileName, day);

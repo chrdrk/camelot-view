@@ -595,7 +595,7 @@ public sealed class RecordingsViewTests(ITestOutputHelper output)
         app.Find("PlaybackSnapshotButton").Invoke();
         Wait.For(() => page.Status.StartsWith("Saved ", StringComparison.Ordinal), TimeSpan.FromSeconds(10), () => $"snapshot not saved: «{page.Status}»");
         var name = page.Status["Saved ".Length..];
-        Assert.Matches($@"^Finta 1_{Today:yyyyMMdd}_01\d{{4}}\.png$", name);   // no «and copied to the clipboard»
+        Assert.Matches($@"^Finta 1_{Today:yyyyMMdd}_01\d{{4}}\.png$", name);   // no "and copied to the clipboard"
         var file = new FileInfo(Path.Combine(app.OutputFolder, name));
         Assert.True(file.Exists && file.Length > 0, $"snapshot missing or empty: {file.FullName}");
 

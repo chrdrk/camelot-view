@@ -6,7 +6,7 @@
 #
 # What it checks:
 #   1. secrets in the files being committed, with gitleaks (https://github.com/gitleaks/gitleaks), if
-#      it is installed: it looks for it in the PATH or where «git config hooks.gitleaks <path>» says;
+#      it is installed: it looks for it in the PATH or where "git config hooks.gitleaks <path>" says;
 #   2. formatting of the C# files being committed (rules of CamelotView/.editorconfig);
 #   3. build (warnings are errors) and tests.
 # Steps 2 and 3 are skipped if the commit does not touch the code.
@@ -33,8 +33,8 @@ if [ -z "$STAGED" ] && [ -z "$PRECOMMIT_FORCE_BUILD" ]; then
   exit 0
 fi
 
-# Below-normal priority, to leave the PC usable. «exit !errorlevel!» is needed because
-# «start /b» alone does not report the command's result.
+# Below-normal priority, to leave the PC usable. "exit !errorlevel!" is needed because
+# "start /b" alone does not report the command's result.
 run_low() {
   cmd //v:on //c "start /belownormal /wait /b $* & exit !errorlevel!" 2>&1
 }
@@ -57,7 +57,7 @@ fi
 # --- 3. build and tests, in a separate folder: it does not touch bin/obj of the work in progress
 #        and works even with the program open
 echo "pre-commit: build and tests..."
-# The git folder of this working copy: in an added copy («git worktree») .git is a file
+# The git folder of this working copy: in an added copy ("git worktree") .git is a file
 BUILD_DIR="$(git rev-parse --absolute-git-dir)/precommit-build"
 OUT=$(run_low dotnet test "$SOLUTION" -nologo -v q --artifacts-path "$BUILD_DIR")
 if [ $? -ne 0 ]; then

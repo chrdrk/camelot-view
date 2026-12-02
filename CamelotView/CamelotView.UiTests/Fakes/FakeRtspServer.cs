@@ -56,7 +56,12 @@ public sealed partial class FakeRtspServer : IDisposable
     public StreamSpec Main { get; init; } = new(640, 360, 25);
     public StreamSpec Sub { get; init; } = new(320, 180, 25);
 
-    /// <summary>Requests received per method, plus "401", "404", "without TEARDOWN".</summary>
+    /// <summary>
+    /// Requests received per method ("OPTIONS", "DESCRIBE", "SETUP", "PLAY", "TEARDOWN", …), plus:
+    /// "401" and "404" (requests refused, the fast format included when it is off), "TEARDOWN received"
+    /// (counted on arrival, before the answer, for live and playback sessions alike) and
+    /// "without TEARDOWN" (playing sessions whose connection closed without one).
+    /// </summary>
     public ConcurrentDictionary<string, int> Counts { get; } = new();
 
     public int OpenConnections => Volatile.Read(ref _openConnections);

@@ -16,7 +16,7 @@ public sealed class ConfigServiceTests : IDisposable
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "CamelotView.Tests-" + Guid.NewGuid().ToString("N"));
     private string ConfigPath => Path.Combine(_dir, "config.json");
 
-    private ConfigService NewService() => new(ConfigPath, Path.Combine(_dir, "non-esiste.json"));
+    private ConfigService NewService() => new(ConfigPath, Path.Combine(_dir, "does-not-exist.json"));
 
     public void Dispose()
     {

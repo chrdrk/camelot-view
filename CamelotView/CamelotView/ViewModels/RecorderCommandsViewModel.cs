@@ -112,8 +112,8 @@ public sealed partial class RecorderCommandsViewModel : ObservableObject
 
         var bound = channels.Count(c => c.HasIpc);
         var text = bound > 0 && bound < channels.Count
-            ? " — " + TextLookup.Format(SettingsText.ChannelsWithCamera, channels.Count, bound)
-            : " — " + TextLookup.Format(SettingsText.ChannelsDetected, channels.Count);
+            ? " — " + TextLookup.Format(TextLookup.Plural(channels.Count, SettingsText.ChannelsWithCameraOne, SettingsText.ChannelsWithCameraMany), channels.Count, bound)
+            : " — " + TextLookup.FormatCount(channels.Count, SettingsText.ChannelsDetectedOne, SettingsText.ChannelsDetectedMany);
 
         var plan = _cameras.ApplyRecorderChannels(channels, api.ChannelBindingsKnown);
         return text + " " + plan.Describe() + (plan.HasChanges ? " " + SettingsText.TakesEffectOnSave : string.Empty);

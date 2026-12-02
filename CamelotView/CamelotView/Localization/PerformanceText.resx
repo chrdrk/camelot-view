@@ -15,13 +15,19 @@
   <data name="WindowTitle" xml:space="preserve">
     <value>Performance test</value>
   </data>
-  <data name="RunningText" xml:space="preserve">
+  <data name="RunningTextOne" xml:space="preserve">
+    <value>Measuring the layout on screen ({0} camera): first whether this PC can handle it, then whether the stream reaches it whole. Leave the program as it is: no view changes during the test.</value>
+  </data>
+  <data name="RunningTextMany" xml:space="preserve">
     <value>Measuring the layout on screen ({0} cameras): first whether this PC can handle it, then whether the streams reach it whole. Leave the program as it is: no view changes during the test.</value>
   </data>
   <data name="WaitingForStreams" xml:space="preserve">
     <value>Waiting for the streams to settle…</value>
   </data>
-  <data name="PcLoadRemaining" xml:space="preserve">
+  <data name="PcLoadRemainingOne" xml:space="preserve">
+    <value>PC load: {0} second left</value>
+  </data>
+  <data name="PcLoadRemainingMany" xml:space="preserve">
     <value>PC load: {0} seconds left</value>
   </data>
   <data name="CheckingStreams" xml:space="preserve">
@@ -114,7 +120,10 @@
   <data name="SuggestCloseProgramsMemory" xml:space="preserve">
     <value>Close other programs; if it always happens, the PC has little RAM for this layout.</value>
   </data>
-  <data name="CamerasNotPlaying" xml:space="preserve">
+  <data name="CamerasNotPlayingOne" xml:space="preserve">
+    <value>{0} camera on screen was not playing and was not measured.</value>
+  </data>
+  <data name="CamerasNotPlayingMany" xml:space="preserve">
     <value>{0} cameras on screen were not playing and were not measured.</value>
   </data>
   <data name="IsolatedHandlesLayout" xml:space="preserve">
@@ -129,10 +138,16 @@
   <data name="SuggestCheckEncoding" xml:space="preserve">
     <value>For the cameras that stutter, check the encoding settings and the network; with a direct IP the stream bypasses the recorder.</value>
   </data>
-  <data name="PcCannotKeepUp" xml:space="preserve">
+  <data name="PcCannotKeepUpOne" xml:space="preserve">
+    <value>{0} camera out of {1} stutters even though the data arrives steadily (frames lost here: up to {2:0.#}%): it is this PC that cannot keep up.</value>
+  </data>
+  <data name="PcCannotKeepUpMany" xml:space="preserve">
     <value>{0} cameras out of {1} stutter even though the data arrives steadily (frames lost here: up to {2:0.#}%): it is this PC that cannot keep up.</value>
   </data>
-  <data name="HandlesLayoutNoStutter" xml:space="preserve">
+  <data name="HandlesLayoutNoStutterOne" xml:space="preserve">
+    <value>This PC handles the layout on screen without stutter: no frames lost on {0} camera.</value>
+  </data>
+  <data name="HandlesLayoutNoStutterMany" xml:space="preserve">
     <value>This PC handles the layout on screen without stutter: no frames lost on {0} cameras.</value>
   </data>
   <data name="CpuBusy" xml:space="preserve">
@@ -168,19 +183,28 @@
   <data name="SuggestUpdateDrivers" xml:space="preserve">
     <value>Update the graphics card drivers.</value>
   </data>
-  <data name="SharedGaps" xml:space="preserve">
+  <data name="SharedGapsOne" xml:space="preserve">
+    <value>For {0} second the data stopped arriving from several cameras at once: it is the recorder, or the network, that cannot keep up. It does not depend on this PC.</value>
+  </data>
+  <data name="SharedGapsMany" xml:space="preserve">
     <value>For {0} seconds the data stopped arriving from several cameras at once: it is the recorder, or the network, that cannot keep up. It does not depend on this PC.</value>
   </data>
   <data name="SuggestLightenRecorder" xml:space="preserve">
     <value>Lighten the load on the recorder: fewer main streams at once, fewer programs connected, or direct IP to the cameras.</value>
   </data>
-  <data name="StreamsWithGaps" xml:space="preserve">
+  <data name="StreamsWithGapsOne" xml:space="preserve">
+    <value>{0} camera had seconds in which no data arrived: the stream breaks upstream (camera, recorder or network). It does not depend on this PC.</value>
+  </data>
+  <data name="StreamsWithGapsMany" xml:space="preserve">
     <value>{0} cameras had seconds in which no data arrived: the stream breaks upstream (camera, recorder or network). It does not depend on this PC.</value>
   </data>
   <data name="SuggestCheckNetworkRecorder" xml:space="preserve">
     <value>For those cameras, check the network and the recorder; with a direct IP the stream bypasses the recorder.</value>
   </data>
-  <data name="ExcludedSome" xml:space="preserve">
+  <data name="ExcludedOne" xml:space="preserve">
+    <value>{0} camera does not count in this verdict: its stream already arrives incomplete, so the frames it loses do not depend on this PC.</value>
+  </data>
+  <data name="ExcludedMany" xml:space="preserve">
     <value>{0} cameras do not count in this verdict: their stream already arrives incomplete, so the frames they lose do not depend on this PC.</value>
   </data>
   <data name="ExcludedAll" xml:space="preserve">
@@ -273,7 +297,10 @@
   <data name="HeadlineAllComplete" xml:space="preserve">
     <value>Incoming streams: all complete</value>
   </data>
-  <data name="AllCompleteFinding" xml:space="preserve">
+  <data name="AllCompleteFindingOne" xml:space="preserve">
+    <value>The stream reaches this PC whole: no jumps and no slowdowns on {0} camera.</value>
+  </data>
+  <data name="AllCompleteFindingMany" xml:space="preserve">
     <value>The streams reach this PC whole: no jumps and no slowdowns on {0} cameras.</value>
   </data>
   <data name="HeadlineOneIncomplete" xml:space="preserve">
@@ -291,7 +318,10 @@
   <data name="SuggestRestartCamera" xml:space="preserve">
     <value>For the incomplete streams: restart the camera concerned and run the test again; if the stream goes through the recorder, a direct IP bypasses it.</value>
   </data>
-  <data name="StreamsNotChecked" xml:space="preserve">
+  <data name="StreamsNotCheckedOne" xml:space="preserve">
+    <value>{0} stream not checked: the source did not open an extra session.</value>
+  </data>
+  <data name="StreamsNotCheckedMany" xml:space="preserve">
     <value>{0} streams not checked: the source did not open an extra session.</value>
   </data>
 </root>

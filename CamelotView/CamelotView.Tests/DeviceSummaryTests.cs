@@ -138,8 +138,8 @@ public class DeviceSummaryTests
         Assert.Equal(("no disk in the slot", "empty"), (DeviceSummary.DiskDetail(empty), DeviceSummary.DiskState(empty)));
         Assert.Equal("normal · recording", DeviceSummary.DiskState(recording));
         Assert.Equal(0, DeviceSummary.UsedMb(recording));                 // more free space than capacity: nothing negative
-        Assert.Equal("1 bays, no disk present", DeviceSummary.DisksStatus([empty]));
-        Assert.StartsWith("1 disk(s) in 2 bays — ", DeviceSummary.DisksStatus([empty, recording]), StringComparison.Ordinal);
+        Assert.Equal("1 bay, no disk present", DeviceSummary.DisksStatus([empty]));
+        Assert.StartsWith("1 disk in 2 bays — ", DeviceSummary.DisksStatus([empty, recording]), StringComparison.Ordinal);
     }
 
     [Theory]

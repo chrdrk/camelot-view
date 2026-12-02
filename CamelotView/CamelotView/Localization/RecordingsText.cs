@@ -33,16 +33,20 @@ public static class RecordingsText
     public static string RecorderNotConfigured => Get();
     public static string SelectAtLeastOneCamera => Get();
     public static string DayInFuture => Get();
-    /// <summary>{0} = number of cameras searched.</summary>
-    public static string Searching => Get();
+    /// <summary>{0} = number of cameras searched (1).</summary>
+    public static string SearchingOne => Get();
+    /// <summary>{0} = number of cameras searched (not 1).</summary>
+    public static string SearchingMany => Get();
     public static string SearchCancelled => Get();
     public static string RecordingsUnavailable => Get();
     /// <summary>{0} = error message.</summary>
     public static string ErrorWithMessage => Get();
     /// <summary>{0} = day searched (date, formatted in the text).</summary>
     public static string NoRecordingsOnDay => Get();
-    /// <summary>{0} = day searched, {1} = number of segments, {2} = total recorded duration, {3} = segments with motion.</summary>
-    public static string DaySummary => Get();
+    /// <summary>{0} = day searched, {1} = number of segments (1), {2} = total recorded duration, {3} = segments with motion.</summary>
+    public static string DaySummaryOne => Get();
+    /// <summary>{0} = day searched, {1} = number of segments (not 1), {2} = total recorded duration, {3} = segments with motion.</summary>
+    public static string DaySummaryMany => Get();
     public static string NoResults => Get();
     public static string SearchCompleted => Get();
 
@@ -58,10 +62,14 @@ public static class RecordingsText
     public static string MultiHintTooltip => Get();
     public static string DayTimelineDefaultName => Get();
     public static string NoRecordings => Get();
-    /// <summary>{0} = segments not listed.</summary>
-    public static string MoreSegments => Get();
-    /// <summary>{0} = number of segments, {1} = list of the first segments, {2} = <see cref="MoreSegments"/> or nothing.</summary>
-    public static string TimelineDescription => Get();
+    /// <summary>{0} = segments not listed (1).</summary>
+    public static string MoreSegmentsOne => Get();
+    /// <summary>{0} = segments not listed (not 1).</summary>
+    public static string MoreSegmentsMany => Get();
+    /// <summary>{0} = number of segments (1), {1} = list of the first segments, {2} = <see cref="MoreSegmentsOne"/>/<see cref="MoreSegmentsMany"/> or nothing.</summary>
+    public static string TimelineDescriptionOne => Get();
+    /// <summary>{0} = number of segments (not 1), {1} = list of the first segments, {2} = <see cref="MoreSegmentsOne"/>/<see cref="MoreSegmentsMany"/> or nothing.</summary>
+    public static string TimelineDescriptionMany => Get();
     public static string TimelineTipPlayFromHere => Get();
     public static string TimelineTipNoRecording => Get();
 
@@ -74,8 +82,10 @@ public static class RecordingsText
     public static string HowToPlayTogether => Get();
     public static string TogetherNotSupported => Get();
     public static string OthersNotRecorded => Get();
-    /// <summary>{0} = checked cameras left out (the text starts with its separator).</summary>
-    public static string TogetherLeftOut => Get();
+    /// <summary>{0} = checked cameras left out (1; the text starts with its separator).</summary>
+    public static string TogetherLeftOutOne => Get();
+    /// <summary>{0} = checked cameras left out (not 1; the text starts with its separator).</summary>
+    public static string TogetherLeftOutMany => Get();
     public static string TileQualityTooltip => Get();
     /// <summary>{0} = camera name.</summary>
     public static string TileNotStarted => Get();
@@ -86,8 +96,10 @@ public static class RecordingsText
     /// <summary>{0} = number of cameras, {1} = time range.</summary>
     public static string TogetherTitle => Get();
     public static string RecorderStartedNoCamera => Get();
-    /// <summary>{0} = cameras started, {1} = cameras requested (the text starts with its separator).</summary>
-    public static string StartedCamerasOfTotal => Get();
+    /// <summary>{0} = cameras started (1), {1} = cameras requested (the text starts with its separator).</summary>
+    public static string StartedCamerasOfTotalOne => Get();
+    /// <summary>{0} = cameras started (not 1), {1} = cameras requested (the text starts with its separator).</summary>
+    public static string StartedCamerasOfTotalMany => Get();
 
     // Playback controls
     public static string PlayPauseTooltip => Get();
@@ -156,7 +168,7 @@ public static class RecordingsText
     /// <summary>{0} = error message.</summary>
     public static string ExportNotStarted => Get();
     public static string ExportClipDialogTitle => Get();
-    /// <summary>Filter of the «Save as» dialog: description|pattern pairs separated by «|».</summary>
+    /// <summary>Filter of the "Save as" dialog: description|pattern pairs separated by "|".</summary>
     public static string ClipFileFilter => Get();
     public static string StatusCancelling => Get();
     public static string LongClipFastTiming => Get();

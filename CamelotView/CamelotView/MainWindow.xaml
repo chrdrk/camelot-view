@@ -80,7 +80,7 @@
                         <!-- WrapPanel: with narrow windows the commands wrap instead of being cut -->
                         <WrapPanel Orientation="Horizontal">
                             <TextBlock Text="{x:Static loc:LiveText.LayoutLabel}" Style="{StaticResource Text.Label}"/>
-                            <!-- The layouts of the bar and "More ▾": chosen by the «Layouts» page -->
+                            <!-- The layouts of the bar and "More ▾": chosen by the "Layouts" page -->
                             <controls:LayoutBar x:Name="LayoutBarPanel"/>
 
                             <!-- Main camera selector (only Main/Single layouts) -->

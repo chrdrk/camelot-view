@@ -82,7 +82,7 @@ public class RecordingRangesTests
         Assert.Equal("Connecting to the device…", RecordingExportText.Progress(false, 0, 60, 0, 0));
         Assert.StartsWith("Exporting 00:00:30 / 00:01:00 (50%) · ", RecordingExportText.Progress(true, 30, 60, 0.5, 2 * 1024 * 1024), StringComparison.Ordinal);
 
-        var path = Path.Combine("cartella", "Ingresso_20250102_010000.mp4");
+        var path = Path.Combine("folder", "Ingresso_20250102_010000.mp4");
         Assert.False(RecordingExportText.Finished(new ClipExportResult { Outcome = ClipExportOutcome.Completed, FilePath = path, FileBytes = 5000 }).Error);
         Assert.StartsWith("Clip saved: Ingresso_20250102_010000.mp4 (", RecordingExportText.Finished(new ClipExportResult { Outcome = ClipExportOutcome.CompletedByTimeout, FilePath = path, FileBytes = 5000 }).Text, StringComparison.Ordinal);
         Assert.Equal(("The device sent no data: empty file", true), RecordingExportText.Finished(new ClipExportResult { Outcome = ClipExportOutcome.Completed, FilePath = path }));
@@ -95,7 +95,7 @@ public class RecordingRangesTests
     [Fact]
     public void With_the_fixed_folder_files_go_there_and_snapshots_do_not_touch_the_clipboard()
     {
-        var folder = Path.Combine(Path.GetTempPath(), "CamelotView.Tests", Guid.NewGuid().ToString("N")[..12], "uscita");
+        var folder = Path.Combine(Path.GetTempPath(), "CamelotView.Tests", Guid.NewGuid().ToString("N")[..12], "output");
         try
         {
             Assert.Null(OutputFolder.PathFor("x.csv"));
@@ -104,7 +104,7 @@ public class RecordingRangesTests
             Assert.Equal(Path.Combine(folder, "x.csv"), OutputFolder.PathFor("x.csv"));
             Assert.True(Directory.Exists(folder));
             Assert.Equal(folder, SnapshotStore.Folder);
-            Assert.False(SnapshotStore.CopyToClipboard(Path.Combine(folder, "non-esiste.png")));
+            Assert.False(SnapshotStore.CopyToClipboard(Path.Combine(folder, "does-not-exist.png")));
         }
         finally
         {

@@ -68,15 +68,31 @@ public static class DeviceText
     /// <summary>{0} = position of the bay in the list.</summary>
     public static string DiskTitle => Get();
     public static string ChannelsNotAvailable => Get();
-    /// <summary>{0} = channels with a camera, {1} = channels.</summary>
+    /// <summary>{0} = <see cref="CameraCountOne"/>/<see cref="CameraCountMany"/> for the channels with a camera, {1} = <see cref="ChannelCountOne"/>/<see cref="ChannelCountMany"/>.</summary>
     public static string CamerasOnChannels => Get();
+    /// <summary>{0} = number of cameras (1).</summary>
+    public static string CameraCountOne => Get();
+    /// <summary>{0} = number of cameras (not 1).</summary>
+    public static string CameraCountMany => Get();
+    /// <summary>{0} = number of channels (1).</summary>
+    public static string ChannelCountOne => Get();
+    /// <summary>{0} = number of channels (not 1).</summary>
+    public static string ChannelCountMany => Get();
     public static string NoChannelWithCamera => Get();
     /// <summary>{0} = channel being read, {1} = channels to read.</summary>
     public static string ChannelProgress => Get();
     public static string NotRead => Get();
     public static string NoSessionsReported => Get();
-    /// <summary>{0} = sessions, {1} = origins.</summary>
+    /// <summary>{0} = <see cref="SessionCountOne"/>/<see cref="SessionCountMany"/>, {1} = <see cref="OriginCountOne"/>/<see cref="OriginCountMany"/>.</summary>
     public static string SessionsFromOrigins => Get();
+    /// <summary>{0} = number of sessions (1).</summary>
+    public static string SessionCountOne => Get();
+    /// <summary>{0} = number of sessions (not 1).</summary>
+    public static string SessionCountMany => Get();
+    /// <summary>{0} = number of origins (1).</summary>
+    public static string OriginCountOne => Get();
+    /// <summary>{0} = number of origins (not 1).</summary>
+    public static string OriginCountMany => Get();
 
     // Device card
     public static string RowAddress => Get();
@@ -165,16 +181,30 @@ public static class DeviceText
     public static string DiskNormal => Get();
     /// <summary>{0} = status code, as the firmware gives it.</summary>
     public static string DiskStatusCode => Get();
-    /// <summary>{0} = bays.</summary>
+    /// <summary>{0} = <see cref="BayCountOne"/>/<see cref="BayCountMany"/>.</summary>
     public static string DisksNonePresent => Get();
-    /// <summary>{0} = disks present, {1} = bays, {2} = free space, {3} = total capacity.</summary>
+    /// <summary>{0} = <see cref="DiskCountOne"/>/<see cref="DiskCountMany"/> for the disks present, {1} = <see cref="BayCountOne"/>/<see cref="BayCountMany"/>, {2} = free space, {3} = total capacity.</summary>
     public static string DisksSummary => Get();
+    /// <summary>{0} = number of disks (1).</summary>
+    public static string DiskCountOne => Get();
+    /// <summary>{0} = number of disks (not 1).</summary>
+    public static string DiskCountMany => Get();
+    /// <summary>{0} = number of bays (1).</summary>
+    public static string BayCountOne => Get();
+    /// <summary>{0} = number of bays (not 1).</summary>
+    public static string BayCountMany => Get();
 
-    // Channels, schedules, motion
-    /// <summary>{0} = channels read.</summary>
-    public static string ChannelsAll => Get();
-    /// <summary>{0} = channels read, {1} = channels not read.</summary>
+    // Channels, schedules, motion (when every channel is read: ChannelCountOne/ChannelCountMany)
+    /// <summary>{0} = <see cref="ChannelsReadOne"/>/<see cref="ChannelsReadMany"/>, {1} = <see cref="ChannelsNotAvailableOne"/>/<see cref="ChannelsNotAvailableMany"/>.</summary>
     public static string ChannelsPartial => Get();
+    /// <summary>{0} = channels read (1).</summary>
+    public static string ChannelsReadOne => Get();
+    /// <summary>{0} = channels read (not 1).</summary>
+    public static string ChannelsReadMany => Get();
+    /// <summary>{0} = channels not read (1).</summary>
+    public static string ChannelsNotAvailableOne => Get();
+    /// <summary>{0} = channels not read (not 1).</summary>
+    public static string ChannelsNotAvailableMany => Get();
     public static string DayMonday => Get();
     public static string DayTuesday => Get();
     public static string DayWednesday => Get();
@@ -188,8 +218,10 @@ public static class DeviceText
     public static string MotionGridNotAvailable => Get();
     /// <summary>{0} = rows, {1} = columns.</summary>
     public static string MotionWholeImage => Get();
-    /// <summary>{0} = monitored cells, {1} = cells, {2} = rows, {3} = columns, {4} = monitored fraction.</summary>
-    public static string MotionCells => Get();
+    /// <summary>{0} = monitored cells (1), {1} = cells, {2} = rows, {3} = columns, {4} = monitored fraction.</summary>
+    public static string MotionCellsOne => Get();
+    /// <summary>{0} = monitored cells (not 1), {1} = cells, {2} = rows, {3} = columns, {4} = monitored fraction.</summary>
+    public static string MotionCellsMany => Get();
 
     // Recording modes
     public static string RecordModeNone => Get();

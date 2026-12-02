@@ -5,9 +5,9 @@ using System.Text.RegularExpressions;
 namespace CamelotView.UiTests;
 
 /// <summary>
-/// The program's log, from the line where the test started. The program always writes to
-/// %LocalAppData%\CamelotView\logs, one file a day, even with --config: where the file ended at
-/// start-up is remembered and only what was added afterwards is read.
+/// The program's log, from the line where the test started. The driver starts the program with
+/// <c>--log-dir</c> on a folder of the test; the program writes one file a day there: where the
+/// file ended at start-up is remembered and only what was added afterwards is read.
 /// </summary>
 public sealed class AppLog
 {

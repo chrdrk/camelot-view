@@ -16,7 +16,7 @@ public sealed class ConfigServiceRecoveryTests : IDisposable
     private string ConfigPath => Path.Combine(_dir, "config.json");
     private string BackupPath => ConfigPath + ".bak";
 
-    private ConfigService NewService() => new(ConfigPath, Path.Combine(_dir, "non-esiste.json"));
+    private ConfigService NewService() => new(ConfigPath, Path.Combine(_dir, "does-not-exist.json"));
 
     public void Dispose()
     {

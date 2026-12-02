@@ -222,7 +222,7 @@ public sealed class PerformanceTestRun
         DescribeArrival(measured, sharedGaps, findings, suggestions);
         DescribeExcluded(excluded, measuredCount, findings);
         if (missing > 0)
-            findings.Add(TextLookup.Format(PerformanceText.CamerasNotPlaying, missing));
+            findings.Add(TextLookup.FormatCount(missing, PerformanceText.CamerasNotPlayingOne, PerformanceText.CamerasNotPlayingMany));
 
         return Report(verdict);
     }
@@ -335,12 +335,12 @@ public sealed class PerformanceTestRun
 
         if (struggling > 0)
         {
-            findings.Add(TextLookup.Format(PerformanceText.PcCannotKeepUp, struggling, measured.Count, worstLost));
+            findings.Add(TextLookup.Format(TextLookup.Plural(struggling, PerformanceText.PcCannotKeepUpOne, PerformanceText.PcCannotKeepUpMany), struggling, measured.Count, worstLost));
             DescribeLimit(cpuSaturated, load.SystemCpu, findings, suggestions);
             return level;
         }
 
-        findings.Add(TextLookup.Format(PerformanceText.HandlesLayoutNoStutter, measured.Count));
+        findings.Add(TextLookup.FormatCount(measured.Count, PerformanceText.HandlesLayoutNoStutterOne, PerformanceText.HandlesLayoutNoStutterMany));
         if (cpuHigh)
         {
             findings.Add(TextLookup.Format(PerformanceText.CpuBusy, load.SystemCpu));
@@ -377,12 +377,12 @@ public sealed class PerformanceTestRun
         int withGaps = measured.Count(r => r.ArrivalGapSeconds > 0);
         if (sharedGaps > 0)
         {
-            findings.Add(TextLookup.Format(PerformanceText.SharedGaps, sharedGaps));
+            findings.Add(TextLookup.FormatCount(sharedGaps, PerformanceText.SharedGapsOne, PerformanceText.SharedGapsMany));
             suggestions.Add(PerformanceText.SuggestLightenRecorder);
         }
         else if (withGaps > 0)
         {
-            findings.Add(TextLookup.Format(PerformanceText.StreamsWithGaps, withGaps));
+            findings.Add(TextLookup.FormatCount(withGaps, PerformanceText.StreamsWithGapsOne, PerformanceText.StreamsWithGapsMany));
             suggestions.Add(PerformanceText.SuggestCheckNetworkRecorder);
         }
     }
@@ -391,7 +391,7 @@ public sealed class PerformanceTestRun
     private static void DescribeExcluded(int excluded, int measuredCount, List<string> findings)
     {
         if (excluded > 0 && excluded < measuredCount)
-            findings.Add(TextLookup.Format(PerformanceText.ExcludedSome, excluded));
+            findings.Add(TextLookup.FormatCount(excluded, PerformanceText.ExcludedOne, PerformanceText.ExcludedMany));
         else if (excluded > 0)
             findings.Add(PerformanceText.ExcludedAll);
     }

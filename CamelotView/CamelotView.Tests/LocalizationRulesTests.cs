@@ -36,7 +36,7 @@ public partial class LocalizationRulesTests
     [GeneratedRegex(@">(?<value>[^<>]+)<")]
     private static partial Regex TextNode();
 
-    /// <summary>A word: three or more letters, not part of a longer run of letters and digits (so not «ACC» in «#B4007ACC»).</summary>
+    /// <summary>A word: three or more letters, not part of a longer run of letters and digits (so not "ACC" in "#B4007ACC").</summary>
     [GeneratedRegex(@"(?<![\p{L}\p{N}])\p{L}{3,}(?![\p{L}\p{N}])")]
     private static partial Regex Word();
 

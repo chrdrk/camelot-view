@@ -31,7 +31,7 @@ public sealed partial class LayoutEntryViewModel : ObservableObject
     public partial bool InBar { get; internal set; }
 
     /// <summary>
-    /// The "In the live view bar" tick: it reads <see cref="InBar"/>; written by the check box, it asks
+    /// The "In the bar" tick: it reads <see cref="InBar"/>; written by the check box, it asks
     /// the page to add or remove (which can refuse: the bar holds at most six).
     /// </summary>
     public bool BarChecked
