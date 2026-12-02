@@ -5,14 +5,14 @@ using System.Text.RegularExpressions;
 
 namespace CamelotView.Tests;
 
-/// <summary>Un file sorgente: percorso relativo con «/» e contenuto.</summary>
+/// <summary>A source file: relative path with "/" and content.</summary>
 internal sealed record SourceFile(string Path, string Text);
 
 /// <summary>
-/// Accesso ai sorgenti per i test che verificano le regole del progetto (architettura, cosa
-/// non deve entrare nel repository). La cartella della soluzione viene scritta nell'assembly
-/// alla compilazione (<c>AssemblyMetadata</c> nel file di progetto), così i test la trovano
-/// ovunque finisca l'uscita della compilazione.
+/// Access to the sources for the tests that check the project rules (architecture, what must
+/// not enter the repository). The solution folder is written into the assembly at build time
+/// (<c>AssemblyMetadata</c> in the project file), so the tests find it wherever the build
+/// output ends up.
 /// </summary>
 internal static partial class SourceTree
 {
@@ -20,12 +20,12 @@ internal static partial class SourceTree
         typeof(SourceTree).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
             .First(a => a.Key == "SolutionDir").Value!);
 
-    /// <summary>La radice del repository: la cartella sopra quella della soluzione.</summary>
+    /// <summary>The repository root: the folder above the solution folder.</summary>
     public static string RepositoryDir { get; } = Path.GetFullPath(Path.Combine(SolutionDir, ".."));
 
     private static readonly string[] BuildFolders = ["bin", "obj", ".vs", ".git", "publish", "__pycache__", ".venv"];
 
-    /// <summary>I file con una delle estensioni date sotto una cartella, esclusi i prodotti della compilazione.</summary>
+    /// <summary>The files with one of the given extensions under a folder, excluding build outputs.</summary>
     public static List<SourceFile> Files(string root, params string[] extensions)
     {
         var files = new List<SourceFile>();
@@ -39,10 +39,10 @@ internal static partial class SourceTree
         return files;
     }
 
-    /// <summary>I sorgenti C# dell'applicazione (non dei test).</summary>
+    /// <summary>The C# sources of the application (not of the tests).</summary>
     public static List<SourceFile> AppCode() => Files(Path.Combine(SolutionDir, "CamelotView"), ".cs");
 
-    /// <summary>Le viste XAML dell'applicazione.</summary>
+    /// <summary>The XAML views of the application.</summary>
     public static List<SourceFile> AppXaml() => Files(Path.Combine(SolutionDir, "CamelotView"), ".xaml");
 
     [GeneratedRegex("<!--.*?-->", RegexOptions.Singleline)]
@@ -51,10 +51,10 @@ internal static partial class SourceTree
     public static string XamlWithoutComments(string xaml) => XamlComment().Replace(xaml, string.Empty);
 
     /// <summary>
-    /// Il codice C# senza i commenti. Le stringhe restano (<paramref name="keepStrings"/>) oppure
-    /// vengono svuotate, così un nome citato in un commento o in un messaggio non conta come uso.
-    /// Riconosce stringhe normali, letterali (@"…"), grezze ("""…""") e caratteri; non capisce le
-    /// virgolette annidate nelle stringhe interpolate, che in pratica si chiudono da sole.
+    /// The C# code without comments. Strings stay (<paramref name="keepStrings"/>) or are
+    /// emptied, so a name quoted in a comment or in a message does not count as a use.
+    /// It recognizes regular, verbatim (@"…") and raw ("""…""") strings and chars; it does not
+    /// understand quotes nested in interpolated strings, which in practice close by themselves.
     /// </summary>
     public static string CodeOnly(string code, bool keepStrings)
     {
@@ -92,14 +92,14 @@ internal static partial class SourceTree
         return end;
     }
 
-    /// <summary>Tiene gli a capo di ciò che si toglie, così i numeri di riga restano quelli del file.</summary>
+    /// <summary>Keeps the line breaks of what is removed, so the line numbers stay those of the file.</summary>
     private static void AppendNewLines(string code, int from, int to, StringBuilder sb)
     {
         for (int k = from; k < to; k++)
             if (code[k] == '\n') sb.Append('\n');
     }
 
-    /// <summary>Carattere: 'x', '\n', '\''.</summary>
+    /// <summary>Char: 'x', '\n', '\''.</summary>
     private static int CopyCharLiteral(string code, int i, StringBuilder sb)
     {
         int n = code.Length;
@@ -128,7 +128,7 @@ internal static partial class SourceTree
         return end;
     }
 
-    /// <summary>La posizione dopo la virgoletta di chiusura della stringa che comincia in <paramref name="i"/>.</summary>
+    /// <summary>The position after the closing quote of the string that starts at <paramref name="i"/>.</summary>
     private static int StringEnd(string code, int i)
     {
         int n = code.Length;
@@ -138,15 +138,15 @@ internal static partial class SourceTree
 
         if (quotes >= 3)
         {
-            // grezza: finisce con lo stesso numero di virgolette
+            // raw: ends with the same number of quotes
             int close = code.IndexOf(new string('"', quotes), i + quotes, StringComparison.Ordinal);
             return close < 0 ? n : close + quotes;
         }
-        if (quotes == 2 && !verbatim) return i + 2;   // stringa vuota
+        if (quotes == 2 && !verbatim) return i + 2;   // empty string
         return verbatim ? VerbatimEnd(code, i + 1) : RegularEnd(code, i + 1);
     }
 
-    /// <summary>Stringa letterale: la virgoletta si scrive doppia, gli a capo sono ammessi.</summary>
+    /// <summary>Verbatim string: the quote is written doubled, line breaks are allowed.</summary>
     private static int VerbatimEnd(string code, int end)
     {
         while (end < code.Length)
@@ -167,7 +167,7 @@ internal static partial class SourceTree
         return code.Length;
     }
 
-    /// <summary>Stringa normale: la barra rovesciata protegge il carattere che segue, finisce entro la riga.</summary>
+    /// <summary>Regular string: the backslash protects the following character, it ends within the line.</summary>
     private static int RegularEnd(string code, int end)
     {
         while (end < code.Length)
@@ -180,7 +180,7 @@ internal static partial class SourceTree
         return code.Length;
     }
 
-    /// <summary>Le righe (numerate da 1) in cui il modello compare, come «file:riga».</summary>
+    /// <summary>The lines (numbered from 1) where the pattern appears, as "file:line".</summary>
     public static List<string> Occurrences(IEnumerable<SourceFile> files, Regex pattern, Func<SourceFile, string> view)
     {
         var found = new List<string>();

@@ -3,7 +3,7 @@ using CamelotView.Services;
 
 namespace CamelotView.Tests;
 
-/// <summary>Quando scatta la chiusura giornaliera programmata. Solo orari passati a mano, nessun orologio.</summary>
+/// <summary>When the daily scheduled exit fires. Only times passed by hand, no clock.</summary>
 public class ScheduledExitClockTests
 {
     private static readonly ScheduledExitConfig At2300 = new() { Enabled = true, Time = "23:00" };
@@ -11,7 +11,7 @@ public class ScheduledExitClockTests
     private static DateTime Day(int day, int hour, int minute, int second = 0) => new(2025, 1, day, hour, minute, second);
 
     [Fact]
-    public void Lontano_dall_orario_non_succede_niente()
+    public void Far_from_the_time_nothing_happens()
     {
         var clock = new ScheduledExitClock(Day(1, 8, 0));
 
@@ -20,7 +20,7 @@ public class ScheduledExitClockTests
     }
 
     [Fact]
-    public void Cinque_minuti_prima_avvisa_una_volta_sola()
+    public void Five_minutes_before_it_warns_only_once()
     {
         var clock = new ScheduledExitClock(Day(1, 8, 0));
 
@@ -30,7 +30,7 @@ public class ScheduledExitClockTests
     }
 
     [Fact]
-    public void All_orario_chiude_una_volta_sola()
+    public void At_the_time_it_exits_only_once()
     {
         var clock = new ScheduledExitClock(Day(1, 8, 0));
 
@@ -40,7 +40,7 @@ public class ScheduledExitClockTests
     }
 
     [Fact]
-    public void Avviato_dopo_l_orario_non_si_chiude_subito_ma_il_giorno_dopo()
+    public void Started_after_the_time_it_does_not_exit_at_once_but_the_next_day()
     {
         var clock = new ScheduledExitClock(Day(1, 23, 10));
 
@@ -51,18 +51,18 @@ public class ScheduledExitClockTests
     }
 
     [Fact]
-    public void Un_orario_subito_dopo_mezzanotte_vale_per_il_giorno_che_comincia()
+    public void A_time_just_after_midnight_applies_to_the_day_that_begins()
     {
         var justAfterMidnight = new ScheduledExitConfig { Enabled = true, Time = "0:02" };
         var clock = new ScheduledExitClock(Day(1, 23, 50));
 
-        Assert.Equal(ScheduledExitAction.None, clock.Check(justAfterMidnight, Day(1, 23, 58)));   // lo 0:02 di oggi è già passato
+        Assert.Equal(ScheduledExitAction.None, clock.Check(justAfterMidnight, Day(1, 23, 58)));   // today's 0:02 has already passed
         Assert.Equal(ScheduledExitAction.Warn, clock.Check(justAfterMidnight, Day(2, 0, 0, 30)));
         Assert.Equal(ScheduledExitAction.Exit, clock.Check(justAfterMidnight, Day(2, 0, 2)));
     }
 
     [Fact]
-    public void Spenta_o_con_un_orario_non_valido_non_scatta_mai()
+    public void Off_or_with_an_invalid_time_it_never_fires()
     {
         var clock = new ScheduledExitClock(Day(1, 8, 0));
 
@@ -72,7 +72,7 @@ public class ScheduledExitClockTests
     }
 
     [Fact]
-    public void Dopo_un_cambio_delle_impostazioni_l_avviso_vale_di_nuovo()
+    public void After_a_settings_change_the_warning_applies_again()
     {
         var clock = new ScheduledExitClock(Day(1, 8, 0));
         Assert.Equal(ScheduledExitAction.Warn, clock.Check(At2300, Day(1, 22, 56)));
@@ -83,7 +83,7 @@ public class ScheduledExitClockTests
     }
 
     [Fact]
-    public void Cambiare_orario_durante_il_giorno_segue_il_nuovo_orario()
+    public void Changing_the_time_during_the_day_follows_the_new_time()
     {
         var clock = new ScheduledExitClock(Day(1, 8, 0));
         Assert.Equal(ScheduledExitAction.None, clock.Check(At2300, Day(1, 12, 0)));

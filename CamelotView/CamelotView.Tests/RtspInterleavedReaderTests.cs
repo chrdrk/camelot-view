@@ -5,8 +5,8 @@ using CamelotView.Services;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// Lettura di una sessione RTSP su TCP, con risposte e pacchetti mescolati. Flussi costruiti a
-/// mano in memoria, nessuna rete.
+/// Reading an RTSP session over TCP, with responses and packets mixed together. Streams built by
+/// hand in memory, no network.
 /// </summary>
 public class RtspInterleavedReaderTests
 {
@@ -18,14 +18,14 @@ public class RtspInterleavedReaderTests
     private static RtspInterleavedReader Reader(params byte[][] parts) =>
         new(new MemoryStream(parts.SelectMany(p => p).ToArray()));
 
-    /// <summary>Un flusso che consegna pochi byte per volta, come può fare la rete.</summary>
+    /// <summary>A stream that delivers a few bytes at a time, as the network can do.</summary>
     private sealed class Trickle(byte[] data, int chunk) : MemoryStream(data)
     {
         public override int Read(byte[] buffer, int offset, int count) => base.Read(buffer, offset, Math.Min(count, chunk));
     }
 
     [Fact]
-    public void Una_risposta_viene_letta_con_il_suo_corpo()
+    public void A_response_is_read_with_its_body()
     {
         var reader = Reader(Text("RTSP/1.0 200 OK\r\nCSeq: 1\r\nContent-Length: 5\r\n\r\nv=0\r\n"), Packet(0, 1, 2, 3));
 
@@ -38,7 +38,7 @@ public class RtspInterleavedReaderTests
     }
 
     [Fact]
-    public void I_pacchetti_prima_di_una_risposta_vengono_saltati()
+    public void Packets_before_a_response_are_skipped()
     {
         var reader = Reader(Packet(0, 9, 9), Packet(1, 8), Text("RTSP/1.0 200 OK\r\nCSeq: 2\r\n\r\n"));
 
@@ -46,7 +46,7 @@ public class RtspInterleavedReaderTests
     }
 
     [Fact]
-    public void Una_risposta_in_mezzo_ai_pacchetti_viene_scartata()
+    public void A_response_among_the_packets_is_discarded()
     {
         var reader = Reader(Packet(0, 1), Text("RTSP/1.0 200 OK\r\nCSeq: 7\r\n\r\n"), Packet(2, 5, 6));
 
@@ -56,7 +56,7 @@ public class RtspInterleavedReaderTests
     }
 
     [Fact]
-    public void Alla_fine_del_flusso_il_pacchetto_è_null_e_la_risposta_è_un_errore()
+    public void At_the_end_of_the_stream_the_packet_is_null_and_the_response_is_an_error()
     {
         var reader = Reader(Packet(0, 1));
 
@@ -67,7 +67,7 @@ public class RtspInterleavedReaderTests
     }
 
     [Fact]
-    public void Un_pacchetto_tagliato_a_metà_dalla_chiusura_non_viene_consegnato()
+    public void A_packet_cut_in_half_by_the_close_is_not_delivered()
     {
         var whole = Packet(0, 1, 2, 3, 4, 5, 6);
 
@@ -75,7 +75,7 @@ public class RtspInterleavedReaderTests
     }
 
     [Fact]
-    public void I_dati_possono_arrivare_pochi_byte_per_volta()
+    public void Data_can_arrive_a_few_bytes_at_a_time()
     {
         var data = Text("RTSP/1.0 200 OK\r\nContent-Length: 3\r\n\r\nabc").Concat(Packet(0, 1, 2, 3, 4, 5)).Concat(Packet(1, 7)).ToArray();
         var reader = new RtspInterleavedReader(new Trickle(data, chunk: 3));
@@ -87,7 +87,7 @@ public class RtspInterleavedReaderTests
     }
 
     [Fact]
-    public void Un_flusso_che_non_è_RTSP_viene_rifiutato_invece_di_riempire_la_memoria()
+    public void A_stream_that_is_not_RTSP_is_rejected_instead_of_filling_memory()
     {
         var reader = Reader(Enumerable.Repeat((byte)'x', 20_000).ToArray());
 
@@ -95,7 +95,7 @@ public class RtspInterleavedReaderTests
     }
 
     [Fact]
-    public void Una_lunghezza_del_corpo_assurda_non_viene_creduta()
+    public void An_absurd_body_length_is_not_believed()
     {
         var reader = Reader(Text("RTSP/1.0 200 OK\r\nContent-Length: 99999999\r\n\r\n"), Packet(0, 4));
 
@@ -107,7 +107,7 @@ public class RtspInterleavedReaderTests
     [InlineData("RTSP/1.0 404 Not Found\r\nCSeq: 1\r\n\r\n", "RTSP/1.0 404 Not Found")]
     [InlineData("senza a capo", "senza a capo")]
     [InlineData("", "")]
-    public void La_prima_riga_di_una_risposta(string response, string expected)
+    public void The_first_line_of_a_response(string response, string expected)
     {
         Assert.Equal(expected, RtspText.FirstLine(response));
     }
@@ -116,9 +116,9 @@ public class RtspInterleavedReaderTests
     [InlineData("rtsp://utente:segreto@192.0.2.10:554/ch01.264", "rtsp://192.0.2.10:554/ch01.264")]
     [InlineData("rtsp://utente@192.0.2.10/ch01.264", "rtsp://192.0.2.10/ch01.264")]
     [InlineData("rtsp://192.0.2.10:554/ch01.264", "rtsp://192.0.2.10:554/ch01.264")]
-    [InlineData("rtsp://192.0.2.10/percorso@strano", "rtsp://192.0.2.10/percorso@strano")]   // la «@» nel percorso resta
+    [InlineData("rtsp://192.0.2.10/percorso@strano", "rtsp://192.0.2.10/percorso@strano")]   // the "@" in the path stays
     [InlineData("non-un-indirizzo", "non-un-indirizzo")]
-    public void Le_credenziali_non_restano_nell_indirizzo_della_richiesta(string url, string expected)
+    public void Credentials_do_not_stay_in_the_request_address(string url, string expected)
     {
         Assert.Equal(expected, RtspText.StripCredentials(url));
     }

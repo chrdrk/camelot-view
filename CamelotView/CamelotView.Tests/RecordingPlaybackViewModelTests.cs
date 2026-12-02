@@ -3,8 +3,8 @@ using CamelotView.ViewModels;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// Lo stato della riproduzione nella vista Registrazioni, senza finestra e senza LibVLC: titoli,
-/// testi di stato, comandi lunghi uno alla volta e il loro esito, scansione a salti.
+/// The playback state in the Recordings view, without a window and without LibVLC: titles,
+/// status texts, long commands one at a time and their outcome, jump scanning.
 /// </summary>
 public class RecordingPlaybackViewModelTests
 {
@@ -12,7 +12,7 @@ public class RecordingPlaybackViewModelTests
     private static readonly DateTime Stop = new(2025, 1, 2, 2, 0, 0);
 
     [Fact]
-    public void Una_telecamera_sola_ha_titolo_con_nome_e_intervallo_e_parte_in_collegamento()
+    public void A_single_camera_has_a_title_with_name_and_interval_and_starts_connecting()
     {
         var model = new RecordingPlaybackViewModel();
 
@@ -34,7 +34,7 @@ public class RecordingPlaybackViewModelTests
     }
 
     [Fact]
-    public void Un_comando_fallito_lascia_l_errore_a_video_e_dice_a_chi_chiama_di_non_proseguire()
+    public void A_failed_command_leaves_the_error_on_screen_and_tells_the_caller_not_to_go_on()
     {
         UiThread.Run(async () =>
         {
@@ -42,7 +42,7 @@ public class RecordingPlaybackViewModelTests
             model.BeginSingle("Ingresso", Start, Stop);
             bool followedUp = false;
 
-            // Come la vista: il seguito (lo stato «Riproduzione x4») solo se il comando è riuscito
+            // Like the view: the follow-up (the "Riproduzione x4" status) only if the command succeeded
             if (await model.RunCommandAsync("Velocità x4…", () => throw new InvalidOperationException("sessione rifiutata")))
             {
                 followedUp = true;
@@ -56,7 +56,7 @@ public class RecordingPlaybackViewModelTests
     }
 
     [Fact]
-    public void Un_comando_alla_volta_e_controlli_disattivati_finché_dura()
+    public void One_command_at_a_time_and_controls_disabled_while_it_lasts()
     {
         UiThread.Run(async () =>
         {
@@ -82,7 +82,7 @@ public class RecordingPlaybackViewModelTests
     [InlineData(4, true, false, "Riproduzione x4", 1)]
     [InlineData(4, false, false, "Scansione rapida x4", 4)]
     [InlineData(8, true, true, "In pausa", 1)]
-    public void Il_cambio_di_velocità_dice_se_è_fluido_o_a_salti(int rate, bool smooth, bool paused, string expected, int scanRate)
+    public void The_speed_change_tells_whether_it_is_smooth_or_by_jumps(int rate, bool smooth, bool paused, string expected, int scanRate)
     {
         var model = new RecordingPlaybackViewModel();
         model.BeginSingle("Ingresso", Start, Stop);
@@ -95,7 +95,7 @@ public class RecordingPlaybackViewModelTests
     }
 
     [Fact]
-    public void Durante_la_scansione_a_salti_l_avvio_del_player_non_copre_lo_stato_e_la_ripresa_lo_ritrova()
+    public void During_jump_scanning_the_player_start_does_not_hide_the_status_and_resuming_finds_it_again()
     {
         var model = new RecordingPlaybackViewModel();
         model.BeginSingle("Ingresso", Start, Stop);
@@ -111,15 +111,15 @@ public class RecordingPlaybackViewModelTests
     }
 
     [Fact]
-    public void La_scansione_salta_ogni_due_secondi_di_quanto_chiede_la_velocità_e_si_ferma_in_fondo()
+    public void Scanning_jumps_every_two_seconds_by_what_the_speed_asks_and_stops_at_the_end()
     {
         var model = new RecordingPlaybackViewModel();
         model.BeginSingle("Ingresso", Start, Stop);
 
-        Assert.Equal(ScanStep.Wait, model.NextScan(true, 100, 3600, TimeSpan.FromSeconds(5), out _));     // a x1 niente salti
+        Assert.Equal(ScanStep.Wait, model.NextScan(true, 100, 3600, TimeSpan.FromSeconds(5), out _));     // at x1 no jumps
         model.RateApplied(4, smooth: false, paused: false);
         Assert.Equal(ScanStep.Wait, model.NextScan(true, 100, 3600, TimeSpan.FromSeconds(1), out _));
-        Assert.Equal(ScanStep.Wait, model.NextScan(false, 100, 3600, TimeSpan.FromSeconds(5), out _));   // in pausa
+        Assert.Equal(ScanStep.Wait, model.NextScan(false, 100, 3600, TimeSpan.FromSeconds(5), out _));   // paused
         Assert.Equal(ScanStep.Jump, model.NextScan(true, 100, 3600, TimeSpan.FromSeconds(2), out var target));
         Assert.Equal(106, target);
         Assert.Equal(ScanStep.End, model.NextScan(true, 3595, 3600, TimeSpan.FromSeconds(2), out _));
@@ -129,7 +129,7 @@ public class RecordingPlaybackViewModelTests
     }
 
     [Fact]
-    public void Più_telecamere_insieme_dicono_quante_sono_partite_con_la_nota_del_piano()
+    public void Several_cameras_together_tell_how_many_started_with_the_plan_note()
     {
         var model = new RecordingPlaybackViewModel();
         var plan = new TogetherPlan([(1, "Ingresso"), (2, "Cortile"), (3, "Garage")], " · 1 spuntate senza registrazione in questo intervallo");
@@ -150,7 +150,7 @@ public class RecordingPlaybackViewModelTests
     }
 
     [Fact]
-    public void Titoli_dei_riquadri_e_telecamera_dell_istantanea()
+    public void Tile_titles_and_snapshot_camera()
     {
         Assert.Equal("Cortile · alta qualità", RecordingPlaybackViewModel.TileTitle("Cortile", true, null, mainStream: true));
         Assert.Equal("Cortile · leggera", RecordingPlaybackViewModel.TileTitle("Cortile", true, null, mainStream: false));
@@ -162,7 +162,7 @@ public class RecordingPlaybackViewModelTests
     }
 
     [Fact]
-    public void Esito_dell_istantanea()
+    public void Snapshot_outcome()
     {
         var model = new RecordingPlaybackViewModel();
         model.SnapshotSaved("Ingresso_20250102_010000.png", copied: true);

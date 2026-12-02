@@ -3,15 +3,15 @@ using CamelotView.Services;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// Il giudizio sulla continuità di un flusso dai tempi dei fotogrammi, su sequenze inventate
-/// che ricalcano quelle misurate: flussi regolari, il difetto visto su un canale vero (video
-/// consegnato al 66% con un salto di 4 secondi ogni 13) e i casi limite del contatore.
+/// The verdict on a stream's continuity from the frame times, on invented sequences that
+/// mirror the measured ones: regular streams, the defect seen on a real channel (video
+/// delivered at 66% with a 4-second jump every 13) and the edge cases of the counter.
 /// </summary>
 public class StreamContinuityTests
 {
-    private const uint Step25 = 3600;     // 40 ms a 90 kHz
+    private const uint Step25 = 3600;     // 40 ms at 90 kHz
 
-    /// <summary>Flusso regolare: un fotogramma ogni <paramref name="stepTicks"/>, consegnato in tempo reale.</summary>
+    /// <summary>Regular stream: one frame every <paramref name="stepTicks"/>, delivered in real time.</summary>
     private static ContinuityAnalyzer Regular(double seconds, uint stepTicks = Step25, uint first = 1000)
     {
         var analyzer = new ContinuityAnalyzer();
@@ -25,7 +25,7 @@ public class StreamContinuityTests
     }
 
     [Fact]
-    public void Un_flusso_regolare_a_25_fotogrammi_e_completo()
+    public void A_regular_stream_at_25_frames_is_complete()
     {
         var result = Regular(20).Build();
 
@@ -37,9 +37,9 @@ public class StreamContinuityTests
     }
 
     [Fact]
-    public void Il_flusso_secondario_a_15_fotogrammi_con_passi_alterni_e_completo()
+    public void The_sub_stream_at_15_frames_with_alternating_steps_is_complete()
     {
-        // Le telecamere ricavano 15 fotogrammi da 25: passi da 80, 80 e 40 ms
+        // The cameras derive 15 frames from 25: steps of 80, 80 and 40 ms
         var analyzer = new ContinuityAnalyzer();
         uint ts = 0; double t = 0;
         uint[] pattern = { 7200, 7200, 3600 };
@@ -56,10 +56,10 @@ public class StreamContinuityTests
     }
 
     [Fact]
-    public void Il_difetto_visto_dal_vero_viene_riconosciuto_video_rallentato_e_salti_in_avanti()
+    public void The_defect_seen_for_real_is_recognized_slowed_video_and_forward_jumps()
     {
-        // I fotogrammi hanno tempi regolari ma arrivano ogni 60 ms invece di 40; ogni 13 secondi
-        // d'orologio la sorgente salta avanti di 4,3 secondi per rimettersi in pari
+        // The frames have regular times but arrive every 60 ms instead of 40; every 13 seconds
+        // of clock time the source jumps forward by 4.3 seconds to catch up
         var analyzer = new ContinuityAnalyzer();
         uint ts = 5000; double nextJump = 13;
         for (double t = 0; t < 45; t += 0.0606)
@@ -83,7 +83,7 @@ public class StreamContinuityTests
     }
 
     [Fact]
-    public void Un_flusso_consegnato_piano_ma_senza_salti_risulta_rallentato()
+    public void A_stream_delivered_slowly_but_without_jumps_counts_as_slowed_down()
     {
         var analyzer = new ContinuityAnalyzer();
         uint ts = 0;
@@ -100,9 +100,9 @@ public class StreamContinuityTests
     }
 
     [Fact]
-    public void Il_giro_del_contatore_dei_tempi_non_viene_scambiato_per_un_salto()
+    public void The_wraparound_of_the_time_counter_is_not_mistaken_for_a_jump()
     {
-        // Il contatore a 32 bit ricomincia da zero durante il controllo
+        // The 32-bit counter restarts from zero during the check
         var result = Regular(20, first: uint.MaxValue - 100 * Step25).Build();
 
         Assert.True(result.IsComplete);
@@ -110,13 +110,13 @@ public class StreamContinuityTests
     }
 
     [Fact]
-    public void Tempi_che_tornano_indietro_segnalano_un_flusso_ripartito()
+    public void Times_that_go_backward_signal_a_restarted_stream()
     {
         var analyzer = new ContinuityAnalyzer();
         uint ts = 9_000_000; double t = 0;
         for (int i = 0; i < 400; i++)
         {
-            if (i == 200) ts = 1000;                      // la sorgente ha riavviato il flusso
+            if (i == 200) ts = 1000;                      // the source restarted the stream
             analyzer.AddFrame(ts, t);
             ts += Step25;
             t += 0.04;
@@ -128,9 +128,9 @@ public class StreamContinuityTests
     }
 
     [Fact]
-    public void Un_silenzio_lungo_con_i_tempi_regolari_e_una_interruzione()
+    public void A_long_silence_with_regular_times_is_an_interruption()
     {
-        // Tre secondi senza che arrivi niente, poi i fotogrammi arretrati tutti insieme
+        // Three seconds with nothing arriving, then the backlogged frames all together
         var analyzer = new ContinuityAnalyzer();
         uint ts = 0;
         for (int i = 0; i < 500; i++)
@@ -147,7 +147,7 @@ public class StreamContinuityTests
     }
 
     [Fact]
-    public void Senza_fotogrammi_il_controllo_non_e_valido()
+    public void Without_frames_the_check_is_not_valid()
     {
         var analyzer = new ContinuityAnalyzer();
         analyzer.AddFrame(0, 0);
@@ -159,7 +159,7 @@ public class StreamContinuityTests
     }
 
     [Fact]
-    public void Il_riepilogo_distingue_tutti_completi_da_uno_incompleto_e_dice_quale()
+    public void The_summary_tells_all_complete_from_one_incomplete_and_says_which()
     {
         var ok = Regular(20).Build();
         var slow = new ContinuityAnalyzer();
@@ -179,7 +179,7 @@ public class StreamContinuityTests
     }
 
     [Fact]
-    public void Se_nessun_flusso_si_lascia_controllare_il_riepilogo_lo_dice()
+    public void If_no_stream_can_be_checked_the_summary_says_so()
     {
         var none = ContinuitySummary.Build(new[] { ("Camera 1", ContinuityResult.Failed("rifiutato")) });
 

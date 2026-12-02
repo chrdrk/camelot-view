@@ -5,10 +5,10 @@ using CamelotView.ViewModels;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// La ricerca della vista Registrazioni, senza finestra: controlli prima di partire, risultati,
-/// riepilogo, «nessuna registrazione» distinto da «registratore non interrogabile», ricerche
-/// superate, spunte delle telecamere da riprodurre insieme. Il servizio è quello vero, su un
-/// finto registratore al posto della rete.
+/// The search of the Recordings view, without a window: checks before starting, results,
+/// summary, "no recordings" kept apart from "recorder cannot be queried", superseded
+/// searches, ticks of the cameras to play together. The service is the real one, on a
+/// fake recorder in place of the network.
 /// </summary>
 public class RecordingSearchViewModelTests
 {
@@ -20,7 +20,7 @@ public class RecordingSearchViewModelTests
         public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 
-    /// <summary>Canale 1: un'ora continua e un minuto di movimento; canale 2: un'ora continua.</summary>
+    /// <summary>Channel 1: one continuous hour and one minute of motion; channel 2: one continuous hour.</summary>
     private const string TwoChannels = """
         {"data": {"search_result": [
             {"ch": 0, "data": [[1, 3600, 7200, 255], [2, 36000, 36060, 255]]},
@@ -35,7 +35,7 @@ public class RecordingSearchViewModelTests
         return config;
     }
 
-    /// <summary>Il modello come lo crea la vista: una sessione sola per tutta la visita.</summary>
+    /// <summary>The model as the view creates it: a single session for the whole visit.</summary>
     private static RecordingSearchViewModel Model(FakeNvrWeb web, AppConfig config)
     {
         NvrApiService? session = null;
@@ -45,7 +45,7 @@ public class RecordingSearchViewModelTests
     }
 
     [Fact]
-    public void Prima_di_partire_controlla_registratore_telecamere_e_giorno_senza_chiamare_il_registratore()
+    public void Before_starting_it_checks_recorder_cameras_and_day_without_calling_the_recorder()
     {
         UiThread.Run(async () =>
         {
@@ -69,7 +69,7 @@ public class RecordingSearchViewModelTests
     }
 
     [Fact]
-    public void I_risultati_riempiono_elenco_righe_della_giornata_e_riepilogo_con_un_solo_accesso()
+    public void The_results_fill_list_day_rows_and_summary_with_a_single_login()
     {
         UiThread.Run(async () =>
         {
@@ -80,7 +80,7 @@ public class RecordingSearchViewModelTests
             Assert.Equal(SearchOutcome.Found, await model.SearchAsync("192.0.2.10", Today, RecordingType.All));
 
             Assert.Equal(3, model.Segments.Count);
-            Assert.Equal([1, 2, 3], model.Timelines.Select(r => r.Channel));          // una riga per telecamera cercata, anche se vuota
+            Assert.Equal([1, 2, 3], model.Timelines.Select(r => r.Channel));          // one row per searched camera, even if empty
             Assert.Equal([2, 1, 0], model.Timelines.Select(r => r.Segments.Count));
             Assert.Equal("Telecamera 1", model.Timelines[0].Name);
             Assert.EndsWith(": 3 intervalli, 2 h 01 min registrati, 1 con movimento", model.Summary, StringComparison.Ordinal);
@@ -90,7 +90,7 @@ public class RecordingSearchViewModelTests
             Assert.False(model.IsSearching);
             Assert.Equal(DateOnly.FromDateTime(Today), model.ResultDay);
 
-            // Una seconda ricerca riusa l'accesso: il registratore non ha logout
+            // A second search reuses the login: the recorder has no logout
             await model.SearchAsync("192.0.2.10", Today, RecordingType.Motion);
             Assert.Equal(1, web.SessionsOpened);
             Assert.Equal(1, web.Calls.Count(c => c == "frmUserLogin"));
@@ -98,7 +98,7 @@ public class RecordingSearchViewModelTests
     }
 
     [Fact]
-    public void Un_giorno_senza_registrazioni_dice_nessuna_registrazione()
+    public void A_day_without_recordings_says_no_recordings()
     {
         UiThread.Run(async () =>
         {
@@ -118,12 +118,12 @@ public class RecordingSearchViewModelTests
     }
 
     [Fact]
-    public void Un_registratore_che_non_si_lascia_interrogare_non_diventa_nessuna_registrazione()
+    public void A_recorder_that_cannot_be_queried_does_not_become_no_recordings()
     {
         UiThread.Run(async () =>
         {
             var web = new FakeNvrWeb();
-            web.Answer("frmUserLogin", null);                   // interfaccia web assente
+            web.Answer("frmUserLogin", null);                   // no web interface
             var model = Model(web, Config());
 
             Assert.Equal(SearchOutcome.Unavailable, await model.SearchAsync("192.0.2.10", Today, RecordingType.All));
@@ -138,7 +138,7 @@ public class RecordingSearchViewModelTests
     }
 
     [Fact]
-    public void Una_ricerca_superata_da_un_altra_non_tocca_i_risultati_e_non_riattiva_Cerca()
+    public void A_search_superseded_by_another_does_not_touch_the_results_and_does_not_re_enable_Search()
     {
         UiThread.Run(async () =>
         {
@@ -165,7 +165,7 @@ public class RecordingSearchViewModelTests
     }
 
     [Fact]
-    public void Le_spunte_per_riprodurre_insieme_hanno_un_massimo_e_restano_fra_una_ricerca_e_l_altra()
+    public void The_ticks_to_play_together_have_a_maximum_and_stay_from_one_search_to_the_next()
     {
         UiThread.Run(async () =>
         {
@@ -183,7 +183,7 @@ public class RecordingSearchViewModelTests
             Assert.True(model.MultiHint.IsError);
             Assert.StartsWith("Si possono riprodurre insieme al massimo 4 telecamere", model.MultiHint.Text, StringComparison.Ordinal);
 
-            // Tolta una spunta, una ricerca nuova ritrova le altre tre
+            // With one tick removed, a new search finds the other three again
             model.Timelines[1].IsMultiSelected = false;
             model.TogetherChanged(model.Timelines[1]);
             await model.SearchAsync("192.0.2.10", Today, RecordingType.All);
@@ -192,7 +192,7 @@ public class RecordingSearchViewModelTests
         });
     }
 
-    /// <summary>Come il clic sulla casella: il collegamento ai dati cambia la spunta, poi arriva l'evento.</summary>
+    /// <summary>Like the click on the check box: the data binding changes the tick, then the event arrives.</summary>
     private static void Tick(RecordingSearchViewModel model, TimelineRow row)
     {
         row.IsMultiSelected = true;
@@ -200,7 +200,7 @@ public class RecordingSearchViewModelTests
     }
 
     [Fact]
-    public void Insieme_solo_se_la_telecamera_scelta_è_spuntata_e_le_altre_hanno_registrazioni_nell_intervallo()
+    public void Together_only_if_the_chosen_camera_is_ticked_and_the_others_have_recordings_in_the_interval()
     {
         UiThread.Run(async () =>
         {
@@ -211,33 +211,33 @@ public class RecordingSearchViewModelTests
             var start = Today.AddHours(1);
             var stop = Today.AddHours(2);
 
-            // Una sola spuntata: da sola
+            // Only one ticked: on its own
             Tick(model, model.Timelines[0]);
             Assert.Null(model.PlanTogether(1, "Telecamera 1", start, stop, deviceSupportsTogether: true));
 
-            // Spuntate 1 e 3, scelta la 2 che non è spuntata: da sola
+            // 1 and 3 ticked, 2 chosen, which is not ticked: on its own
             Tick(model, model.Timelines[2]);
             Assert.Null(model.PlanTogether(2, "Telecamera 2", start, stop, deviceSupportsTogether: true));
 
-            // Scelta la 1: la 3 non ha registrazioni, quindi da sola, e lo si dice
+            // 1 chosen: 3 has no recordings, so on its own, and it is said
             Assert.Null(model.PlanTogether(1, "Telecamera 1", start, stop, deviceSupportsTogether: true));
             Assert.StartsWith("Le altre telecamere spuntate non hanno registrazioni", model.Status.Text, StringComparison.Ordinal);
 
-            // Spuntata anche la 2: insieme la 1 e la 2, con la nota sulla 3
+            // 2 ticked as well: 1 and 2 together, with the note about 3
             Tick(model, model.Timelines[1]);
             var plan = model.PlanTogether(1, "Telecamera 1", start, stop, deviceSupportsTogether: true);
             Assert.NotNull(plan);
             Assert.Equal(new[] { (1, "Telecamera 1"), (2, "Telecamera 2") }, plan.Channels);
             Assert.Equal(" · 1 spuntate senza registrazione in questo intervallo", plan.Note);
 
-            // Un dispositivo senza la riproduzione veloce del secondario non lo permette
+            // A device without fast playback of the sub stream does not allow it
             Assert.Null(model.PlanTogether(1, "Telecamera 1", start, stop, deviceSupportsTogether: false));
             Assert.True(model.Status.IsError);
         });
     }
 
     [Fact]
-    public void Il_giorno_non_va_oltre_oggi_e_le_scelte_delle_telecamere_restano_alla_riapertura()
+    public void The_day_does_not_go_past_today_and_the_camera_choices_stay_on_reopening()
     {
         var web = new FakeNvrWeb();
         var config = Config(cameras: 3);

@@ -7,19 +7,19 @@ using CamelotView.ViewModels;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// I comandi delle Impostazioni che parlano con il registratore («Test connessione»,
-/// «Diagnostica NVR», «Aggiorna dal registratore») e gli «IP diretti», con il modello vero e la
-/// sessione vera verso il finto registratore (<see cref="FakeNvrWeb"/>: telecamere sui canali 1
-/// «Ingresso» e 2 «Cortile», canali 3 e 4 liberi). Le prove girano su un thread solo, come
-/// sull'interfaccia (<see cref="UiThread"/>).
+/// The Settings commands that talk to the recorder ("Test connection", "NVR diagnostics",
+/// "Refresh from recorder") and the "direct IPs", with the real model and the real session
+/// toward the fake recorder (<see cref="FakeNvrWeb"/>: cameras on channels 1 "Ingresso" and
+/// 2 "Cortile", channels 3 and 4 free). The tests run on a single thread, as on the
+/// interface (<see cref="UiThread"/>).
 /// </summary>
 public class SettingsRecorderCommandsTests
 {
-    /// <summary>Il riallineamento atteso dall'elenco di prova (CH1 «Camera 1», CH3 «Vecchia» senza IP diretto).</summary>
+    /// <summary>The resync expected from the test list (CH1 "Camera 1", CH3 "Vecchia" without a direct IP).</summary>
     private const string ExpectedPlan =
         "Aggiunte: CH2 «Cortile». Tolte, perché sul registratore non hanno più una telecamera: CH3. Nomi aggiornati: CH1 «Ingresso».";
 
-    /// <summary>La configurazione di prova con il canale 3 senza IP diretto: sul registratore è libero, va tolto.</summary>
+    /// <summary>The test configuration with channel 3 without a direct IP: it is free on the recorder, so it gets removed.</summary>
     private static AppConfig Config()
     {
         var config = FakeSettingsEffects.Config();
@@ -44,7 +44,7 @@ public class SettingsRecorderCommandsTests
         m.Recorder.SyncFromRecorderCommand.CanExecute(null);
 
     [Fact]
-    public void Test_connessione_riuscito_con_un_solo_accesso_riallinea_l_elenco_e_prova_il_video() => UiThread.Run(async () =>
+    public void Test_connection_succeeded_with_a_single_login_resyncs_the_list_and_tests_the_video() => UiThread.Run(async () =>
     {
         var config = Config();
         var before = JsonSerializer.Serialize(config);
@@ -69,12 +69,12 @@ public class SettingsRecorderCommandsTests
         Assert.Equal([1, 2], Channels(model));
         Assert.Equal(["Ingresso", "Cortile"], model.CameraList.Items.Select(c => c.Name));
         Assert.Equal("2", model.CameraList.ChannelCount);
-        Assert.Equal(before, JsonSerializer.Serialize(config));        // vale da Salva
+        Assert.Equal(before, JsonSerializer.Serialize(config));        // takes effect on Save
         Assert.True(AnyCommandEnabled(model));
     });
 
     [Fact]
-    public void Test_connessione_usa_i_campi_non_salvati_con_le_porte_di_serie_se_non_valide() => UiThread.Run(async () =>
+    public void Test_connection_uses_the_unsaved_fields_with_the_default_ports_if_invalid() => UiThread.Run(async () =>
     {
         var (effects, model) = Open(Config());
         model.NvrIp = " 192.0.2.30 ";
@@ -91,7 +91,7 @@ public class SettingsRecorderCommandsTests
     });
 
     [Fact]
-    public void Senza_indirizzo_i_comandi_non_aprono_connessioni() => UiThread.Run(async () =>
+    public void Without_an_address_the_commands_open_no_connections() => UiThread.Run(async () =>
     {
         var (effects, model) = Open(Config());
         model.NvrIp = "  ";
@@ -112,10 +112,10 @@ public class SettingsRecorderCommandsTests
     });
 
     [Fact]
-    public void Test_connessione_con_l_accesso_rifiutato_dice_perché_e_prova_lo_stesso_il_video() => UiThread.Run(async () =>
+    public void Test_connection_with_the_login_refused_says_why_and_tests_the_video_anyway() => UiThread.Run(async () =>
     {
         var (effects, model) = Open(Config());
-        effects.Recorder.Answer("frmUserLogin", null);          // come i registratori senza questa interfaccia
+        effects.Recorder.Answer("frmUserLogin", null);          // like the recorders without this interface
 
         await model.Recorder.TestConnectionCommand.ExecuteAsync(null);
 
@@ -123,12 +123,12 @@ public class SettingsRecorderCommandsTests
         Assert.True(result.IsError);
         Assert.StartsWith("Questo registratore non ha l'interfaccia web", result.Text, StringComparison.Ordinal);
         Assert.EndsWith(Environment.NewLine + "Video del canale 1: finto.", result.Text, StringComparison.Ordinal);
-        Assert.Equal([1, 3], Channels(model));                   // elenco non toccato
+        Assert.Equal([1, 3], Channels(model));                   // list not touched
         Assert.Equal((1, 1), (effects.Recorder.SessionsOpened, effects.Recorder.SessionsClosed));
     });
 
     [Fact]
-    public void Un_errore_di_rete_durante_il_test_finisce_nell_esito_e_la_sessione_si_chiude() => UiThread.Run(async () =>
+    public void A_network_error_during_the_test_ends_up_in_the_outcome_and_the_session_closes() => UiThread.Run(async () =>
     {
         var (effects, model) = Open(Config());
         effects.VideoFailure = new IOException("collegamento caduto");
@@ -141,7 +141,7 @@ public class SettingsRecorderCommandsTests
     });
 
     [Fact]
-    public void Un_comando_alla_volta_mentre_uno_è_in_corso_tutti_e_tre_sono_disattivati() => UiThread.Run(async () =>
+    public void One_command_at_a_time_while_one_is_running_all_three_are_disabled() => UiThread.Run(async () =>
     {
         var (effects, model) = Open(Config());
         var login = effects.Recorder.HoldNext("frmUserLogin");
@@ -163,7 +163,7 @@ public class SettingsRecorderCommandsTests
     });
 
     [Fact]
-    public void Riaprendo_le_Impostazioni_durante_un_test_l_elenco_appena_caricato_non_viene_toccato() => UiThread.Run(async () =>
+    public void Reopening_Settings_during_a_test_leaves_the_freshly_loaded_list_untouched() => UiThread.Run(async () =>
     {
         var config = Config();
         var (effects, model) = Open(config);
@@ -171,7 +171,7 @@ public class SettingsRecorderCommandsTests
 
         var run = model.Recorder.TestConnectionCommand.ExecuteAsync(null);
         await channels.Reached.Task;
-        model.Load(config);                                     // «Annulla» e riapertura
+        model.Load(config);                                     // "Cancel" and reopening
         channels.Release.SetResult();
         await run;
 
@@ -184,7 +184,7 @@ public class SettingsRecorderCommandsTests
     });
 
     [Fact]
-    public void Diagnostica_salva_il_rapporto_lo_apre_e_chiude_la_sessione() => UiThread.Run(async () =>
+    public void Diagnostics_saves_the_report_opens_it_and_closes_the_session() => UiThread.Run(async () =>
     {
         var (effects, model) = Open(Config());
         var login = effects.Recorder.HoldNext("frmUserLogin");
@@ -202,11 +202,11 @@ public class SettingsRecorderCommandsTests
         Assert.Equal([effects.ReportPath], effects.Opened);
         Assert.Equal((1, 1), (effects.Recorder.SessionsOpened, effects.Recorder.SessionsClosed));
         Assert.Single(effects.Recorder.Calls, c => c == "frmUserLogin");
-        Assert.Equal([1, 3], Channels(model));                   // la diagnostica non riallinea l'elenco
+        Assert.Equal([1, 3], Channels(model));                   // diagnostics does not resync the list
     });
 
     [Fact]
-    public void Diagnostica_con_il_rapporto_non_scritto_mostra_l_errore() => UiThread.Run(async () =>
+    public void Diagnostics_with_the_report_not_written_shows_the_error() => UiThread.Run(async () =>
     {
         var (effects, model) = Open(Config());
         effects.SaveFailure = new IOException("disco pieno");
@@ -220,10 +220,10 @@ public class SettingsRecorderCommandsTests
     });
 
     [Fact]
-    public void Diagnostica_con_il_rapporto_che_non_si_apre_resta_riuscita() => UiThread.Run(async () =>
+    public void Diagnostics_with_a_report_that_does_not_open_still_succeeds() => UiThread.Run(async () =>
     {
         var (effects, model) = Open(Config());
-        effects.OpenFailure = new Win32Exception(1155);          // nessun programma associato
+        effects.OpenFailure = new Win32Exception(1155);          // no associated program
 
         await model.Recorder.RunDiagnosticsCommand.ExecuteAsync(null);
 
@@ -231,7 +231,7 @@ public class SettingsRecorderCommandsTests
     });
 
     [Fact]
-    public void Aggiorna_dal_registratore_aggiunge_toglie_e_rinomina_e_vale_da_Salva() => UiThread.Run(async () =>
+    public void Refresh_from_recorder_adds_removes_and_renames_and_takes_effect_on_Save() => UiThread.Run(async () =>
     {
         var config = Config();
         var before = JsonSerializer.Serialize(config);
@@ -255,14 +255,14 @@ public class SettingsRecorderCommandsTests
         Assert.Equal(before, JsonSerializer.Serialize(config));
 
         model.SaveCommand.Execute(null);
-        Assert.True(Assert.Single(closed).NvrChanged);              // canali cambiati
+        Assert.True(Assert.Single(closed).NvrChanged);              // channels changed
         Assert.True(model.SaveTo(config));
         Assert.Equal([(1, "Ingresso", "Ingresso", 0), (2, "Cortile", "Cortile", 1)],
             config.Cameras.Select(c => (c.Channel, c.Name, c.RecorderName, c.Position)));
     });
 
     [Fact]
-    public void Aggiorna_dal_registratore_due_volte_dice_che_l_elenco_corrisponde() => UiThread.Run(async () =>
+    public void Refresh_from_recorder_twice_says_the_list_matches() => UiThread.Run(async () =>
     {
         var (effects, model) = Open(Config());
 
@@ -274,7 +274,7 @@ public class SettingsRecorderCommandsTests
     });
 
     [Fact]
-    public void Aggiorna_dal_registratore_con_l_accesso_rifiutato_dice_perché() => UiThread.Run(async () =>
+    public void Refresh_from_recorder_with_the_login_refused_says_why() => UiThread.Run(async () =>
     {
         var (effects, model) = Open(Config());
         effects.Recorder.Answer("frmUserLogin", null);
@@ -287,9 +287,9 @@ public class SettingsRecorderCommandsTests
     });
 
     [Fact]
-    public void IP_diretti_si_compilano_solo_dopo_una_lettura_e_si_svuotano_tutti() => UiThread.Run(async () =>
+    public void Direct_IPs_are_filled_only_after_a_read_and_are_all_cleared() => UiThread.Run(async () =>
     {
-        var config = FakeSettingsEffects.Config();      // CH3 con IP diretto: resta anche se il canale è libero
+        var config = FakeSettingsEffects.Config();      // CH3 with a direct IP: it stays even if the channel is free
         var (_, model) = Open(config);
 
         model.CameraList.FillDirectIpsCommand.Execute(null);
@@ -306,7 +306,7 @@ public class SettingsRecorderCommandsTests
         Assert.Equal("Tutti i canali tornano all'NVR. Vale da «Salva».", model.CameraList.Info);
         Assert.All(model.CameraList.Items, c => Assert.Equal("", c.DirectIp));
 
-        // Riaprendo, gli indirizzi letti si dimenticano
+        // On reopening, the addresses read are forgotten
         model.Load(config);
         model.CameraList.FillDirectIpsCommand.Execute(null);
         Assert.StartsWith("Indirizzi non ancora letti", model.CameraList.Info, StringComparison.Ordinal);
@@ -314,7 +314,7 @@ public class SettingsRecorderCommandsTests
     });
 
     [Fact]
-    public void Un_IP_diretto_non_valido_si_corregge_con_Tutti_via_NVR()
+    public void An_invalid_direct_IP_is_fixed_with_All_via_NVR()
     {
         var (_, model) = Open(Config());
         model.CameraList.Items[0].DirectIp = "rtsp://192.0.2.11";

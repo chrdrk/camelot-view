@@ -3,8 +3,8 @@ using CamelotView.Services;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// La verifica del collegamento video dalle risposte del dispositivo a una richiesta di
-/// descrizione del flusso. Risposte scritte a mano, nessuna rete.
+/// The video connection check from the device's responses to a request to describe the
+/// stream. Hand-written responses, no network.
 /// </summary>
 public class VideoConnectionCheckTests
 {
@@ -17,7 +17,7 @@ public class VideoConnectionCheckTests
     private const string Metadata = "m=application 0 RTP/AVP 106\r\na=control:trackID=2\r\na=rtpmap:106 vnd.onvif.metadata/90000\r\n";
 
     [Fact]
-    public void Un_flusso_con_solo_video_viene_descritto()
+    public void A_stream_with_video_only_is_described()
     {
         var check = VideoConnectionCheck.ParseDescribeResponse(Sdp);
 
@@ -28,18 +28,18 @@ public class VideoConnectionCheckTests
     }
 
     [Fact]
-    public void Audio_ed_eventi_di_movimento_vengono_riconosciuti()
+    public void Audio_and_motion_events_are_recognized()
     {
         var check = VideoConnectionCheck.ParseDescribeResponse(Sdp + Audio + Metadata);
 
         Assert.True(check.Answers);
-        Assert.Equal("H264", check.Codec);          // il codec è quello del video, non dell'audio
+        Assert.Equal("H264", check.Codec);          // the codec is the video's, not the audio's
         Assert.True(check.HasAudio);
         Assert.True(check.HasMotionEvents);
     }
 
     [Fact]
-    public void Una_risposta_senza_video_non_passa_per_buona()
+    public void A_response_without_video_does_not_pass_as_good()
     {
         var check = VideoConnectionCheck.ParseDescribeResponse("RTSP/1.0 200 OK\r\nCSeq: 1\r\n\r\nv=0\r\n" + Audio);
 
@@ -54,13 +54,13 @@ public class VideoConnectionCheckTests
     [InlineData("RTSP/1.0 503 Service Unavailable\r\nCSeq: 1\r\n\r\n", VideoCheckOutcome.Unexpected)]
     [InlineData("HTTP/1.1 400 Bad Request\r\n\r\n", VideoCheckOutcome.Unexpected)]
     [InlineData("", VideoCheckOutcome.Unexpected)]
-    public void I_rifiuti_vengono_distinti(string response, VideoCheckOutcome expected)
+    public void Refusals_are_told_apart(string response, VideoCheckOutcome expected)
     {
         Assert.Equal(expected, VideoConnectionCheck.ParseDescribeResponse(response).Outcome);
     }
 
     [Fact]
-    public void Il_riepilogo_dice_cosa_risponde_e_cosa_no()
+    public void The_summary_says_what_answers_and_what_does_not()
     {
         var ok = new VideoCheck(VideoCheckOutcome.Ok, "H264", HasAudio: false, HasMotionEvents: true);
 
@@ -82,7 +82,7 @@ public class VideoConnectionCheckTests
     }
 
     [Fact]
-    public void Senza_eventi_di_movimento_si_indica_l_alternativa()
+    public void Without_motion_events_the_alternative_is_pointed_out()
     {
         var plain = new VideoCheck(VideoCheckOutcome.Ok, "H265");
 

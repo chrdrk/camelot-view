@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Test delle parti senza interfaccia né rete: lettura del contenitore AntsComb,
-       impacchettamento MPEG-TS, costruzione degli URL. I dati sono sintetici: nel repo non
-       entrano registrazioni vere.
-       Si lanciano con: dotnet test (dalla cartella della soluzione). -->
+  <!-- Tests of the parts without interface or network: reading the AntsComb container,
+       MPEG-TS packaging, building the URLs. The data is synthetic: no real recordings
+       enter the repo.
+       Run with: dotnet test (from the solution folder). -->
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
@@ -30,13 +30,13 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
-  <!-- I test delle regole del progetto leggono i sorgenti: la cartella della soluzione viene
-       scritta nell'assembly alla compilazione, così la trovano ovunque finisca l'uscita. -->
+  <!-- The project rule tests read the sources: the solution folder is written into the
+       assembly at build time, so they find it wherever the output ends up. -->
   <ItemGroup>
     <AssemblyMetadata Include="SolutionDir" Value="$(MSBuildProjectDirectory)\.." />
   </ItemGroup>
 
-  <!-- Le stesse soglie di complessità dell'applicazione -->
+  <!-- The same complexity thresholds as the application -->
   <ItemGroup>
     <AdditionalFiles Include="..\CamelotView\CodeMetricsConfig.txt" Link="CodeMetricsConfig.txt" />
   </ItemGroup>

@@ -3,7 +3,7 @@ using CamelotView.Services;
 
 namespace CamelotView.Tests;
 
-/// <summary>L'elenco delle registrazioni esportato in CSV.</summary>
+/// <summary>The list of recordings exported to CSV.</summary>
 public class RecordingsCsvTests
 {
     private static RecordingSegment Segment(string name, int startMinute, int endMinute, RecordingType type = RecordingType.Regular) => new()
@@ -17,7 +17,7 @@ public class RecordingsCsvTests
     };
 
     [Fact]
-    public void Una_riga_per_intervallo_dopo_l_intestazione()
+    public void One_line_per_interval_after_the_header()
     {
         var lines = RecordingsCsv.Build([Segment("Ingresso", 60, 125), Segment("Ingresso", 600, 601)])
             .Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
@@ -29,24 +29,24 @@ public class RecordingsCsvTests
     }
 
     [Fact]
-    public void Un_elenco_vuoto_dà_solo_l_intestazione()
+    public void An_empty_list_gives_only_the_header()
     {
         Assert.Equal(RecordingsCsv.Header + Environment.NewLine, RecordingsCsv.Build([]));
     }
 
     [Theory]
     [InlineData("Ingresso", "Ingresso")]
-    [InlineData("Cortile; lato nord", "\"Cortile; lato nord\"")]              // contiene il separatore
-    [InlineData("Porta \"A\"", "\"Porta \"\"A\"\"\"")]                          // le virgolette si raddoppiano
-    [InlineData("due\nrighe", "\"due\nrighe\"")]                            // un a capo non deve spezzare la riga
+    [InlineData("Cortile; lato nord", "\"Cortile; lato nord\"")]              // contains the separator
+    [InlineData("Porta \"A\"", "\"Porta \"\"A\"\"\"")]                          // quotes are doubled
+    [InlineData("due\nrighe", "\"due\nrighe\"")]                            // a line break must not split the line
     [InlineData("", "")]
-    public void I_campi_con_caratteri_speciali_vanno_tra_virgolette(string value, string expected)
+    public void Fields_with_special_characters_go_in_quotes(string value, string expected)
     {
         Assert.Equal(expected, RecordingsCsv.Field(value));
     }
 
     [Fact]
-    public void Il_nome_con_il_separatore_non_sposta_le_colonne()
+    public void The_name_with_the_separator_does_not_shift_the_columns()
     {
         var line = RecordingsCsv.Build([Segment("Cortile; lato nord", 0, 1)]).Split(Environment.NewLine)[1];
 

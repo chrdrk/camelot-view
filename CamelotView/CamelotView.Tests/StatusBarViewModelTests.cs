@@ -4,7 +4,7 @@ using CamelotView.ViewModels;
 
 namespace CamelotView.Tests;
 
-/// <summary>La barra di stato della finestra principale: pallino, conto dei flussi, movimento.</summary>
+/// <summary>The status bar of the main window: dot, stream count, motion.</summary>
 public class StatusBarViewModelTests
 {
     private static AppConfig Config(string nvrIp = "192.0.2.10")
@@ -23,7 +23,7 @@ public class StatusBarViewModelTests
     }
 
     [Fact]
-    public void Senza_telecamere_a_video_il_pallino_è_spento_e_resta_solo_la_sorgente()
+    public void Without_cameras_on_screen_the_dot_is_off_and_only_the_source_remains()
     {
         var status = new StatusBarViewModel(Config());
 
@@ -34,7 +34,7 @@ public class StatusBarViewModelTests
     }
 
     [Fact]
-    public void Tutti_collegati_danno_il_verde_e_il_conto()
+    public void All_connected_give_green_and_the_count()
     {
         var status = new StatusBarViewModel(Config());
         status.SetStreamStatus(1, CameraStatus.Connected);
@@ -47,20 +47,20 @@ public class StatusBarViewModelTests
     }
 
     [Fact]
-    public void Un_flusso_ancora_in_collegamento_dà_il_giallo()
+    public void A_stream_still_connecting_gives_yellow()
     {
         var status = new StatusBarViewModel(Config());
         status.SetStreamStatus(1, CameraStatus.Connected);
         status.SetStreamStatus(2, CameraStatus.Connecting);
 
-        status.Refresh([1, 2, 3], liveVisible: true);       // del 3 non è ancora arrivato niente
+        status.Refresh([1, 2, 3], liveVisible: true);       // nothing has arrived yet from 3
 
         Assert.Equal(StreamHealth.Partial, status.Health);
         Assert.Equal("NVR 192.0.2.10 · 1/3 stream", status.ConnectionText);
     }
 
     [Fact]
-    public void Un_errore_dà_il_rosso_e_l_avviso_solo_sul_dal_vivo()
+    public void An_error_gives_red_and_the_warning_only_on_the_live_view()
     {
         var status = new StatusBarViewModel(Config());
         status.SetStreamStatus(1, CameraStatus.Error);
@@ -75,17 +75,17 @@ public class StatusBarViewModelTests
     }
 
     [Fact]
-    public void Contano_solo_i_canali_a_video_e_un_canale_tolto_non_ricorda_lo_stato()
+    public void Only_the_channels_on_screen_count_and_a_removed_channel_does_not_remember_its_state()
     {
         var status = new StatusBarViewModel(Config());
         status.SetStreamStatus(1, CameraStatus.Connected);
         status.SetStreamStatus(2, CameraStatus.Error);
 
-        Assert.Null(status.Refresh([1], liveVisible: true));      // il 2 è in errore ma non è a video
+        Assert.Null(status.Refresh([1], liveVisible: true));      // 2 is in error but not on screen
         Assert.Equal(StreamHealth.AllConnected, status.Health);
 
         status.ForgetStream(1);
-        status.Refresh([1], liveVisible: true);                     // riquadro rimesso: si riparte da «nessuna notizia»
+        status.Refresh([1], liveVisible: true);                     // tile put back: it starts again from "no news"
         Assert.Equal(StreamHealth.Partial, status.Health);
 
         status.SetStreamStatus(3, CameraStatus.Connected);
@@ -98,7 +98,7 @@ public class StatusBarViewModelTests
     [InlineData("192.0.2.10", true, "NVR 192.0.2.10")]
     [InlineData("", true, "Telecamere dirette")]
     [InlineData("", false, "Nessun dispositivo configurato")]
-    public void La_sorgente_dice_a_che_cosa_è_collegato_il_programma(string nvrIp, bool directCamera, string expected)
+    public void The_source_tells_what_the_program_is_connected_to(string nvrIp, bool directCamera, string expected)
     {
         var config = Config(nvrIp);
         if (directCamera) config.Cameras[0].DirectIp = "192.0.2.21";
@@ -107,7 +107,7 @@ public class StatusBarViewModelTests
     }
 
     [Fact]
-    public void Cambiata_la_configurazione_la_scritta_torna_alla_sola_sorgente()
+    public void After_a_configuration_change_the_text_goes_back_to_the_source_only()
     {
         var config = Config();
         var status = new StatusBarViewModel(config);
@@ -121,7 +121,7 @@ public class StatusBarViewModelTests
     }
 
     [Fact]
-    public void Il_movimento_dice_quale_telecamera_e_quando_poi_resta_come_ultimo()
+    public void Motion_tells_which_camera_and_when_then_stays_as_the_last_one()
     {
         var status = new StatusBarViewModel(Config());
         var at = new DateTime(2026, 12, 1, 14, 5, 9, DateTimeKind.Local);
@@ -136,7 +136,7 @@ public class StatusBarViewModelTests
     }
 
     [Fact]
-    public void Il_movimento_di_un_canale_senza_nome_in_configurazione_usa_il_numero()
+    public void Motion_on_a_channel_without_a_name_in_the_configuration_uses_the_number()
     {
         var status = new StatusBarViewModel(Config());
 

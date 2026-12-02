@@ -6,8 +6,8 @@ using CamelotView.ViewModels;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// Gli intervalli che la vista Registrazioni chiede al registratore, i nomi e i testi delle
-/// esportazioni, la cartella fissa data con «--output-dir».
+/// The intervals the Recordings view asks the recorder for, the names and texts of the
+/// exports, the fixed folder given with "--output-dir".
 /// </summary>
 public class RecordingRangesTests
 {
@@ -26,7 +26,7 @@ public class RecordingRangesTests
     private static DateTime At(int h, int m, int s = 0) => Day.ToDateTime(new TimeOnly(h, m, s));
 
     [Fact]
-    public void Gli_eventi_hanno_anticipo_e_coda_la_registrazione_continua_no()
+    public void Events_have_lead_and_tail_continuous_recording_does_not()
     {
         Assert.Equal((At(9, 59, 50), At(10, 1, 5)), RecordingRanges.ForSegment(Segment(RecordingType.Motion, "10:00:00", "10:01:00")));
         Assert.Equal((At(9, 59, 50), At(10, 1, 5)), RecordingRanges.ForSegment(Segment(RecordingType.Alarm, "10:00:00", "10:01:00")));
@@ -34,7 +34,7 @@ public class RecordingRangesTests
     }
 
     [Fact]
-    public void Anticipo_e_coda_restano_dentro_il_giorno_e_un_intervallo_vuoto_dura_un_minuto()
+    public void Lead_and_tail_stay_within_the_day_and_an_empty_interval_lasts_one_minute()
     {
         Assert.Equal((At(0, 0), At(0, 0, 35)), RecordingRanges.ForSegment(Segment(RecordingType.Motion, "00:00:05", "00:00:30")));
         Assert.Equal((At(23, 59, 40), At(23, 59, 59)), RecordingRanges.ForSegment(Segment(RecordingType.Motion, "23:59:50", "23:59:59")));
@@ -42,7 +42,7 @@ public class RecordingRangesTests
     }
 
     [Fact]
-    public void Un_ora_della_giornata_parte_da_lì_o_dall_intervallo_successivo_fino_a_fine_giornata()
+    public void A_time_of_day_starts_there_or_at_the_next_interval_until_the_end_of_the_day()
     {
         var continuous = Segment(RecordingType.Regular, "01:00:00", "02:00:00");
         var motion = Segment(RecordingType.Motion, "10:00:00", "10:01:00");
@@ -50,12 +50,12 @@ public class RecordingRangesTests
 
         Assert.Equal((At(1, 30), At(23, 59, 59)), RecordingRanges.FromTimeOfDay(row, new TimeSpan(1, 30, 0), continuous));
         Assert.Equal((At(10, 0), At(23, 59, 59)), RecordingRanges.FromTimeOfDay(row, new TimeSpan(5, 0, 0), null));
-        Assert.Equal((At(12, 0), At(23, 59, 59)), RecordingRanges.FromTimeOfDay(row, new TimeSpan(12, 0, 0), null));     // dopo l'ultimo: da lì
+        Assert.Equal((At(12, 0), At(23, 59, 59)), RecordingRanges.FromTimeOfDay(row, new TimeSpan(12, 0, 0), null));     // after the last one: from there
         Assert.Null(RecordingRanges.FromTimeOfDay(new TimelineRow { Channel = 2, Date = Day }, new TimeSpan(5, 0, 0), null));
     }
 
     [Fact]
-    public void Nomi_di_serie_delle_esportazioni()
+    public void Default_names_of_the_exports()
     {
         Assert.Equal("registrazioni-20250102.csv", RecordingExportText.CsvFileName(Day));
         Assert.Equal("Ingresso_20250102_010000.mp4", RecordingExportText.ClipFileName("Ingresso", 1, At(1, 0)));
@@ -64,7 +64,7 @@ public class RecordingRangesTests
     }
 
     [Fact]
-    public void Una_clip_lunga_chiede_conferma_con_tempo_e_dimensione_stimati()
+    public void A_long_clip_asks_for_confirmation_with_estimated_time_and_size()
     {
         Assert.Null(RecordingExportText.LongClipQuestion(30 * 60, fast: true));
 
@@ -77,7 +77,7 @@ public class RecordingRangesTests
     }
 
     [Fact]
-    public void Esito_e_avanzamento_dell_esportazione()
+    public void Export_outcome_and_progress()
     {
         Assert.Equal("Connessione al dispositivo…", RecordingExportText.Progress(false, 0, 60, 0, 0));
         Assert.StartsWith("Esportazione 00:00:30 / 00:01:00 (50%) · ", RecordingExportText.Progress(true, 30, 60, 0.5, 2 * 1024 * 1024), StringComparison.Ordinal);
@@ -93,7 +93,7 @@ public class RecordingRangesTests
     }
 
     [Fact]
-    public void Con_la_cartella_fissa_i_file_vanno_lì_e_le_istantanee_non_toccano_gli_appunti()
+    public void With_the_fixed_folder_files_go_there_and_snapshots_do_not_touch_the_clipboard()
     {
         var folder = Path.Combine(Path.GetTempPath(), "CamelotView.Tests", Guid.NewGuid().ToString("N")[..12], "uscita");
         try

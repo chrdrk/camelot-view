@@ -3,16 +3,16 @@ using System.Text.RegularExpressions;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// Cosa non deve entrare nel repository, verificato sui file: indirizzi di un impianto vero e
-/// indirizzi fisici di dispositivi. Non sostituisce la ricerca dei segreti (gitleaks): copre
-/// ciò che un cercatore di password non guarda.
+/// What must not enter the repository, checked on the files: addresses of a real installation
+/// and physical addresses of devices. It does not replace the secret scan (gitleaks): it covers
+/// what a password scanner does not look at.
 /// </summary>
 public partial class RepositoryContentTests
 {
     private static readonly string[] TextExtensions =
         [".cs", ".xaml", ".resx", ".md", ".py", ".json", ".csproj", ".sln", ".props", ".targets", ".manifest", ".yml", ".yaml", ".txt"];
 
-    /// <summary>File locali, esclusi dal repository, che possono trovarsi nella cartella di chi sviluppa.</summary>
+    /// <summary>Local files, excluded from the repository, that can be in the developer's folder.</summary>
     private static bool IsLocalOnly(SourceFile f) =>
         f.Path.EndsWith(".local.md", StringComparison.OrdinalIgnoreCase)
         || f.Path.StartsWith(".claude/", StringComparison.Ordinal)
@@ -24,16 +24,16 @@ public partial class RepositoryContentTests
     [GeneratedRegex(@"(?<![\d.])(192\.168|10\.\d{1,3}|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}(?![\d.])")]
     private static partial Regex PrivateAddress();
 
-    /// <summary>Gli indirizzi di rete locale che compaiono come esempio nei testi per l'utente.</summary>
+    /// <summary>The local network addresses that appear as examples in the texts for the user.</summary>
     private static readonly string[] ExampleAddresses = ["192.168.1.50", "192.168.1.100"];
 
     /// <summary>
-    /// Un indirizzo di rete locale in un file è quasi sempre quello dell'impianto di chi ha
-    /// scritto il file. Nei testi per l'utente si usano solo gli esempi dichiarati qui sopra; nei
-    /// test gli indirizzi riservati alla documentazione (192.0.2.x).
+    /// A local network address in a file is almost always the one of the installation of whoever
+    /// wrote the file. The texts for the user use only the examples declared above; the tests
+    /// use the addresses reserved for documentation (192.0.2.x).
     /// </summary>
     [Fact]
-    public void Nel_repository_non_ci_sono_indirizzi_di_un_impianto_vero()
+    public void The_repository_has_no_addresses_of_a_real_installation()
     {
         var found = new List<string>();
         foreach (var file in RepositoryText())
@@ -49,16 +49,16 @@ public partial class RepositoryContentTests
         }
 
         Assert.True(found.Count == 0,
-            "Indirizzi di rete locale nei file del repository (nei test usare 192.0.2.x, nei testi gli esempi dichiarati):"
+            "Local network addresses in the repository files (in tests use 192.0.2.x, in texts the declared examples):"
             + Environment.NewLine + string.Join(Environment.NewLine, found));
     }
 
     [GeneratedRegex(@"(?<![0-9A-Fa-f:-])([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:-])")]
     private static partial Regex MacAddress();
 
-    /// <summary>L'indirizzo fisico identifica un dispositivo preciso: non serve a nessuno e non va pubblicato.</summary>
+    /// <summary>The physical address identifies one specific device: it is of no use to anyone and must not be published.</summary>
     [Fact]
-    public void Nel_repository_non_ci_sono_indirizzi_fisici_di_dispositivi()
+    public void The_repository_has_no_physical_addresses_of_devices()
     {
         var found = new List<string>();
         foreach (var file in RepositoryText())
@@ -66,6 +66,6 @@ public partial class RepositoryContentTests
                 found.Add($"{file.Path}:{file.Text.AsSpan(0, m.Index).Count('\n') + 1}");
 
         Assert.True(found.Count == 0,
-            "Indirizzi fisici (MAC) nei file del repository:" + Environment.NewLine + string.Join(Environment.NewLine, found));
+            "Physical (MAC) addresses in the repository files:" + Environment.NewLine + string.Join(Environment.NewLine, found));
     }
 }

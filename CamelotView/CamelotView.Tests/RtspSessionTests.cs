@@ -5,10 +5,10 @@ using CamelotView.Services;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// Le sessioni RTSP che il programma apre a mano, provate contro un finto registratore su questo
-/// PC: apertura, lettura e soprattutto chiusura. I dispositivi veri reggono poche sessioni
-/// insieme, quindi una sessione lasciata aperta è un difetto che si paga dopo: qui si verifica
-/// che ogni sessione aperta riceva il suo TEARDOWN.
+/// The RTSP sessions the program opens by hand, tested against a fake recorder on this PC:
+/// opening, reading and above all closing. Real devices handle few sessions at once, so a
+/// session left open is a defect paid for later: here it is checked that every session
+/// opened gets its TEARDOWN.
 /// </summary>
 public class RtspSessionTests
 {
@@ -19,7 +19,7 @@ public class RtspSessionTests
         Nvr = new NvrConfig { Ip = "127.0.0.1", Port = recorder.Port, Username = recorder.Username, Password = recorder.Password }
     };
 
-    /// <summary>Fotogrammi video a 25 al secondo: un pacchetto per fotogramma, con il segno di fine fotogramma.</summary>
+    /// <summary>Video frames at 25 per second: one packet per frame, with the end-of-frame marker.</summary>
     private static async Task SendVideoAsync(FakeRtspRecorder.Connection connection, CancellationToken token)
     {
         for (int i = 0; !token.IsCancellationRequested; i++)
@@ -39,16 +39,16 @@ public class RtspSessionTests
     {
         Assert.All(recorder.Requests, r =>
         {
-            Assert.Equal(BasicAuth, r.Header("Authorization"));           // le credenziali viaggiano nell'intestazione
-            Assert.DoesNotContain("segreto", r.Url, StringComparison.Ordinal);   // mai nell'indirizzo della richiesta
+            Assert.Equal(BasicAuth, r.Header("Authorization"));           // credentials travel in the header
+            Assert.DoesNotContain("segreto", r.Url, StringComparison.Ordinal);   // never in the request address
             Assert.DoesNotContain("@", r.Url, StringComparison.Ordinal);
         });
     }
 
-    // ---------------------------------------------------------------- controllo dei flussi in arrivo
+    // ---------------------------------------------------------------- check of the incoming streams
 
     [Fact]
-    public void Il_controllo_del_flusso_misura_e_chiude_la_sessione()
+    public void The_stream_check_measures_and_closes_the_session()
     {
         using var recorder = new FakeRtspRecorder { OnPlay = SendVideoAsync, PacketsAfterTeardown = 3 };
 
@@ -59,12 +59,12 @@ public class RtspSessionTests
         Assert.InRange(result.FramesPerSecond, 18, 30);
         Assert.Equal(["DESCRIBE", "SETUP", "PLAY", "TEARDOWN"], recorder.Methods);
         Assert.Equal(FakeRtspRecorder.SessionId, recorder.Requests[^1].Header("Session"));
-        Assert.EndsWith("/trackID=0", recorder.Requests[1].Url, StringComparison.Ordinal);   // la traccia video dichiarata
+        Assert.EndsWith("/trackID=0", recorder.Requests[1].Url, StringComparison.Ordinal);   // the declared video track
         AssertNoCredentialsInRequests(recorder);
     }
 
     [Fact]
-    public void Un_indirizzo_che_il_dispositivo_non_conosce_non_apre_nessuna_sessione()
+    public void An_address_the_device_does_not_know_opens_no_session()
     {
         using var recorder = new FakeRtspRecorder { DescribeStatus = 404 };
 
@@ -72,11 +72,11 @@ public class RtspSessionTests
 
         Assert.False(result.Measured);
         Assert.Contains("404", result.Error, StringComparison.Ordinal);
-        Assert.Equal(["DESCRIBE"], recorder.Methods);     // niente SETUP: niente da chiudere
+        Assert.Equal(["DESCRIBE"], recorder.Methods);     // no SETUP: nothing to close
     }
 
     [Fact]
-    public void Con_la_password_sbagliata_il_controllo_si_ferma_alla_prima_risposta()
+    public void With_the_wrong_password_the_check_stops_at_the_first_response()
     {
         using var recorder = new FakeRtspRecorder();
 
@@ -88,9 +88,9 @@ public class RtspSessionTests
     }
 
     [Fact]
-    public void Un_dispositivo_che_cade_a_metà_dà_comunque_un_esito()
+    public void A_device_that_drops_halfway_still_gives_an_outcome()
     {
-        // Mezzo secondo di video, poi il collegamento cade: vale ciò che è arrivato fin lì
+        // Half a second of video, then the connection drops: what arrived until then counts
         using var recorder = new FakeRtspRecorder
         {
             OnPlay = async (connection, token) =>
@@ -109,13 +109,13 @@ public class RtspSessionTests
 
         Assert.True(result.Measured, result.Error);
         Assert.Equal(12, result.Frames);
-        Assert.True(watch.Elapsed.TotalSeconds < 5, $"ci ha messo {watch.Elapsed.TotalSeconds:F1} s");   // non aspetta i 10 secondi
+        Assert.True(watch.Elapsed.TotalSeconds < 5, $"it took {watch.Elapsed.TotalSeconds:F1} s");   // it does not wait the 10 seconds
     }
 
-    // ---------------------------------------------------------------- eventi di movimento
+    // ---------------------------------------------------------------- motion events
 
     [Fact]
-    public async Task Un_evento_di_movimento_arriva_al_programma_e_la_sessione_viene_chiusa()
+    public async Task A_motion_event_reaches_the_program_and_the_session_is_closed()
     {
         using var recorder = new FakeRtspRecorder
         {
@@ -123,7 +123,7 @@ public class RtspSessionTests
             {
                 await Task.Delay(100, token);
                 var document = Encoding.UTF8.GetBytes(MotionDocument(true));
-                await connection.SendPacketAsync(1, new byte[20]);                                         // controllo: da ignorare
+                await connection.SendPacketAsync(1, new byte[20]);                                         // control: to be ignored
                 await connection.SendPacketAsync(0, FakeRtspRecorder.Rtp(106, marker: true, 1, 0, document));
             }
         };
@@ -144,16 +144,16 @@ public class RtspSessionTests
         }
         await recorder.WaitForAsync("TEARDOWN");
 
-        Assert.Contains((3, true), events);          // l'evento è del canale della sessione
-        Assert.Equal((3, false), events[^1]);        // alla chiusura il movimento non resta acceso
+        Assert.Contains((3, true), events);          // the event belongs to the session's channel
+        Assert.Equal((3, false), events[^1]);        // on close the motion does not stay on
         Assert.Equal(["DESCRIBE", "SETUP", "PLAY", "TEARDOWN"], recorder.Methods.Where(m => m != "GET_PARAMETER"));
-        Assert.EndsWith("/ch03.264?ctype=app106", recorder.Requests[1].Url, StringComparison.Ordinal);   // solo la traccia degli eventi
+        Assert.EndsWith("/ch03.264?ctype=app106", recorder.Requests[1].Url, StringComparison.Ordinal);   // only the event track
         Assert.Equal(FakeRtspRecorder.SessionId, recorder.Requests[^1].Header("Session"));
         AssertNoCredentialsInRequests(recorder);
     }
 
     [Fact]
-    public async Task Fermare_e_riavviare_non_lascia_sessioni_aperte()
+    public async Task Stopping_and_restarting_leaves_no_sessions_open()
     {
         using var recorder = new FakeRtspRecorder();
         using var source = new MetadataMotionSource(ConfigFor(recorder));
@@ -161,18 +161,18 @@ public class RtspSessionTests
         for (int round = 0; round < 3; round++)
         {
             source.Start([1, 2]);
-            Assert.Equal((round + 1) * 2, await recorder.WaitForAsync("PLAY", (round + 1) * 2));   // due sessioni aperte in questo giro
+            Assert.Equal((round + 1) * 2, await recorder.WaitForAsync("PLAY", (round + 1) * 2));   // two sessions opened in this round
             source.Stop();
         }
 
-        Assert.Equal(6, await recorder.WaitForAsync("TEARDOWN", 6));      // tante chiusure quante aperture
+        Assert.Equal(6, await recorder.WaitForAsync("TEARDOWN", 6));      // as many closes as opens
         Assert.Equal(6, recorder.Methods.Count(m => m == "PLAY"));
     }
 
-    // ---------------------------------------------------------------- verifica del collegamento video
+    // ---------------------------------------------------------------- video connection check
 
     [Fact]
-    public void La_verifica_del_video_legge_cosa_dichiara_il_dispositivo_senza_aprire_sessioni()
+    public void The_video_check_reads_what_the_device_declares_without_opening_sessions()
     {
         using var recorder = new FakeRtspRecorder();
 
@@ -182,12 +182,12 @@ public class RtspSessionTests
         Assert.Equal("H264", check.Codec);
         Assert.True(check.HasMotionEvents);
         Assert.False(check.HasAudio);
-        Assert.Equal(["DESCRIBE"], recorder.Methods);        // una richiesta sola: niente da chiudere
+        Assert.Equal(["DESCRIBE"], recorder.Methods);        // a single request: nothing to close
         AssertNoCredentialsInRequests(recorder);
     }
 
     [Fact]
-    public void La_verifica_del_video_distingue_i_motivi_del_rifiuto()
+    public void The_video_check_tells_apart_the_reasons_for_the_refusal()
     {
         using var unknown = new FakeRtspRecorder { DescribeStatus = 404 };
         using var recorder = new FakeRtspRecorder { WithMetadataTrack = false };
@@ -199,33 +199,33 @@ public class RtspSessionTests
 }
 
 /// <summary>
-/// Nessuno in ascolto: su Windows un tentativo verso una porta chiusa di questo PC dura un paio
-/// di secondi, quindi questi casi stanno in una classe a sé e girano in parallelo agli altri.
+/// Nobody listening: on Windows an attempt toward a closed port of this PC lasts a couple of
+/// seconds, so these cases sit in a class of their own and run in parallel with the others.
 /// </summary>
 public class RtspUnreachableTests
 {
     private static string ClosedPortUrl()
     {
         using var recorder = new FakeRtspRecorder();
-        return $"rtsp://utente:segreto@127.0.0.1:{recorder.Port}/ch01.264";   // alla fine del blocco la porta è chiusa
+        return $"rtsp://utente:segreto@127.0.0.1:{recorder.Port}/ch01.264";   // at the end of the block the port is closed
     }
 
     [Fact]
-    public void Se_nessuno_ascolta_su_quella_porta_il_controllo_lo_dice_senza_restare_appeso()
+    public void If_nobody_listens_on_that_port_the_check_says_so_without_hanging()
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
         var result = StreamContinuityProbe.Run(ClosedPortUrl(), seconds: 1, CancellationToken.None);
 
         Assert.False(result.Measured);
-        Assert.True(watch.Elapsed.TotalSeconds < 8, $"ci ha messo {watch.Elapsed.TotalSeconds:F1} s");
+        Assert.True(watch.Elapsed.TotalSeconds < 8, $"it took {watch.Elapsed.TotalSeconds:F1} s");
     }
 }
 
-/// <summary>Come sopra, per la verifica del collegamento video.</summary>
+/// <summary>As above, for the video connection check.</summary>
 public class RtspUnreachableVideoCheckTests
 {
     [Fact]
-    public void La_verifica_del_video_dice_che_la_porta_non_risponde()
+    public void The_video_check_says_the_port_does_not_answer()
     {
         int port;
         using (var recorder = new FakeRtspRecorder()) port = recorder.Port;

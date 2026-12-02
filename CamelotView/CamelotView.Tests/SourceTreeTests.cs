@@ -1,13 +1,13 @@
 namespace CamelotView.Tests;
 
 /// <summary>
-/// Il lettore di sorgenti su cui si reggono i test delle regole del progetto: se sbagliasse a
-/// togliere i commenti o a riconoscere le stringhe, quei test guarderebbero il codice sbagliato.
+/// The source reader the project rule tests rely on: if it got removing comments or
+/// recognizing strings wrong, those tests would look at the wrong code.
 /// </summary>
 public class SourceTreeTests
 {
     [Fact]
-    public void I_commenti_spariscono_e_i_numeri_di_riga_restano()
+    public void Comments_disappear_and_line_numbers_stay()
     {
         var code = "a(); // new Media(x)\n/* player.Stop();\n   ancora */ b();\nc();";
 
@@ -20,7 +20,7 @@ public class SourceTreeTests
     }
 
     [Fact]
-    public void Le_stringhe_restano_o_vengono_svuotate_a_scelta()
+    public void Strings_stay_or_are_emptied_on_request()
     {
         var code = "Log(\"new Media(x) // non è un commento\"); d();";
 
@@ -31,18 +31,18 @@ public class SourceTreeTests
     }
 
     [Theory]
-    [InlineData("x = \"a\\\"b // c\"; y();", "x = \"\"; y();")]                       // virgoletta protetta
-    [InlineData("x = @\"a\"\"b // c\"; y();", "x = @\"\"; y();")]                      // letterale, virgoletta doppia
-    [InlineData("x = \"\"; y(); // via", "x = \"\"; y(); ")]                            // stringa vuota
-    [InlineData("x = \"\"\"grezza \"con\" // tutto\"\"\"; y();", "x = \"\"; y();")]       // grezza
-    [InlineData("c = '\"'; d = '\\''; e(); // via", "c = '\"'; d = '\\''; e(); ")]        // caratteri
-    public void Le_forme_di_stringa_e_carattere_vengono_riconosciute(string code, string expected)
+    [InlineData("x = \"a\\\"b // c\"; y();", "x = \"\"; y();")]                       // escaped quote
+    [InlineData("x = @\"a\"\"b // c\"; y();", "x = @\"\"; y();")]                      // verbatim, doubled quote
+    [InlineData("x = \"\"; y(); // via", "x = \"\"; y(); ")]                            // empty string
+    [InlineData("x = \"\"\"grezza \"con\" // tutto\"\"\"; y();", "x = \"\"; y();")]       // raw
+    [InlineData("c = '\"'; d = '\\''; e(); // via", "c = '\"'; d = '\\''; e(); ")]        // chars
+    public void String_and_char_forms_are_recognized(string code, string expected)
     {
         Assert.Equal(expected, SourceTree.CodeOnly(code, keepStrings: false));
     }
 
     [Fact]
-    public void Una_stringa_letterale_può_andare_a_capo()
+    public void A_verbatim_string_can_span_lines()
     {
         var code = "x = @\"riga uno\n// riga due\"; y();";
 

@@ -4,13 +4,13 @@ using System.Runtime.ExceptionServices;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// Le prove dei modelli delle viste girano come sul thread dell'interfaccia: un thread solo, che
-/// esegue in ordine tutto ciò che riprende dopo un <c>await</c>. Senza, le riprese finirebbero sui
-/// thread del pool e le prove sui caricamenti superati dipenderebbero dal caso.
+/// The view model tests run as on the UI thread: a single thread, which runs in order
+/// everything that resumes after an <c>await</c>. Without it, the continuations would end up on
+/// pool threads and the tests on superseded loads would depend on chance.
 /// </summary>
 internal static class UiThread
 {
-    /// <summary>Esegue la prova su questo thread con un contesto a thread singolo, fino alla sua fine (al massimo 10 s).</summary>
+    /// <summary>Runs the test on this thread with a single-thread context, until it ends (at most 10 s).</summary>
     public static void Run(Func<Task> test)
     {
         var previous = SynchronizationContext.Current;
@@ -28,7 +28,7 @@ internal static class UiThread
         }
     }
 
-    /// <summary>Esegue la prova su un thread STA nuovo, come vuole WPF per creare controlli.</summary>
+    /// <summary>Runs the test on a new STA thread, as WPF requires to create controls.</summary>
     public static void RunSta(Action test)
     {
         Exception? failure = null;
@@ -39,7 +39,7 @@ internal static class UiThread
         });
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        if (!thread.Join(TimeSpan.FromSeconds(60))) throw new TimeoutException("La prova sul thread STA non è finita in 60 s");
+        if (!thread.Join(TimeSpan.FromSeconds(60))) throw new TimeoutException("The test on the STA thread did not finish in 60 s");
         if (failure != null) ExceptionDispatchInfo.Capture(failure).Throw();
     }
 
@@ -55,7 +55,7 @@ internal static class UiThread
             }
             catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException)
             {
-                // La prova è finita: ciò che arriva dopo (un caricamento superato) si scarta
+                // The test is over: what arrives afterwards (a superseded load) is discarded
             }
         }
 
@@ -74,7 +74,7 @@ internal static class UiThread
                     continue;
                 }
                 if (_queue.IsCompleted) return;
-                throw new TimeoutException($"La prova non è finita in {timeout.TotalSeconds:0} s");
+                throw new TimeoutException($"The test did not finish in {timeout.TotalSeconds:0} s");
             }
         }
 

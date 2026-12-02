@@ -7,15 +7,15 @@ using CamelotView.ViewModels;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// La pagina Impostazioni senza interfaccia: la regola «vale da Salva, con Annulla non cambia
-/// niente», il flag «registratore cambiato» campo per campo, la convalida tollerante e i campi che
-/// dipendono da altri. I comandi verso il registratore stanno in <see cref="SettingsRecorderCommandsTests"/>.
+/// The Settings page without interface: the rule "takes effect on Save, with Cancel nothing
+/// changes", the "recorder changed" flag field by field, the tolerant validation and the fields
+/// that depend on others. The commands toward the recorder are in <see cref="SettingsRecorderCommandsTests"/>.
 /// </summary>
 public class SettingsViewModelTests
 {
     private static string Json(AppConfig config) => JsonSerializer.Serialize(config);
 
-    /// <summary>Le richieste di chiusura e i rifiuti di «Salva» del modello.</summary>
+    /// <summary>The model's close requests and "Save" rejections.</summary>
     private sealed class Events
     {
         public List<SettingsCloseEventArgs> Closed { get; } = [];
@@ -29,7 +29,7 @@ public class SettingsViewModelTests
     }
 
     [Fact]
-    public void Salva_senza_uscire_chiede_il_salvataggio_restando_nelle_Impostazioni()
+    public void Save_without_leaving_asks_for_saving_while_staying_in_Settings()
     {
         var config = FakeSettingsEffects.Config();
         var model = new FakeSettingsEffects().Model();
@@ -41,11 +41,11 @@ public class SettingsViewModelTests
         Assert.True(applied.Save);
         Assert.True(applied.StayOpen);
 
-        // «Salva e torna al live» chiede invece di uscire
+        // "Save and return to Live" instead asks to leave
         model.SaveCommand.Execute(null);
         Assert.False(events.Closed[1].StayOpen);
 
-        // Le stesse convalide di «Salva e torna al live»: un orario sbagliato ferma anche questo
+        // The same validations as "Save and return to Live": a wrong time stops this one too
         model.ScheduledExitTime = "25:00";
         model.ApplyCommand.Execute(null);
         Assert.Equal([SettingsField.ScheduledExitTime], events.Rejected);
@@ -53,19 +53,19 @@ public class SettingsViewModelTests
     }
 
     [Fact]
-    public void Dopo_un_Salva_senza_uscire_il_pannello_riparte_dalla_configurazione_salvata()
+    public void After_a_Save_without_leaving_the_panel_restarts_from_the_saved_configuration()
     {
         var config = FakeSettingsEffects.Config();
         var model = new FakeSettingsEffects().Model();
         model.Load(config);
 
-        // Come fa la finestra: scrive nella configurazione e ricarica il pannello
+        // As the window does: it writes into the configuration and reloads the panel
         model.NvrIp = "192.0.2.77";
         Assert.True(model.SaveTo(config));
         model.Load(config);
 
-        // Da qui un secondo salvataggio non vede più un registratore cambiato, e Annulla non
-        // riporta indietro ciò che è già stato salvato
+        // From here a second save no longer sees a changed recorder, and Cancel does not
+        // take back what has already been saved
         var events = new Events(model);
         model.ApplyCommand.Execute(null);
         Assert.False(Assert.Single(events.Closed).NvrChanged);
@@ -74,7 +74,7 @@ public class SettingsViewModelTests
     }
 
     [Fact]
-    public void Aprire_e_salvare_senza_toccare_niente_lascia_la_configurazione_identica()
+    public void Opening_and_saving_without_touching_anything_leaves_the_configuration_identical()
     {
         var config = FakeSettingsEffects.Config();
         var before = Json(config);
@@ -82,7 +82,7 @@ public class SettingsViewModelTests
         var events = new Events(model);
 
         model.Load(config);
-        Assert.Equal(before, Json(config));                         // aprire non scrive niente
+        Assert.Equal(before, Json(config));                         // opening writes nothing
 
         model.SaveCommand.Execute(null);
         var closed = Assert.Single(events.Closed);
@@ -94,7 +94,7 @@ public class SettingsViewModelTests
     }
 
     [Fact]
-    public void Annulla_non_cambia_niente_anche_dopo_aver_toccato_tutto()
+    public void Cancel_changes_nothing_even_after_touching_everything()
     {
         var config = FakeSettingsEffects.Config();
         var before = Json(config);
@@ -114,10 +114,10 @@ public class SettingsViewModelTests
         Assert.False(closed.Save);
         Assert.False(closed.NvrChanged);
         Assert.Equal(before, Json(config));
-        Assert.Empty(effects.AutostartChanges);                     // l'avvio automatico cambia solo con Salva
+        Assert.Empty(effects.AutostartChanges);                     // start with Windows changes only with Save
     }
 
-    /// <summary>Un campo toccato nel modello, come cambia la configurazione, e se il registratore risulta cambiato.</summary>
+    /// <summary>A field touched in the model, how the configuration changes, and whether the recorder counts as changed.</summary>
     public sealed record FieldEdit(Action<SettingsViewModel> Edit, Action<AppConfig> Expected, bool NvrChanged);
 
     private static readonly Dictionary<string, FieldEdit> Edits = new()
@@ -156,7 +156,7 @@ public class SettingsViewModelTests
 
     [Theory]
     [MemberData(nameof(EditNames))]
-    public void Ogni_campo_toccato_cambia_solo_quel_campo(string field)
+    public void Each_field_touched_changes_only_that_field(string field)
     {
         var edit = Edits[field];
         var config = FakeSettingsEffects.Config();
@@ -184,7 +184,7 @@ public class SettingsViewModelTests
     [InlineData("ChannelCount", "due")]
     [InlineData("SoundInterval", "x")]
     [InlineData("AutostartDelay", "")]
-    public void Un_numero_non_valido_lascia_il_valore_di_prima_senza_errori(string field, string text)
+    public void An_invalid_number_leaves_the_previous_value_without_errors(string field, string text)
     {
         var config = FakeSettingsEffects.Config();
         var before = Json(config);
@@ -212,7 +212,7 @@ public class SettingsViewModelTests
     [InlineData("900", "5000", 600, 3600)]
     [InlineData("-5", "-1", 0, 0)]
     [InlineData(" 7 ", " 0 ", 7, 0)]
-    public void Attesa_e_intervallo_fuori_misura_vengono_riportati_nei_limiti(string delay, string interval, int expectedDelay, int expectedInterval)
+    public void Out_of_range_delay_and_interval_are_brought_back_within_limits(string delay, string interval, int expectedDelay, int expectedInterval)
     {
         var config = FakeSettingsEffects.Config();
         var model = new FakeSettingsEffects().Model();
@@ -226,7 +226,7 @@ public class SettingsViewModelTests
     }
 
     [Fact]
-    public void Un_orario_non_valido_si_segnala_mentre_si_scrive_e_ferma_Salva_sulla_sua_scheda()
+    public void An_invalid_time_is_flagged_while_typing_and_stops_Save_on_its_tab()
     {
         var config = FakeSettingsEffects.Config();
         var model = new FakeSettingsEffects().Model();
@@ -248,7 +248,7 @@ public class SettingsViewModelTests
     }
 
     [Fact]
-    public void Con_la_chiusura_programmata_spenta_l_orario_non_conta()
+    public void With_the_scheduled_exit_off_the_time_does_not_count()
     {
         var config = FakeSettingsEffects.Config();
         var model = new FakeSettingsEffects().Model();
@@ -267,22 +267,22 @@ public class SettingsViewModelTests
     }
 
     [Fact]
-    public void All_apertura_l_errore_dell_orario_è_spento_anche_se_l_orario_salvato_non_è_valido()
+    public void On_opening_the_time_error_is_off_even_if_the_saved_time_is_invalid()
     {
         var config = FakeSettingsEffects.Config();
-        config.ScheduledExit.Time = "99:99";       // scritto a mano nel file
+        config.ScheduledExit.Time = "99:99";       // written by hand in the file
         var model = new FakeSettingsEffects().Model();
 
         model.Load(config);
         Assert.False(model.ShowScheduledExitTimeError);
 
-        // Rete di sicurezza: salvare comunque non attiva una chiusura a orario ignoto
+        // Safety net: saving anyway does not enable an exit at an unknown time
         model.SaveTo(config);
         Assert.Equal((false, "99:99"), (config.ScheduledExit.Enabled, config.ScheduledExit.Time));
     }
 
     [Fact]
-    public void Un_IP_diretto_non_valido_ferma_Salva_e_nomina_il_canale()
+    public void An_invalid_direct_IP_stops_Save_and_names_the_channel()
     {
         var config = FakeSettingsEffects.Config();
         var model = new FakeSettingsEffects().Model();
@@ -296,14 +296,14 @@ public class SettingsViewModelTests
         Assert.Empty(events.Closed);
         Assert.StartsWith("CH3: «192.0.2.13:554» non è un indirizzo valido. Scrivi l'IP della telecamera", model.CameraList.Error, StringComparison.Ordinal);
 
-        model.CameraList.Items[1].DirectIp = "telecamera-magazzino";      // un nome host va bene
+        model.CameraList.Items[1].DirectIp = "telecamera-magazzino";      // a host name is fine
         model.SaveCommand.Execute(null);
         Assert.Equal("", model.CameraList.Error);
         Assert.Single(events.Closed);
     }
 
     [Fact]
-    public void Un_preset_riempie_i_modelli_e_cambia_la_porta_solo_se_ne_vuole_un_altra()
+    public void A_preset_fills_the_templates_and_changes_the_port_only_if_it_wants_another_one()
     {
         var preset = RtspTemplatePresets.All.First(p => p.DefaultRtspPort != 554);
         var model = new FakeSettingsEffects().Model();
@@ -313,20 +313,20 @@ public class SettingsViewModelTests
         Assert.Equal((preset.MainTemplate, preset.SubTemplate, preset.Notes), (model.UrlTemplateMain, model.UrlTemplateSub, model.PresetNotes));
         Assert.Equal(preset.DefaultRtspPort.ToString(System.Globalization.CultureInfo.InvariantCulture), model.NvrRtspPort);
 
-        // Porta scritta male: il preset non la tocca
+        // Badly written port: the preset does not touch it
         model.SelectedPreset = null;
         model.NvrRtspPort = "porta";
         model.SelectedPreset = preset;
         Assert.Equal("porta", model.NvrRtspPort);
 
-        // Riaprendo: nessun preset scelto, niente note
+        // On reopening: no preset chosen, no notes
         model.Load(FakeSettingsEffects.Config());
         Assert.Null(model.SelectedPreset);
         Assert.Equal(("", "554"), (model.PresetNotes, model.NvrRtspPort));
     }
 
     [Fact]
-    public void La_prova_del_suono_usa_il_campo_e_il_volume_e_mostra_il_motivo_di_un_errore()
+    public void The_sound_test_uses_the_field_and_the_volume_and_shows_the_reason_for_an_error()
     {
         var effects = new FakeSettingsEffects();
         var model = effects.Model();
@@ -349,7 +349,7 @@ public class SettingsViewModelTests
     }
 
     [Fact]
-    public void L_avvio_automatico_si_legge_all_apertura_e_cambia_solo_al_salvataggio()
+    public void Start_with_Windows_is_read_on_opening_and_changes_only_on_saving()
     {
         var effects = new FakeSettingsEffects { Autostart = true };
         var model = effects.Model();
@@ -358,7 +358,7 @@ public class SettingsViewModelTests
         Assert.True(model.AutostartEnabled);
 
         model.SaveTo(config);
-        Assert.Empty(effects.AutostartChanges);                     // non cambiato: nessuna scrittura
+        Assert.Empty(effects.AutostartChanges);                     // not changed: no write
 
         model.AutostartEnabled = false;
         Assert.Empty(effects.AutostartChanges);
@@ -376,7 +376,7 @@ public class SettingsViewModelTests
     }
 
     [Fact]
-    public void Apri_cartella_log_apre_la_cartella_e_un_errore_non_ferma_il_programma()
+    public void Open_log_folder_opens_the_folder_and_an_error_does_not_stop_the_program()
     {
         var effects = new FakeSettingsEffects();
         var model = effects.Model();
@@ -385,11 +385,11 @@ public class SettingsViewModelTests
         Assert.Equal([Log.LogDirectory], effects.Opened);
 
         effects.OpenFailure = new Win32Exception(2);
-        model.OpenLogsCommand.Execute(null);                        // registrato, non rilanciato
+        model.OpenLogsCommand.Execute(null);                        // logged, not rethrown
     }
 
     [Fact]
-    public void La_password_si_carica_e_si_salva_così_come_è_scritta()
+    public void The_password_is_loaded_and_saved_exactly_as_written()
     {
         var config = FakeSettingsEffects.Config();
         var model = new FakeSettingsEffects().Model();
@@ -408,7 +408,7 @@ public class SettingsViewModelTests
     [InlineData("65536", false, 0)]
     [InlineData("8O", false, 0)]
     [InlineData(null, false, 0)]
-    public void Porte(string? text, bool valid, int port)
+    public void Ports(string? text, bool valid, int port)
     {
         Assert.Equal(valid, SettingsInput.TryParsePort(text, out var parsed));
         Assert.Equal(port, parsed);
@@ -422,12 +422,12 @@ public class SettingsViewModelTests
     [InlineData("192.0.2.50:554", false)]
     [InlineData("rtsp://192.0.2.50", false)]
     [InlineData("192.0.2 .50", false)]
-    public void Indirizzi_diretti(string text, bool valid) => Assert.Equal(valid, SettingsInput.IsValidDirectAddress(text));
+    public void Direct_addresses(string text, bool valid) => Assert.Equal(valid, SettingsInput.IsValidDirectAddress(text));
 
     [Theory]
     [InlineData("1", true)]
     [InlineData("64", true)]
     [InlineData("0", false)]
     [InlineData("65", false)]
-    public void Numero_canali(string text, bool valid) => Assert.Equal(valid, SettingsInput.TryParseChannelCount(text, out _));
+    public void Channel_count(string text, bool valid) => Assert.Equal(valid, SettingsInput.TryParseChannelCount(text, out _));
 }
