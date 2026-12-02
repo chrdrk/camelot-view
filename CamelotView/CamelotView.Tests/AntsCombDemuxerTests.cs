@@ -4,7 +4,7 @@ using CamelotView.Services;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// Il formato è documentato in docs/PROTOCOLLO.md («Contenitore AntsComb»). I flussi di
+/// Il formato è documentato in docs/PROTOCOL.md («Contenitore AntsComb»). I flussi di
 /// prova sono costruiti qui, byte per byte, secondo quella descrizione.
 /// </summary>
 public class AntsCombDemuxerTests

@@ -29,7 +29,7 @@ public class RtspTemplatePreset
 /// Placeholder: {username} {password} {ip} {port} {channel} {channel:D2}.
 /// Nota Hikvision NVR: l'ID stream è canale*100+1/2, che per canali 1-99
 /// equivale alla concatenazione {channel}01 / {channel}02.
-/// Fonti: documentazione ufficiale dei produttori (vedi COMPATIBILITA.md)
+/// Fonti: documentazione ufficiale dei produttori (vedi COMPATIBILITY.md)
 /// </summary>
 public static class RtspTemplatePresets
 {

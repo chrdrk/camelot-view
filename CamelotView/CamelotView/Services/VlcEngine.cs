@@ -11,7 +11,7 @@ namespace CamelotView.Services;
 ///
 /// Non cambia nessun comportamento rispetto a prima: raccoglie codice che era sparso in
 /// cinque servizi. Cosa andrà riscritto qui il giorno della migrazione è elencato in
-/// <c>docs/MIGRAZIONE-LIBVLC4.md</c>.
+/// <c>docs/LIBVLC4-MIGRATION.md</c>.
 /// </summary>
 public static class VlcEngine
 {

@@ -79,14 +79,14 @@ How much of it is expected to work, in three levels:
   page are not expected to work.
 
 With a recorder the camera model does not matter. Details and the full list are
-in [COMPATIBILITA.md](CamelotView/COMPATIBILITA.md) (in Italian).
+in [COMPATIBILITY.md](CamelotView/COMPATIBILITY.md).
 
 Live view should also work with any NVR or camera that serves H.264 over RTSP:
 the app ships URL presets for Hikvision, Dahua, Reolink, Uniview, TP-Link,
 Foscam, Axis and Vivotek, taken from the manufacturers' documentation and
 **not tested on real hardware**. Recordings, the device page and automatic
 channel discovery work only with the Comelit/antsvision NVR. See
-[COMPATIBILITA.md](CamelotView/COMPATIBILITA.md) (in Italian).
+[COMPATIBILITY.md](CamelotView/COMPATIBILITY.md).
 
 ## How it talks to the devices
 
@@ -100,7 +100,7 @@ channel discovery work only with the Comelit/antsvision NVR. See
 
 The vendor-specific parts were worked out by observing the traffic between the
 devices and their clients, and are described in
-[docs/PROTOCOLLO.md](CamelotView/docs/PROTOCOLLO.md) so that anyone can check
+[docs/PROTOCOL.md](CamelotView/docs/PROTOCOL.md) so that anyone can check
 or reuse them. The app **does not use** the protocol the recorder uses to pull
 video from the cameras, nor the vendor's cloud link, and it **does not contact
 any Internet service**: it only talks to the addresses you give it, on the
@@ -145,7 +145,7 @@ clipboard.
 
 ## Good to know
 
-- **The interface is in Italian only**, and so is the technical documentation.
+- **The interface is in Italian only.** The technical documentation is in English.
 - **Few simultaneous connections.** These devices accept only a handful of RTSP
   sessions at a time (about five). The app runs as a single instance and always
   closes its sessions on exit; other clients connected at the same time count
@@ -159,12 +159,12 @@ clipboard.
 
 ## Documentation
 
-- [docs/PROTOCOLLO.md](CamelotView/docs/PROTOCOLLO.md): how the devices
+- [docs/PROTOCOL.md](CamelotView/docs/PROTOCOL.md): how the devices
   communicate (RTSP, the ONVIF metadata track used for motion, the NVR's
   HTTP/JSON interface, ports, firmware quirks), and what is standard versus
-  vendor-specific. In Italian.
-- [COMPATIBILITA.md](CamelotView/COMPATIBILITA.md): RTSP URL presets by
-  manufacturer. In Italian.
+  vendor-specific.
+- [COMPATIBILITY.md](CamelotView/COMPATIBILITY.md): RTSP URL presets by
+  manufacturer.
 - [tools/](tools/): two read-only Python diagnostic scripts, one that prints
   motion events from a channel's metadata track and one that queries the NVR's
   HTTP interface.
@@ -173,14 +173,14 @@ clipboard.
 
 Reports from other devices are the most useful contribution: brand, model,
 firmware version, RTSP paths and what works or does not. The checklist is at the
-end of [docs/PROTOCOLLO.md](CamelotView/docs/PROTOCOLLO.md). Before posting
+end of [docs/PROTOCOL.md](CamelotView/docs/PROTOCOL.md). Before posting
 logs or network captures, remove passwords, serial numbers and public IP
 addresses.
 
 If you work on the code, [CLAUDE.md](CLAUDE.md) has the project structure and
 the technical rules that must not be broken (the devices' session limit, how
 video streams are stopped, tests and build warnings). The same file serves as
-instructions for coding assistants. In Italian.
+instructions for coding assistants.
 
 ## Legal notes
 

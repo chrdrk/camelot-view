@@ -184,7 +184,7 @@ public sealed class RecordingsViewTests(ITestOutputHelper output)
         var fast = all[1];
         Assert.Equal(FakePlaybackEnd.TeardownAndDrained, fast.End);
         Assert.True(fast.FramesSent > 0, $"la sessione veloce non ha mandato niente: {fast}");
-        Assert.Equal([null], fast.PlayRanges);                      // formato veloce: PLAY senza Range (PROTOCOLLO.md)
+        Assert.Equal([null], fast.PlayRanges);                      // formato veloce: PLAY senza Range (PROTOCOL.md)
         // Le sessioni nuove partono dal punto raggiunto: a x1 a meno di qualche secondo; da x8
         // fra la posizione letta a video e l'ultimo fotogramma ricevuto (la posizione corre
         // otto volte l'orologio fra la lettura e il cambio, e la sessione veloce legge in anticipo)

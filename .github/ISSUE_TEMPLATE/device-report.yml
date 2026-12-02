@@ -62,4 +62,4 @@ body:
     id: more
     attributes:
       label: Anything else / Altro
-      description: RTSP paths you found, the checklist at the end of docs/PROTOCOLLO.md, the "Diagnostica NVR" report with serial numbers removed.
+      description: RTSP paths you found, the checklist at the end of docs/PROTOCOL.md, the "Diagnostica NVR" report with serial numbers removed.

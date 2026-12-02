@@ -5,7 +5,7 @@ namespace CamelotView.Tests;
 
 /// <summary>
 /// Lettura degli eventi di movimento dalla traccia metadata: documenti e pacchetti scritti a
-/// mano nella forma descritta in docs/PROTOCOLLO.md §4, nessuna rete.
+/// mano nella forma descritta in docs/PROTOCOL.md §4, nessuna rete.
 /// </summary>
 public class MotionMetadataParserTests
 {

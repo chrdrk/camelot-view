@@ -15,6 +15,6 @@
 ## Checklist
 
 - [ ] No passwords, serial numbers, MAC addresses, real installation addresses, firmware or captures in the changes
-- [ ] The program still only reads from the devices (a new call to the recorder is listed in `ArchitectureRulesTests` and described in `docs/PROTOCOLLO.md`)
+- [ ] The program still only reads from the devices (a new call to the recorder is listed in `ArchitectureRulesTests` and described in `docs/PROTOCOL.md`)
 - [ ] New logic that needs no screen or network lives in its own class, with tests
 - [ ] `CHANGELOG.md` updated, if users will notice the change

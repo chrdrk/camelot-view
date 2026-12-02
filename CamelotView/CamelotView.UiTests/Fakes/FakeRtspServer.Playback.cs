@@ -10,7 +10,7 @@ namespace CamelotView.UiTests.Fakes;
 
 /// <summary>
 /// La riproduzione delle registrazioni nel finto registratore, come i registratori antsvision
-/// (<c>docs/PROTOCOLLO.md</c>, «Riproduzione delle registrazioni via RTSP»):
+/// (<c>docs/PROTOCOL.md</c>, «Riproduzione delle registrazioni via RTSP»):
 /// <list type="bullet">
 /// <item><c>/recording?…</c>: H.264 su RTP (tipo 96) a tempo reale, durata dichiarata nell'SDP
 /// (<c>a=range:npt=0-…</c>), salto con <c>PLAY Range: npt=…-</c>, pausa con PAUSE.</item>

@@ -287,7 +287,7 @@ public static class StreamContinuityProbe
 
     /// <summary>
     /// Dopo il TEARDOWN legge (scartando) finché la sorgente smette di inviare: chiudendo con
-    /// dati ancora in arrivo la sessione può restare contata sul dispositivo (vedi PROTOCOLLO.md).
+    /// dati ancora in arrivo la sessione può restare contata sul dispositivo (vedi PROTOCOL.md).
     /// </summary>
     private static void Drain(NetworkStream stream)
     {

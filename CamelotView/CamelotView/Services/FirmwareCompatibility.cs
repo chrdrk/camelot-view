@@ -25,7 +25,7 @@ public sealed record FirmwareVerdict(FirmwareSupport Level, string Version, stri
 /// Si ragiona sulla versione e non sul modello perché il modello commerciale i dispositivi non
 /// lo dichiarano (lo stesso firmware sta in apparecchi venduti con sigle diverse), mentre la
 /// versione sì, ed è lei a decidere quale interfaccia c'è. L'elenco viene dal confronto dei
-/// firmware della serie 100 descritto in COMPATIBILITA.md: 1.2.2 provato su un IPNVR116D,
+/// firmware della serie 100 descritto in COMPATIBILITY.md: 1.2.2 provato su un IPNVR116D,
 /// 1.3.3 confrontato sui file. La linea «4.0» del 2015-2016 non arriva fin qui: non ha
 /// l'interfaccia web che il programma usa, quindi l'accesso fallisce prima.
 /// </summary>

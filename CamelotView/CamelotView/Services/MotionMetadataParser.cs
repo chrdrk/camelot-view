@@ -7,7 +7,7 @@ namespace CamelotView.Services;
 /// Lettura degli eventi di movimento dal flusso di una sessione RTSP sulla traccia metadata
 /// ONVIF: sullo stesso socket si alternano pacchetti RTP (prefisso «$», trasporto interleaved) e
 /// risposte RTSP; dentro i pacchetti RTP viaggiano documenti XML <c>tt:MetadataStream</c>, che
-/// possono essere spezzati su più pacchetti. Formato in docs/PROTOCOLLO.md §4.
+/// possono essere spezzati su più pacchetti. Formato in docs/PROTOCOL.md §4.
 ///
 /// Solo interpretazione dei byte, niente rete: la sessione la tiene <see cref="MetadataMotionSource"/>.
 /// </summary>

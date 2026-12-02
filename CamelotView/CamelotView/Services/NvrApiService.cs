@@ -16,7 +16,7 @@ namespace CamelotView.Services;
 /// Client per l'API HTTP/JSON dell'NVR Comelit/antsvision (la stessa usata dalla
 /// web UI del dispositivo, che non richiede il plugin video).
 ///
-/// Protocollo (osservato dai JS della web UI, vedi docs/PROTOCOLLO.md):
+/// Protocollo (osservato dai JS della web UI, vedi docs/PROTOCOL.md):
 ///  - POST <c>/digest/frmXxx</c> con body JSON <c>{Type, Ch, Data}</c>
 ///  - autenticazione HTTP Digest (MD5, qop=auth) su ogni richiesta
 ///  - dopo il login l'NVR restituisce gli header S-HASH / X-HASH / C-HASH, da

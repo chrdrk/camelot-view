@@ -133,7 +133,7 @@ public partial class ArchitectureRulesTests
     /// <summary>
     /// Le chiamate all'interfaccia web che il programma fa, tutte in lettura (tipo 0; il tipo 2
     /// è il salvataggio). Aggiungerne una vuol dire aggiungerla qui: una scrittura sul
-    /// dispositivo non entra per sbaglio, va decisa e documentata in PROTOCOLLO.md.
+    /// dispositivo non entra per sbaglio, va decisa e documentata in PROTOCOL.md.
     /// </summary>
     private static readonly string[] ReadOnlyCalls =
     [
