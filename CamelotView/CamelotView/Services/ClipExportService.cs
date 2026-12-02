@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using CamelotView.Localization;
 using LibVLCSharp.Shared;
 
 namespace CamelotView.Services;
@@ -192,7 +193,7 @@ public sealed class ClipExportService : IDisposable
         if (!HasStarted)
         {
             if (WallSeconds > ConnectTimeoutSeconds)
-                Complete(ClipExportOutcome.Failed, "Nessuna risposta dal dispositivo");
+                Complete(ClipExportOutcome.Failed, RecordingsText.NoResponseFromDevice);
             return;
         }
         var fast = _fast;
@@ -248,7 +249,7 @@ public sealed class ClipExportService : IDisposable
             Started?.Invoke(this, EventArgs.Empty);
         };
         _player.EndReached += (s, e) => Complete(ClipExportOutcome.Completed, null);
-        _player.EncounteredError += (s, e) => Complete(ClipExportOutcome.Failed, "Errore dello stream RTSP");
+        _player.EncounteredError += (s, e) => Complete(ClipExportOutcome.Failed, RecordingsText.RtspStreamError);
         Log.Debug("ClipExport", "LibVLC inizializzato");
     }
 

@@ -1,3 +1,4 @@
+using CamelotView.Localization;
 using CamelotView.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -85,13 +86,13 @@ public sealed partial class RecordingPlaybackViewModel : ObservableObject
     {
         Begin(channelName, start, $"{channelName} · {Interval(start, stop)}", string.Empty);
         Mode = PlaybackMode.Single;
-        Status.Set("Connessione…");
+        Status.Set(RecordingsText.StatusConnecting);
     }
 
     /// <summary>Più telecamere insieme: la nota del piano (le spuntate senza registrazione) finisce nello stato.</summary>
     public void BeginTogether(TogetherPlan plan, DateTime start, DateTime stop)
     {
-        Begin(plan.Channels[0].Name, start, $"{plan.Channels.Count} telecamere · {Interval(start, stop)}", plan.Note);
+        Begin(plan.Channels[0].Name, start, TextLookup.Format(RecordingsText.TogetherTitle, plan.Channels.Count, Interval(start, stop)), plan.Note);
         Mode = PlaybackMode.Together;
     }
 
@@ -137,7 +138,7 @@ public sealed partial class RecordingPlaybackViewModel : ObservableObject
             // Confine: il comando arriva da LibVLC e dalle sessioni RTSP, che possono fallire in
             // molti modi; l'utente deve vedere l'errore e poter riprovare, non perdere il programma
             Log.Error("Playback", $"Comando «{status}» non riuscito", ex);
-            Status.Set($"Errore: {ex.Message}", error: true);
+            Status.Set(TextLookup.Format(RecordingsText.ErrorWithMessage, ex.Message), error: true);
             return false;
         }
         finally
@@ -149,13 +150,13 @@ public sealed partial class RecordingPlaybackViewModel : ObservableObject
     // ------------------------------------------------------------------ stato
 
     public static string PlayingText(int rate, bool paused) =>
-        paused ? "In pausa" : rate > 1 ? $"Riproduzione x{rate}" : "In riproduzione";
+        paused ? RecordingsText.Paused : rate > 1 ? TextLookup.Format(RecordingsText.PlayingAtRate, rate) : RecordingsText.Playing;
 
     /// <summary>In riproduzione (o in pausa) alla velocità data; durante la scansione a salti lo dice.</summary>
     public void ShowPlaying(int rate, bool paused)
     {
         IsPaused = paused;
-        Status.Set(!paused && ScanRate > 1 ? $"Scansione rapida x{ScanRate}" : PlayingText(rate, paused));
+        Status.Set(!paused && ScanRate > 1 ? TextLookup.Format(RecordingsText.ScanningAtRate, ScanRate) : PlayingText(rate, paused));
     }
 
     /// <summary>Il player di una telecamera sola è partito: lo stato lo dice, salvo durante la scansione a salti, che ha il suo.</summary>
@@ -168,7 +169,7 @@ public sealed partial class RecordingPlaybackViewModel : ObservableObject
     public void PlayerEnded()
     {
         IsPaused = true;
-        Status.Set("Fine intervallo");
+        Status.Set(RecordingsText.EndOfRange);
     }
 
     /// <summary>Un errore da mostrare (riproduzione fallita, niente da riprodurre).</summary>
@@ -182,7 +183,8 @@ public sealed partial class RecordingPlaybackViewModel : ObservableObject
     {
         ScanRate = smooth ? 1 : rate;
         IsPaused = paused;
-        Status.Set(paused ? "In pausa" : rate == 1 ? "In riproduzione" : smooth ? $"Riproduzione x{rate}" : $"Scansione rapida x{rate}");
+        Status.Set(paused ? RecordingsText.Paused : rate == 1 ? RecordingsText.Playing
+            : TextLookup.Format(smooth ? RecordingsText.PlayingAtRate : RecordingsText.ScanningAtRate, rate));
     }
 
     /// <summary>Nessuna scansione a salti (più telecamere, o niente in riproduzione).</summary>
@@ -194,17 +196,18 @@ public sealed partial class RecordingPlaybackViewModel : ObservableObject
         IsPaused = paused;
         if (started == 0)
         {
-            Status.Set("Il registratore non ha avviato nessuna telecamera", error: true);
+            Status.Set(RecordingsText.RecorderStartedNoCamera, error: true);
             return;
         }
         var text = PlayingText(rate, paused);
-        if (started < total) text += $" · partite {started} telecamere su {total}";
+        if (started < total) text += TextLookup.Format(RecordingsText.StartedCamerasOfTotal, started, total);
         Status.Set(text + _togetherNote, error: started < total);
     }
 
     /// <summary>Il titolo di un riquadro della griglia.</summary>
     public static string TileTitle(string name, bool started, string? error, bool mainStream) =>
-        !started && error != null ? $"{name} · non avviata" : $"{name} · {(mainStream ? "alta qualità" : "leggera")}";
+        TextLookup.Format(!started && error != null ? RecordingsText.TileNotStarted
+            : mainStream ? RecordingsText.TileHighQuality : RecordingsText.TileLight, name);
 
     /// <summary>La posizione accanto alla barra: tempo dall'inizio, durata e ora della registrazione.</summary>
     public string PositionText(double position, double duration) =>
@@ -232,9 +235,9 @@ public sealed partial class RecordingPlaybackViewModel : ObservableObject
     }
 
     public void SnapshotSaved(string fileName, bool copied) =>
-        Status.Set($"Salvato {fileName}{(copied ? " e copiato negli appunti" : string.Empty)}");
+        Status.Set(TextLookup.Format(copied ? RecordingsText.SnapshotSavedAndCopied : RecordingsText.SnapshotSaved, fileName));
 
-    public void SnapshotNotTaken() => Status.Set("Snapshot non riuscito");
+    public void SnapshotNotTaken() => Status.Set(RecordingsText.SnapshotNotTaken);
 
-    public void SnapshotFailed(string message) => Status.Set($"Snapshot fallito: {message}", error: true);
+    public void SnapshotFailed(string message) => Status.Set(TextLookup.Format(RecordingsText.SnapshotFailed, message), error: true);
 }

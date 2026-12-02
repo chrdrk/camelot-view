@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using CamelotView.Localization;
 using CamelotView.Models;
 
 namespace CamelotView.Services;
@@ -10,7 +11,8 @@ namespace CamelotView.Services;
 /// </summary>
 public static class RecordingsCsv
 {
-    public const string Header = "Data;Canale;Telecamera;Inizio;Fine;Durata;Tipo";
+    /// <summary>La riga dei nomi dei campi, nella lingua dell'interfaccia.</summary>
+    public static string Header => RecordingsText.CsvHeader;
 
     public static string Build(IEnumerable<RecordingSegment> segments)
     {

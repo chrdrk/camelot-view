@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Media.Imaging;
+using CamelotView.Localization;
 
 namespace CamelotView.Services;
 
@@ -27,7 +28,7 @@ public static class SnapshotStore
         Directory.CreateDirectory(Folder);
         var safe = string.Concat((cameraName ?? string.Empty).Split(Path.GetInvalidFileNameChars())).Trim();
         if (safe.Length == 0)
-            safe = "telecamera";
+            safe = RecordingsText.SnapshotFallbackName;
         return Path.Combine(Folder, $"{safe}_{time.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture)}.png");
     }
 

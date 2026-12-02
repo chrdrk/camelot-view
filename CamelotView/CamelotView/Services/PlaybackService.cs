@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using CamelotView.Localization;
 using LibVLCSharp.Shared;
 
 namespace CamelotView.Services;
@@ -142,14 +143,14 @@ public sealed class PlaybackService : IDisposable
             _clock.Stop();
             // In modo veloce la fine del flusso può essere anche una sessione caduta a metà
             var fastError = _fast?.Error;
-            if (fastError != null) Error?.Invoke(this, $"Riproduzione veloce interrotta: {fastError}");
+            if (fastError != null) Error?.Invoke(this, TextLookup.Format(RecordingsText.FastPlaybackInterrupted, fastError));
             else EndReached?.Invoke(this, EventArgs.Empty);
         };
         _player.EncounteredError += (s, e) =>
         {
             if (_transition) return;
             _clock.Stop();
-            Error?.Invoke(this, "Errore di riproduzione (stream RTSP)");
+            Error?.Invoke(this, RecordingsText.PlaybackStreamError);
         };
         Log.Debug("Playback", "LibVLC inizializzato");
     }
@@ -206,7 +207,7 @@ public sealed class PlaybackService : IDisposable
             if (StartFast(startOffset, rate)) return true;
             if (_preferFast)
             {
-                Error?.Invoke(this, "Il registratore non ha avviato la riproduzione");
+                Error?.Invoke(this, RecordingsText.RecorderDidNotStartPlayback);
                 return false;
             }
         }

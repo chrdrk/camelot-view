@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using CamelotView.Localization;
 using CamelotView.Models;
 using CamelotView.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -59,7 +60,8 @@ public sealed record TogetherPlan(IReadOnlyList<(int Channel, string Name)> Chan
 /// </summary>
 public sealed partial class RecordingSearchViewModel : ObservableObject
 {
-    public const string InitialSummary = "Scegli giorno e telecamere, poi premi Cerca";
+    /// <summary>Il riepilogo prima della prima ricerca.</summary>
+    public static string InitialSummary => RecordingsText.SearchPrompt;
 
     /// <summary>Quante telecamere si riproducono insieme al massimo.</summary>
     public const int MaxTogether = MultiPlaybackService.MaxChannels;
@@ -145,9 +147,9 @@ public sealed partial class RecordingSearchViewModel : ObservableObject
     {
         var day = (chosenDay ?? Today).Date;
         var selected = Channels.Where(c => c.IsSelected).Select(c => c.Channel).ToList();
-        var problem = string.IsNullOrWhiteSpace(recorderAddress) ? "Registratore non configurato: le registrazioni si leggono da lì (Impostazioni)"
-            : selected.Count == 0 ? "Seleziona almeno una telecamera"
-            : day > Today ? "Il giorno scelto è nel futuro"
+        var problem = string.IsNullOrWhiteSpace(recorderAddress) ? RecordingsText.RecorderNotConfigured
+            : selected.Count == 0 ? RecordingsText.SelectAtLeastOneCamera
+            : day > Today ? RecordingsText.DayInFuture
             : null;
         if (problem != null)
         {
@@ -161,7 +163,7 @@ public sealed partial class RecordingSearchViewModel : ObservableObject
         Segments.Clear();
         Timelines.Clear();
         IsSearching = true;
-        Status.Set($"Ricerca in corso su {selected.Count} telecamere…");
+        Status.Set(TextLookup.Format(RecordingsText.Searching, selected.Count));
         try
         {
             var names = Channels.ToDictionary(c => c.Channel, c => c.Name);
@@ -173,7 +175,7 @@ public sealed partial class RecordingSearchViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
-            Status.Set("Ricerca annullata");
+            Status.Set(RecordingsText.SearchCancelled);
             return SearchOutcome.Cancelled;
         }
         catch (NvrUnavailableException ex)
@@ -181,13 +183,13 @@ public sealed partial class RecordingSearchViewModel : ObservableObject
             Log.Warning("Recordings", $"Ricerca non possibile: {ex.Reason}");
             ShowTimelineEmpty = false;
             Summary = ex.Message;
-            Status.Set("Registrazioni non disponibili", error: true);
+            Status.Set(RecordingsText.RecordingsUnavailable, error: true);
             return SearchOutcome.Unavailable;
         }
         catch (Exception ex) when (ExpectedFailures.IsDeviceRequest(ex))
         {
             Log.Error("Recordings", "Ricerca fallita", ex);
-            Status.Set($"Errore: {ex.Message}", error: true);
+            Status.Set(TextLookup.Format(RecordingsText.ErrorWithMessage, ex.Message), error: true);
             return SearchOutcome.Failed;
         }
         finally
@@ -215,9 +217,9 @@ public sealed partial class RecordingSearchViewModel : ObservableObject
         var motion = result.Count(s => s.Type.HasFlag(RecordingType.Motion));
         var date = day.ToDateTime(TimeOnly.MinValue);
         Summary = result.Count == 0
-            ? $"Nessuna registrazione il {date:dddd d MMMM yyyy}"
-            : $"{date:dddd d MMMM yyyy}: {result.Count} intervalli, {FormatDuration(total)} registrati, {motion} con movimento";
-        Status.Set(result.Count == 0 ? "Nessun risultato" : "Ricerca completata");
+            ? TextLookup.Format(RecordingsText.NoRecordingsOnDay, date)
+            : TextLookup.Format(RecordingsText.DaySummary, date, result.Count, FormatDuration(total), motion);
+        Status.Set(result.Count == 0 ? RecordingsText.NoResults : RecordingsText.SearchCompleted);
     }
 
     public static string FormatDuration(TimeSpan t) =>
@@ -244,9 +246,9 @@ public sealed partial class RecordingSearchViewModel : ObservableObject
     private void UpdateMultiHint(bool tooMany)
     {
         int ticked = Timelines.Count(r => r.IsMultiSelected);
-        var text = tooMany ? $"Si possono riprodurre insieme al massimo {MaxTogether} telecamere: togli la spunta a una per aggiungerne un'altra"
-            : ticked > 1 ? $"{ticked} telecamere spuntate: clicca sulla barra di una di loro per riprodurle insieme"
-            : $"Per riprodurre più telecamere insieme spuntane da 2 a {MaxTogether}, poi clicca sulla barra di una di loro";
+        var text = tooMany ? TextLookup.Format(RecordingsText.TooManyTogether, MaxTogether)
+            : ticked > 1 ? TextLookup.Format(RecordingsText.CamerasTicked, ticked)
+            : TextLookup.Format(RecordingsText.HowToPlayTogether, MaxTogether);
         MultiHint.Set(text, tooMany);
     }
 
@@ -263,7 +265,7 @@ public sealed partial class RecordingSearchViewModel : ObservableObject
         if (ticked.Count < 2 || ticked.All(r => r.Channel != channel)) return null;
         if (!deviceSupportsTogether)
         {
-            Status.Set("La riproduzione di più telecamere insieme non è disponibile con questo dispositivo", error: true);
+            Status.Set(RecordingsText.TogetherNotSupported, error: true);
             return null;
         }
 
@@ -275,11 +277,11 @@ public sealed partial class RecordingSearchViewModel : ObservableObject
             .ToList();
         if (recorded.Count == 0)
         {
-            Status.Set("Le altre telecamere spuntate non hanno registrazioni in questo intervallo: riproduco solo questa");
+            Status.Set(RecordingsText.OthersNotRecorded);
             return null;
         }
 
         int left = others.Count - recorded.Count;
-        return new TogetherPlan([(channel, name), .. recorded], left > 0 ? $" · {left} spuntate senza registrazione in questo intervallo" : string.Empty);
+        return new TogetherPlan([(channel, name), .. recorded], left > 0 ? TextLookup.Format(RecordingsText.TogetherLeftOut, left) : string.Empty);
     }
 }

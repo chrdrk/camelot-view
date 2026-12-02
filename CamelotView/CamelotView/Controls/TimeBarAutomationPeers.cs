@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
+using CamelotView.Localization;
 
 namespace CamelotView.Controls;
 
@@ -64,7 +65,7 @@ public sealed class PlaybackBarAutomationPeer(PlaybackBar owner) : TimeBarAutoma
 
     protected override string GetClassNameCore() => nameof(PlaybackBar);
 
-    protected override string DefaultName => "Posizione nella registrazione";
+    protected override string DefaultName => RecordingsText.PositionBarName;
 
     public override double Maximum => Bar.DurationSeconds;
 
@@ -87,7 +88,7 @@ public sealed class DayTimelineBarAutomationPeer(DayTimelineBar owner) : TimeBar
 
     protected override string GetClassNameCore() => nameof(DayTimelineBar);
 
-    protected override string DefaultName => "Registrazioni della giornata";
+    protected override string DefaultName => RecordingsText.DayTimelineDefaultName;
 
     protected override string GetHelpTextCore()
     {

@@ -1,4 +1,5 @@
 using System.IO;
+using CamelotView.Localization;
 using CamelotView.Services;
 
 namespace CamelotView.ViewModels;
@@ -15,7 +16,7 @@ public static class RecordingExportText
     /// <summary>Stima della dimensione del file (misurata: circa 27 MB al minuto sul flusso principale).</summary>
     public const double EstimatedMbPerMinute = 28;
 
-    public static string CsvFileName(DateOnly day) => $"registrazioni-{day:yyyyMMdd}.csv";
+    public static string CsvFileName(DateOnly day) => TextLookup.Format(RecordingsText.CsvFileName, day);
 
     /// <summary>Nome di serie di una clip: telecamera (ripulita dai caratteri non ammessi) e ora d'inizio.</summary>
     public static string ClipFileName(string channelName, int channel, DateTime start)
@@ -34,16 +35,16 @@ public static class RecordingExportText
         var mb = durationSeconds / 60 * EstimatedMbPerMinute;
         var size = mb >= 1024 ? $"{mb / 1024:F1} GB" : $"{mb:F0} MB";
         var timing = fast
-            ? "L'esportazione usa il percorso veloce del registratore: di norma richiede pochi minuti per ogni ora di video"
-            : "L'NVR invia a velocità reale: l'esportazione richiederà altrettanto tempo";
-        return $"L'intervallo dura {(int)wait.TotalHours} h {wait.Minutes:D2} min.\n\n{timing} e il file sarà di circa {size}.\n\nVuoi procedere?";
+            ? RecordingsText.LongClipFastTiming
+            : RecordingsText.LongClipRealTimeTiming;
+        return TextLookup.Format(RecordingsText.LongClipQuestion, (int)wait.TotalHours, wait.Minutes, timing, size);
     }
 
     /// <summary>L'avanzamento di un'esportazione in corso.</summary>
     public static string Progress(bool started, double doneSeconds, double totalSeconds, double fraction, long bytes) =>
         started
-            ? $"Esportazione {TimeSpan.FromSeconds(doneSeconds):hh\\:mm\\:ss} / {TimeSpan.FromSeconds(totalSeconds):hh\\:mm\\:ss} ({fraction * 100:F0}%) · {FormatBytes(bytes)}"
-            : "Connessione al dispositivo…";
+            ? TextLookup.Format(RecordingsText.ExportProgress, TimeSpan.FromSeconds(doneSeconds), TimeSpan.FromSeconds(totalSeconds), fraction * 100, FormatBytes(bytes))
+            : RecordingsText.ConnectingToDevice;
 
     /// <summary>L'esito di un'esportazione e se va mostrato come errore.</summary>
     public static (string Text, bool Error) Finished(ClipExportResult r)
@@ -53,14 +54,14 @@ public static class RecordingExportText
         return r.Outcome switch
         {
             ClipExportOutcome.Completed or ClipExportOutcome.CompletedByTimeout when r.HasData
-                => ($"Clip salvata: {name} ({size})", false),
+                => (TextLookup.Format(RecordingsText.ClipSaved, name, size), false),
             ClipExportOutcome.Completed or ClipExportOutcome.CompletedByTimeout
-                => ("Il dispositivo non ha inviato dati: file vuoto", true),
+                => (RecordingsText.DeviceSentNoData, true),
             ClipExportOutcome.Cancelled when r.HasData
-                => ($"Annullata: salvati {TimeSpan.FromSeconds(r.SecondsRecorded):hh\\:mm\\:ss} in {name} ({size})", false),
+                => (TextLookup.Format(RecordingsText.ClipCancelledPartial, TimeSpan.FromSeconds(r.SecondsRecorded), name, size), false),
             ClipExportOutcome.Cancelled
-                => ("Esportazione annullata", true),
-            _ => ($"Esportazione fallita: {r.Error}", true),
+                => (RecordingsText.ExportCancelled, true),
+            _ => (TextLookup.Format(RecordingsText.ClipExportFailed, r.Error), true),
         };
     }
 
@@ -69,6 +70,6 @@ public static class RecordingExportText
         >= 1024L * 1024 * 1024 => $"{bytes / (1024.0 * 1024 * 1024):F1} GB",
         >= 1024 * 1024 => $"{bytes / (1024.0 * 1024):F0} MB",
         >= 1024 => $"{bytes / 1024.0:F0} kB",
-        _ => $"{bytes} byte",
+        _ => TextLookup.Format(RecordingsText.SizeInBytes, bytes),
     };
 }

@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
+using CamelotView.Localization;
 using LibVLCSharp.Shared;
 
 namespace CamelotView.Services;
@@ -189,7 +190,7 @@ public sealed class FastPlaybackSession : IDisposable
             var token = _cts.Token;
             _client = new TcpClient { ReceiveBufferSize = 1 << 20 };
             if (!TcpConnect.TryOpen(_client, _host, _port, ConnectTimeoutMs, token))
-                throw new TimeoutException("Connessione RTSP non riuscita");
+                throw new TimeoutException(RecordingsText.RtspConnectionFailed);
             stream = _client.GetStream();
             stream.ReadTimeout = ResponseTimeoutMs;
             stream.WriteTimeout = ResponseTimeoutMs;
@@ -201,7 +202,7 @@ public sealed class FastPlaybackSession : IDisposable
             if (!describe.StartsWith("RTSP/1.0 200", StringComparison.Ordinal))
                 throw new InvalidOperationException($"DESCRIBE: {RtspText.FirstLine(describe)}");
             if (!describe.Contains("AntsComb", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Il dispositivo non offre il formato AntsComb per questo intervallo");
+                throw new InvalidOperationException(RecordingsText.AntsCombNotOffered);
 
             var baseMatch = Regex.Match(describe, @"Content-Base:\s*(\S+)", RegexOptions.IgnoreCase);
             var controlMatch = Regex.Match(describe, @"^m=video.*?^a=control:(\S+)", RegexOptions.Multiline | RegexOptions.Singleline);
@@ -216,7 +217,7 @@ public sealed class FastPlaybackSession : IDisposable
             if (!setup.StartsWith("RTSP/1.0 200", StringComparison.Ordinal))
                 throw new InvalidOperationException($"SETUP: {RtspText.FirstLine(setup)}");
             var sm = Regex.Match(setup, @"Session:\s*([^\r\n;]+)");
-            if (!sm.Success) throw new InvalidOperationException("SETUP senza Session");
+            if (!sm.Success) throw new InvalidOperationException(RecordingsText.SetupWithoutSession);
             session = sm.Groups[1].Value.Trim();
 
             // Niente «Range: npt=0-»: su questo path il registratore lo tratta come un salto,

@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
+using CamelotView.Localization;
 using CamelotView.Models;
 using CamelotView.Themes;
 
@@ -83,10 +84,10 @@ public class DayTimelineBar : FrameworkElement
         get
         {
             var segments = Segments?.ToList() ?? [];
-            if (segments.Count == 0) return "Nessuna registrazione";
+            if (segments.Count == 0) return RecordingsText.NoRecordings;
             var shown = segments.Take(6).Select(s => $"{s.Start:hh\\:mm\\:ss} → {s.End:hh\\:mm\\:ss} {s.TypeLabel}");
-            var more = segments.Count > 6 ? $" e altri {segments.Count - 6}" : string.Empty;
-            return $"{segments.Count} intervalli registrati: {string.Join(", ", shown)}{more}. Scegli un'ora per riprodurre da lì";
+            var more = segments.Count > 6 ? TextLookup.Format(RecordingsText.MoreSegments, segments.Count - 6) : string.Empty;
+            return TextLookup.Format(RecordingsText.TimelineDescription, segments.Count, string.Join(", ", shown), more);
         }
     }
 
@@ -146,8 +147,8 @@ public class DayTimelineBar : FrameworkElement
         var t = TimeSpan.FromSeconds(Math.Clamp(seconds, 0, LastSecond));
         var hit = SegmentAt(t);
         _tip.Content = hit != null
-            ? $"{t:hh\\:mm\\:ss} — {hit.TypeLabel}\n{hit.Start:hh\\:mm\\:ss} → {hit.End:hh\\:mm\\:ss} ({hit.Duration:hh\\:mm\\:ss})\nClick per riprodurre da qui"
-            : $"{t:hh\\:mm\\:ss} — nessuna registrazione";
+            ? $"{t:hh\\:mm\\:ss} — {hit.TypeLabel}\n{hit.Start:hh\\:mm\\:ss} → {hit.End:hh\\:mm\\:ss} ({hit.Duration:hh\\:mm\\:ss})\n{RecordingsText.TimelineTipPlayFromHere}"
+            : $"{t:hh\\:mm\\:ss} — {RecordingsText.TimelineTipNoRecording}";
         _tip.HorizontalOffset = pos + 14;
         _tip.VerticalOffset = -40;
         if (!_tip.IsOpen) _tip.IsOpen = true;

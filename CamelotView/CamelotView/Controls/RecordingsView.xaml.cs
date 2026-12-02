@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using CamelotView.Localization;
 using CamelotView.Models;
 using CamelotView.Services;
 using CamelotView.ViewModels;
@@ -220,7 +221,7 @@ public partial class RecordingsView : UserControl
         if (e.OriginalSource is not DayTimelineBar { Tag: TimelineRow row }) return;
         if (RecordingRanges.FromTimeOfDay(row, e.Time, e.Segment) is not { } range)
         {
-            _state.ShowError("Nessuna registrazione per questa telecamera nel giorno scelto");
+            _state.ShowError(RecordingsText.NoRecordingsForCameraOnDay);
             return;
         }
         await StartPlaybackAsync(row.Channel, row.Name, range.Start, range.Stop);
@@ -253,7 +254,7 @@ public partial class RecordingsView : UserControl
         if (_clipExport.IsActive)
         {
             // Il dispositivo regge poche sessioni RTSP: export e riproduzione si escludono
-            _search.Status.Set("Esportazione clip in corso: annullala per riprodurre", error: true);
+            _search.Status.Set(RecordingsText.ClipExportBlocksPlayback, error: true);
             return;
         }
         if (_state.IsCommandBusy) return;
@@ -329,7 +330,7 @@ public partial class RecordingsView : UserControl
         }
         UpdateTileTitles();
 
-        bool started = await _state.RunCommandAsync("Connessione…", () => _multi.Start());
+        bool started = await _state.RunCommandAsync(RecordingsText.StatusConnecting, () => _multi.Start());
         if (_state.Mode != PlaybackMode.Together) return;
         _positionTimer.Start();
         UpdatePositionUi();
@@ -370,7 +371,7 @@ public partial class RecordingsView : UserControl
         int channel = slots[index].Channel;
         // Secondo click sullo stesso riquadro: torna leggera anche lei
         int? target = _multi.PromotedChannel == channel ? null : channel;
-        bool done = await _state.RunCommandAsync("Cambio di qualità…", () => _multi.Promote(target));
+        bool done = await _state.RunCommandAsync(RecordingsText.StatusChangingQuality, () => _multi.Promote(target));
         if (_state.Mode != PlaybackMode.Together) return;
         UpdateTileTitles();
         if (done) ShowTogetherStatus();
@@ -396,7 +397,7 @@ public partial class RecordingsView : UserControl
         if (!_playback.IsPaused) return;
         // In modo veloce, dopo una pausa lunga la ripresa apre una sessione nuova
         if (_playback.Rate <= 1) _playback.Resume();
-        else if (!await _state.RunCommandAsync("Ripresa…", _playback.Resume)) return;
+        else if (!await _state.RunCommandAsync(RecordingsText.StatusResuming, _playback.Resume)) return;
         if (_state.Mode == PlaybackMode.Single) _state.ShowPlaying(_playback.Rate, paused: false);
     }
 
@@ -406,7 +407,7 @@ public partial class RecordingsView : UserControl
         var seconds = e.Seconds;
         if (_state.Mode == PlaybackMode.Together)
         {
-            bool moved = await _state.RunCommandAsync("Riposizionamento…", () => _multi.Seek(seconds));
+            bool moved = await _state.RunCommandAsync(RecordingsText.StatusSeeking, () => _multi.Seek(seconds));
             if (_state.Mode != PlaybackMode.Together) return;
             UpdatePositionUi();
             UpdateTileTitles();
@@ -416,7 +417,7 @@ public partial class RecordingsView : UserControl
         if (_playback.Rate > 1)
         {
             // In modo veloce il salto apre una sessione nuova da quel punto
-            if (!await _state.RunCommandAsync("Riposizionamento…", () => _playback.Seek(seconds)) || _state.Mode != PlaybackMode.Single) return;
+            if (!await _state.RunCommandAsync(RecordingsText.StatusSeeking, () => _playback.Seek(seconds)) || _state.Mode != PlaybackMode.Single) return;
             _scanClock.Restart();
             UpdatePositionUi();
             _state.ShowPlaying(_playback.Rate, _playback.IsPaused);
@@ -439,7 +440,8 @@ public partial class RecordingsView : UserControl
     private async void Speed_Checked(object sender, RoutedEventArgs e)
     {
         if (sender is not RadioButton rb || !IsLoaded) return;
-        var rate = rb.Content?.ToString() switch { "x2" => 2, "x4" => 4, "x8" => 8, _ => 1 };
+        // Dal pulsante, non dal suo testo
+        var rate = rb == Speed2 ? 2 : rb == Speed4 ? 4 : rb == Speed8 ? 8 : 1;
         if (_state.Mode == PlaybackMode.Together)
         {
             _state.ResetScan();
@@ -457,7 +459,7 @@ public partial class RecordingsView : UserControl
         // Passare da x1 a xN (e viceversa) chiude una sessione e ne apre un'altra: fuori dal
         // thread dell'interfaccia, che altrimenti resterebbe ferma nell'attesa
         bool smooth = true;
-        if (!await _state.RunCommandAsync(rate == 1 ? "Velocità normale…" : $"Velocità x{rate}…", () => smooth = _playback.SetRate(rate))
+        if (!await _state.RunCommandAsync(rate == 1 ? RecordingsText.StatusNormalSpeed : TextLookup.Format(RecordingsText.StatusSpeed, rate), () => smooth = _playback.SetRate(rate))
             || _state.Mode != PlaybackMode.Single)
             return;
         _scanClock.Restart();

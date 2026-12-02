@@ -1,3 +1,4 @@
+using CamelotView.Localization;
 using LibVLCSharp.Shared;
 
 namespace CamelotView.Services;
@@ -297,7 +298,7 @@ public sealed class MultiPlaybackService : IDisposable
             preferFast: true, startOffset: offsetSeconds, rate: Rate);
         if (!ok)
         {
-            slot.Error ??= "Il registratore non ha avviato la riproduzione";
+            slot.Error ??= RecordingsText.RecorderDidNotStartPlayback;
             Log.Warning("MultiPlayback", $"CH{slot.Channel} non partito: {slot.Error}");
         }
         return ok;

@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text;
 using System.Windows;
+using CamelotView.Localization;
 using CamelotView.Models;
 using CamelotView.Services;
 using CamelotView.ViewModels;
@@ -24,17 +25,17 @@ public partial class RecordingsView
             var path = OutputFolder.PathFor(fileName);
             if (path == null)
             {
-                var dialog = new Microsoft.Win32.SaveFileDialog { Title = "Esporta elenco registrazioni", Filter = "CSV (*.csv)|*.csv", FileName = fileName };
+                var dialog = new Microsoft.Win32.SaveFileDialog { Title = RecordingsText.ExportListDialogTitle, Filter = "CSV (*.csv)|*.csv", FileName = fileName };
                 if (dialog.ShowDialog() != true) return;
                 path = dialog.FileName;
             }
             File.WriteAllText(path, RecordingsCsv.Build(_search.Segments), new UTF8Encoding(true));
-            _search.Status.Set($"Esportato: {Path.GetFileName(path)}");
+            _search.Status.Set(TextLookup.Format(RecordingsText.ListExported, Path.GetFileName(path)));
         }
         catch (Exception ex) when (ExpectedFailures.IsFileSystem(ex))
         {
             Log.Warning("Recordings", "Esportazione dell'elenco non riuscita", ex);
-            _search.Status.Set($"Export fallito: {ex.Message}", error: true);
+            _search.Status.Set(TextLookup.Format(RecordingsText.ListExportFailed, ex.Message), error: true);
         }
     }
 
@@ -53,7 +54,7 @@ public partial class RecordingsView
         try
         {
             var question = RecordingExportText.LongClipQuestion((stop - start).TotalSeconds, _config.GetFastPlaybackUrl(seg.Channel, start, stop) != null);
-            if (question != null && MessageBox.Show(question, "Esportazione lunga", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+            if (question != null && MessageBox.Show(question, RecordingsText.LongExportCaption, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
                 return;
             var path = ChooseClipPath(RecordingExportText.ClipFileName(seg.ChannelName, seg.Channel, start));
             if (path != null) StartClipExport(_config, seg.Channel, start, stop, path);
@@ -79,7 +80,7 @@ public partial class RecordingsView
         catch (Exception ex) when (ExpectedFailures.IsFileSystem(ex))
         {
             Log.Warning("ClipExport", $"Cartella {OutputFolder.Fixed}: {ex.Message}");
-            _search.Status.Set($"Esportazione non avviata: {ex.Message}", error: true);
+            _search.Status.Set(TextLookup.Format(RecordingsText.ExportNotStarted, ex.Message), error: true);
             return null;
         }
 
@@ -89,8 +90,8 @@ public partial class RecordingsView
 
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
-            Title = "Esporta clip",
-            Filter = "Video MP4 (*.mp4)|*.mp4|Video MPEG-TS (*.ts)|*.ts",
+            Title = RecordingsText.ExportClipDialogTitle,
+            Filter = RecordingsText.ClipFileFilter,
             DefaultExt = ".mp4",
             AddExtension = true,
             FileName = fileName
@@ -111,7 +112,7 @@ public partial class RecordingsView
         catch (Exception ex) when (ExpectedFailures.IsVlc(ex) || ExpectedFailures.IsNetwork(ex) || ExpectedFailures.IsFileSystem(ex))
         {
             Log.Error("ClipExport", "Avvio fallito", ex);
-            _search.Status.Set($"Esportazione non avviata: {ex.Message}", error: true);
+            _search.Status.Set(TextLookup.Format(RecordingsText.ExportNotStarted, ex.Message), error: true);
             return;
         }
 
@@ -128,7 +129,7 @@ public partial class RecordingsView
     {
         if (!_clipExport.IsActive) return;
         ClipCancelButton.IsEnabled = false;
-        ClipExportStatusText.Text = "Annullamento…";
+        ClipExportStatusText.Text = RecordingsText.StatusCancelling;
         _clipExport.Cancel();
     }
 

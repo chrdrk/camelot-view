@@ -1,0 +1,381 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Registrazioni</value>
+  </data>
+  <data name="SearchButton" xml:space="preserve">
+    <value>Cerca</value>
+  </data>
+  <data name="DayLabel" xml:space="preserve">
+    <value>Giorno</value>
+  </data>
+  <data name="PreviousDayTooltip" xml:space="preserve">
+    <value>Giorno precedente</value>
+  </data>
+  <data name="NextDayTooltip" xml:space="preserve">
+    <value>Giorno successivo</value>
+  </data>
+  <data name="TodayButton" xml:space="preserve">
+    <value>Oggi</value>
+  </data>
+  <data name="RecordingTypeLabel" xml:space="preserve">
+    <value>Tipo di registrazione</value>
+  </data>
+  <data name="TypeAll" xml:space="preserve">
+    <value>Tutte</value>
+  </data>
+  <data name="TypeMotionOnly" xml:space="preserve">
+    <value>Solo movimento</value>
+  </data>
+  <data name="TypeContinuousOnly" xml:space="preserve">
+    <value>Solo continua</value>
+  </data>
+  <data name="TypeAlarmOnly" xml:space="preserve">
+    <value>Solo allarme</value>
+  </data>
+  <data name="CamerasLabel" xml:space="preserve">
+    <value>Telecamere</value>
+  </data>
+  <data name="SelectAllCameras" xml:space="preserve">
+    <value>Tutte</value>
+  </data>
+  <data name="SelectNoCameras" xml:space="preserve">
+    <value>Nessuna</value>
+  </data>
+  <data name="SearchPrompt" xml:space="preserve">
+    <value>Scegli giorno e telecamere, poi premi Cerca</value>
+  </data>
+  <data name="RecorderNotConfigured" xml:space="preserve">
+    <value>Registratore non configurato: le registrazioni si leggono da lì (Impostazioni)</value>
+  </data>
+  <data name="SelectAtLeastOneCamera" xml:space="preserve">
+    <value>Seleziona almeno una telecamera</value>
+  </data>
+  <data name="DayInFuture" xml:space="preserve">
+    <value>Il giorno scelto è nel futuro</value>
+  </data>
+  <data name="Searching" xml:space="preserve">
+    <value>Ricerca in corso su {0} telecamere…</value>
+  </data>
+  <data name="SearchCancelled" xml:space="preserve">
+    <value>Ricerca annullata</value>
+  </data>
+  <data name="RecordingsUnavailable" xml:space="preserve">
+    <value>Registrazioni non disponibili</value>
+  </data>
+  <data name="ErrorWithMessage" xml:space="preserve">
+    <value>Errore: {0}</value>
+  </data>
+  <data name="NoRecordingsOnDay" xml:space="preserve">
+    <value>Nessuna registrazione il {0:dddd d MMMM yyyy}</value>
+  </data>
+  <data name="DaySummary" xml:space="preserve">
+    <value>{0:dddd d MMMM yyyy}: {1} intervalli, {2} registrati, {3} con movimento</value>
+  </data>
+  <data name="NoResults" xml:space="preserve">
+    <value>Nessun risultato</value>
+  </data>
+  <data name="SearchCompleted" xml:space="preserve">
+    <value>Ricerca completata</value>
+  </data>
+  <data name="LegendContinuous" xml:space="preserve">
+    <value>Continua</value>
+  </data>
+  <data name="LegendMotion" xml:space="preserve">
+    <value>Movimento</value>
+  </data>
+  <data name="LegendAlarm" xml:space="preserve">
+    <value>Allarme</value>
+  </data>
+  <data name="PlayTogetherTooltip" xml:space="preserve">
+    <value>Riproduci questa telecamera insieme alle altre spuntate (al massimo 4)</value>
+  </data>
+  <data name="DayTimelineName" xml:space="preserve">
+    <value>Giornata di {0}</value>
+  </data>
+  <data name="TimelineEmpty" xml:space="preserve">
+    <value>Nessun risultato da mostrare</value>
+  </data>
+  <data name="TimelineHint" xml:space="preserve">
+    <value>Clicca sulla barra per riprodurre da quell'ora</value>
+  </data>
+  <data name="MultiHintTooltip" xml:space="preserve">
+    <value>Con 3 o 4 riquadri si usa la registrazione leggera; il titolo di un riquadro lo porta in alta qualità</value>
+  </data>
+  <data name="DayTimelineDefaultName" xml:space="preserve">
+    <value>Registrazioni della giornata</value>
+  </data>
+  <data name="NoRecordings" xml:space="preserve">
+    <value>Nessuna registrazione</value>
+  </data>
+  <data name="MoreSegments" xml:space="preserve">
+    <value> e altri {0}</value>
+  </data>
+  <data name="TimelineDescription" xml:space="preserve">
+    <value>{0} intervalli registrati: {1}{2}. Scegli un'ora per riprodurre da lì</value>
+  </data>
+  <data name="TimelineTipPlayFromHere" xml:space="preserve">
+    <value>Click per riprodurre da qui</value>
+  </data>
+  <data name="TimelineTipNoRecording" xml:space="preserve">
+    <value>nessuna registrazione</value>
+  </data>
+  <data name="TooManyTogether" xml:space="preserve">
+    <value>Si possono riprodurre insieme al massimo {0} telecamere: togli la spunta a una per aggiungerne un'altra</value>
+  </data>
+  <data name="CamerasTicked" xml:space="preserve">
+    <value>{0} telecamere spuntate: clicca sulla barra di una di loro per riprodurle insieme</value>
+  </data>
+  <data name="HowToPlayTogether" xml:space="preserve">
+    <value>Per riprodurre più telecamere insieme spuntane da 2 a {0}, poi clicca sulla barra di una di loro</value>
+  </data>
+  <data name="TogetherNotSupported" xml:space="preserve">
+    <value>La riproduzione di più telecamere insieme non è disponibile con questo dispositivo</value>
+  </data>
+  <data name="OthersNotRecorded" xml:space="preserve">
+    <value>Le altre telecamere spuntate non hanno registrazioni in questo intervallo: riproduco solo questa</value>
+  </data>
+  <data name="TogetherLeftOut" xml:space="preserve">
+    <value> · {0} spuntate senza registrazione in questo intervallo</value>
+  </data>
+  <data name="TileQualityTooltip" xml:space="preserve">
+    <value>Mostra questa telecamera in alta qualità (una alla volta)</value>
+  </data>
+  <data name="TileNotStarted" xml:space="preserve">
+    <value>{0} · non avviata</value>
+  </data>
+  <data name="TileHighQuality" xml:space="preserve">
+    <value>{0} · alta qualità</value>
+  </data>
+  <data name="TileLight" xml:space="preserve">
+    <value>{0} · leggera</value>
+  </data>
+  <data name="TogetherTitle" xml:space="preserve">
+    <value>{0} telecamere · {1}</value>
+  </data>
+  <data name="RecorderStartedNoCamera" xml:space="preserve">
+    <value>Il registratore non ha avviato nessuna telecamera</value>
+  </data>
+  <data name="StartedCamerasOfTotal" xml:space="preserve">
+    <value> · partite {0} telecamere su {1}</value>
+  </data>
+  <data name="PlayPauseTooltip" xml:space="preserve">
+    <value>Pausa / riprendi</value>
+  </data>
+  <data name="StopPlaybackTooltip" xml:space="preserve">
+    <value>Ferma la riproduzione e chiude la sessione</value>
+  </data>
+  <data name="PositionBarTooltip" xml:space="preserve">
+    <value>Click: vai al punto · rotellina: zoom · tasto destro trascinato: scorri · doppio click: zoom 1:1</value>
+  </data>
+  <data name="PositionBarName" xml:space="preserve">
+    <value>Posizione nella registrazione</value>
+  </data>
+  <data name="ZoomOutTooltip" xml:space="preserve">
+    <value>Riduci zoom</value>
+  </data>
+  <data name="ZoomInTooltip" xml:space="preserve">
+    <value>Aumenta zoom attorno alla posizione</value>
+  </data>
+  <data name="ZoomResetTooltip" xml:space="preserve">
+    <value>Mostra tutto l'intervallo</value>
+  </data>
+  <data name="FastPlaybackTooltip" xml:space="preserve">
+    <value>Riproduzione veloce: fluida con i registratori che offrono il formato veloce; con gli altri l'app riproduce 2 secondi e salta avanti</value>
+  </data>
+  <data name="SnapshotButton" xml:space="preserve">
+    <value>Snapshot</value>
+  </data>
+  <data name="SnapshotTooltip" xml:space="preserve">
+    <value>Salva un fotogramma in Immagini\CamelotView</value>
+  </data>
+  <data name="StatusConnecting" xml:space="preserve">
+    <value>Connessione…</value>
+  </data>
+  <data name="StatusChangingQuality" xml:space="preserve">
+    <value>Cambio di qualità…</value>
+  </data>
+  <data name="StatusResuming" xml:space="preserve">
+    <value>Ripresa…</value>
+  </data>
+  <data name="StatusSeeking" xml:space="preserve">
+    <value>Riposizionamento…</value>
+  </data>
+  <data name="StatusNormalSpeed" xml:space="preserve">
+    <value>Velocità normale…</value>
+  </data>
+  <data name="StatusSpeed" xml:space="preserve">
+    <value>Velocità x{0}…</value>
+  </data>
+  <data name="Paused" xml:space="preserve">
+    <value>In pausa</value>
+  </data>
+  <data name="Playing" xml:space="preserve">
+    <value>In riproduzione</value>
+  </data>
+  <data name="PlayingAtRate" xml:space="preserve">
+    <value>Riproduzione x{0}</value>
+  </data>
+  <data name="ScanningAtRate" xml:space="preserve">
+    <value>Scansione rapida x{0}</value>
+  </data>
+  <data name="EndOfRange" xml:space="preserve">
+    <value>Fine intervallo</value>
+  </data>
+  <data name="NoRecordingsForCameraOnDay" xml:space="preserve">
+    <value>Nessuna registrazione per questa telecamera nel giorno scelto</value>
+  </data>
+  <data name="ClipExportBlocksPlayback" xml:space="preserve">
+    <value>Esportazione clip in corso: annullala per riprodurre</value>
+  </data>
+  <data name="SnapshotSaved" xml:space="preserve">
+    <value>Salvato {0}</value>
+  </data>
+  <data name="SnapshotSavedAndCopied" xml:space="preserve">
+    <value>Salvato {0} e copiato negli appunti</value>
+  </data>
+  <data name="SnapshotNotTaken" xml:space="preserve">
+    <value>Snapshot non riuscito</value>
+  </data>
+  <data name="SnapshotFailed" xml:space="preserve">
+    <value>Snapshot fallito: {0}</value>
+  </data>
+  <data name="SnapshotFallbackName" xml:space="preserve">
+    <value>telecamera</value>
+  </data>
+  <data name="ColumnCamera" xml:space="preserve">
+    <value>Telecamera</value>
+  </data>
+  <data name="ColumnStart" xml:space="preserve">
+    <value>Inizio</value>
+  </data>
+  <data name="ColumnEnd" xml:space="preserve">
+    <value>Fine</value>
+  </data>
+  <data name="ColumnDuration" xml:space="preserve">
+    <value>Durata</value>
+  </data>
+  <data name="ColumnType" xml:space="preserve">
+    <value>Tipo</value>
+  </data>
+  <data name="ExportCsvButton" xml:space="preserve">
+    <value>Esporta CSV</value>
+  </data>
+  <data name="ExportClipButton" xml:space="preserve">
+    <value>Esporta clip</value>
+  </data>
+  <data name="ExportClipTooltip" xml:space="preserve">
+    <value>Salva su file l'intervallo selezionato, senza ricodifica. L'NVR invia a velocità reale: l'attesa è pari alla durata della clip</value>
+  </data>
+  <data name="PlayButton" xml:space="preserve">
+    <value>Riproduci</value>
+  </data>
+  <data name="PlayTooltip" xml:space="preserve">
+    <value>Riproduce l'intervallo selezionato (doppio click sulla riga fa lo stesso)</value>
+  </data>
+  <data name="CancelButton" xml:space="preserve">
+    <value>Annulla</value>
+  </data>
+  <data name="ClipCancelTooltip" xml:space="preserve">
+    <value>Interrompe l'esportazione e chiude la sessione RTSP (resta la parte già scaricata)</value>
+  </data>
+  <data name="CsvHeader" xml:space="preserve">
+    <value>Data;Canale;Telecamera;Inizio;Fine;Durata;Tipo</value>
+  </data>
+  <data name="CsvFileName" xml:space="preserve">
+    <value>registrazioni-{0:yyyyMMdd}.csv</value>
+  </data>
+  <data name="ExportListDialogTitle" xml:space="preserve">
+    <value>Esporta elenco registrazioni</value>
+  </data>
+  <data name="ListExported" xml:space="preserve">
+    <value>Esportato: {0}</value>
+  </data>
+  <data name="ListExportFailed" xml:space="preserve">
+    <value>Export fallito: {0}</value>
+  </data>
+  <data name="LongExportCaption" xml:space="preserve">
+    <value>Esportazione lunga</value>
+  </data>
+  <data name="ExportNotStarted" xml:space="preserve">
+    <value>Esportazione non avviata: {0}</value>
+  </data>
+  <data name="ExportClipDialogTitle" xml:space="preserve">
+    <value>Esporta clip</value>
+  </data>
+  <data name="ClipFileFilter" xml:space="preserve">
+    <value>Video MP4 (*.mp4)|*.mp4|Video MPEG-TS (*.ts)|*.ts</value>
+  </data>
+  <data name="StatusCancelling" xml:space="preserve">
+    <value>Annullamento…</value>
+  </data>
+  <data name="LongClipFastTiming" xml:space="preserve">
+    <value>L'esportazione usa il percorso veloce del registratore: di norma richiede pochi minuti per ogni ora di video</value>
+  </data>
+  <data name="LongClipRealTimeTiming" xml:space="preserve">
+    <value>L'NVR invia a velocità reale: l'esportazione richiederà altrettanto tempo</value>
+  </data>
+  <data name="LongClipQuestion" xml:space="preserve">
+    <value>L'intervallo dura {0} h {1:D2} min.&#10;&#10;{2} e il file sarà di circa {3}.&#10;&#10;Vuoi procedere?</value>
+  </data>
+  <data name="ExportProgress" xml:space="preserve">
+    <value>Esportazione {0:hh\:mm\:ss} / {1:hh\:mm\:ss} ({2:F0}%) · {3}</value>
+  </data>
+  <data name="ConnectingToDevice" xml:space="preserve">
+    <value>Connessione al dispositivo…</value>
+  </data>
+  <data name="ClipSaved" xml:space="preserve">
+    <value>Clip salvata: {0} ({1})</value>
+  </data>
+  <data name="DeviceSentNoData" xml:space="preserve">
+    <value>Il dispositivo non ha inviato dati: file vuoto</value>
+  </data>
+  <data name="ClipCancelledPartial" xml:space="preserve">
+    <value>Annullata: salvati {0:hh\:mm\:ss} in {1} ({2})</value>
+  </data>
+  <data name="ExportCancelled" xml:space="preserve">
+    <value>Esportazione annullata</value>
+  </data>
+  <data name="ClipExportFailed" xml:space="preserve">
+    <value>Esportazione fallita: {0}</value>
+  </data>
+  <data name="SizeInBytes" xml:space="preserve">
+    <value>{0} byte</value>
+  </data>
+  <data name="FastPlaybackInterrupted" xml:space="preserve">
+    <value>Riproduzione veloce interrotta: {0}</value>
+  </data>
+  <data name="PlaybackStreamError" xml:space="preserve">
+    <value>Errore di riproduzione (stream RTSP)</value>
+  </data>
+  <data name="RecorderDidNotStartPlayback" xml:space="preserve">
+    <value>Il registratore non ha avviato la riproduzione</value>
+  </data>
+  <data name="RtspConnectionFailed" xml:space="preserve">
+    <value>Connessione RTSP non riuscita</value>
+  </data>
+  <data name="AntsCombNotOffered" xml:space="preserve">
+    <value>Il dispositivo non offre il formato AntsComb per questo intervallo</value>
+  </data>
+  <data name="SetupWithoutSession" xml:space="preserve">
+    <value>SETUP senza Session</value>
+  </data>
+  <data name="NoResponseFromDevice" xml:space="preserve">
+    <value>Nessuna risposta dal dispositivo</value>
+  </data>
+  <data name="RtspStreamError" xml:space="preserve">
+    <value>Errore dello stream RTSP</value>
+  </data>
+</root>
