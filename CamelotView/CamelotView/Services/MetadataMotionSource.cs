@@ -242,7 +242,7 @@ public sealed class MetadataMotionSource : IMotionSource
         if (!play.StartsWith("RTSP/1.0 200", StringComparison.Ordinal))
             throw new InvalidOperationException($"PLAY: {RtspText.FirstLine(play)}");
 
-        Log.Info("MetadataMotion", $"CH{channel}: sessione metadata attiva su {(source.IsDirect ? "telecamera" : "NVR")} {host} (assumo nessun movimento all'avvio)");
+        Log.Info("MetadataMotion", $"CH{channel}: metadata session active on {(source.IsDirect ? "camera" : "NVR")} {host} (assuming no motion at start)");
 
         try
         {

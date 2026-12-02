@@ -182,7 +182,7 @@ public sealed partial class FakeRtspServer
 
     private async Task<Session> TeardownPlaybackAsync(Session? session, Writer writer, int id, string cseq)
     {
-        CountKey("TEARDOWN ricevuti");
+        CountKey("TEARDOWN received");
         var playback = session?.Playback;
         if (session != null && playback != null)
         {

@@ -9,7 +9,7 @@ namespace CamelotView.UiTests;
 /// <summary>The live view: layout change, reconnection, layout lock, motion.</summary>
 public sealed partial class LiveViewTests(ITestOutputHelper output)
 {
-    [GeneratedRegex(@"Disposizione (\w+): (\d+) riquadri, (\d+) tenuti")]
+    [GeneratedRegex(@"Layout (\w+): (\d+) tiles, (\d+) kept")]
     private static partial Regex LayoutLine();
 
     [GeneratedRegex(@"\[CameraService\] StartStream CH(\d+) \(")]
@@ -25,11 +25,11 @@ public sealed partial class LiveViewTests(ITestOutputHelper output)
     {
         int fromLine = app.Log.LineCount;
         int plays = recorder.Rtsp.VideoPlays.Count;
-        int teardowns = recorder.Rtsp.Count("TEARDOWN ricevuti");
+        int teardowns = recorder.Rtsp.Count("TEARDOWN received");
 
         app.Find(radioId).Select();
         var line = Wait.ForValue(() => app.Log.MatchingSince(fromLine, LayoutLine()).LastOrDefault(), TimeSpan.FromSeconds(10));
-        Assert.True(line != null, $"After {radioId}: no «Disposizione …» line in the log");
+        Assert.True(line != null, $"After {radioId}: no «Layout …» line in the log");
         var m = LayoutLine().Match(line);
         app.WaitForStreams(expectedTiles);
         // The closed streams receive the TEARDOWN in the background: the fake recorder is given a moment
@@ -38,7 +38,7 @@ public sealed partial class LiveViewTests(ITestOutputHelper output)
         var opened = app.Log.MatchingSince(fromLine, StreamStartLine()).Count;
         Assert.Equal(opened, recorder.Rtsp.VideoPlays.Count - plays);
         var change = new LayoutChange(m.Groups[1].Value, Int(m.Groups[2].Value), Int(m.Groups[3].Value), opened,
-            recorder.Rtsp.Count("TEARDOWN ricevuti") - teardowns);
+            recorder.Rtsp.Count("TEARDOWN received") - teardowns);
         app.Note($"{radioId}: {change}");
         Assert.True(app.Find(radioId).IsSelected(), $"{radioId} is not selected");
         return change;
@@ -95,13 +95,13 @@ public sealed partial class LiveViewTests(ITestOutputHelper output)
         app.WaitForStreams(4);
 
         int fromLine = app.Log.LineCount;
-        int teardowns = recorder.Rtsp.Count("TEARDOWN ricevuti");
+        int teardowns = recorder.Rtsp.Count("TEARDOWN received");
         app.Find("ReconnectAllButton").Invoke();
         Wait.For(() => recorder.Rtsp.VideoPlays.Count == 8, TimeSpan.FromSeconds(15), () => $"streams reopened: {recorder.Rtsp.VideoPlays.Count - 4} out of 4");
         app.WaitForStreams(4);
         var line = app.Log.MatchingSince(fromLine, LayoutLine()).LastOrDefault() ?? "";
-        Assert.Contains("4 riquadri, 0 tenuti", line, StringComparison.Ordinal);
-        Wait.For(() => recorder.Rtsp.Count("TEARDOWN ricevuti") - teardowns >= 4, TimeSpan.FromSeconds(5),
+        Assert.Contains("4 tiles, 0 kept", line, StringComparison.Ordinal);
+        Wait.For(() => recorder.Rtsp.Count("TEARDOWN received") - teardowns >= 4, TimeSpan.FromSeconds(5),
             () => "the streams closed by the reconnection did not receive the TEARDOWN");
         Assert.Equal([1, 2, 3, 4], recorder.Rtsp.VideoPlays.Skip(4).Select(p => p.Channel).Order());
         // Every stream in its tile: no LibVLC window alone on the desktop
@@ -122,15 +122,15 @@ public sealed partial class LiveViewTests(ITestOutputHelper output)
         // Lock: in the test configuration the layout is locked, the button offers to unlock it
         var lockButton = app.Find("LockLayoutButton");
         Assert.False(lockButton.IsOn());
-        Assert.Contains("Sblocca", lockButton.Name(), StringComparison.Ordinal);
+        Assert.Contains("Unlock", lockButton.Name(), StringComparison.Ordinal);
 
         lockButton.Toggle();
-        Wait.For(() => app.Find("LockLayoutButton").Name().Contains("Blocca", StringComparison.Ordinal) && !app.Find("LockLayoutButton").Name().Contains("Sblocca", StringComparison.Ordinal),
+        Wait.For(() => app.Find("LockLayoutButton").Name().Contains("Lock", StringComparison.Ordinal) && !app.Find("LockLayoutButton").Name().Contains("Unlock", StringComparison.Ordinal),
             TimeSpan.FromSeconds(5), () => $"lock button: «{app.Find("LockLayoutButton").Name()}»");
         Wait.For(() => LayoutLocked(app) == false, TimeSpan.FromSeconds(5), () => "the unlock was not saved");
 
         app.Find("LockLayoutButton").Toggle();
-        Wait.For(() => app.Find("LockLayoutButton").Name().Contains("Sblocca", StringComparison.Ordinal), TimeSpan.FromSeconds(5), () => "the button did not go back to «Sblocca»");
+        Wait.For(() => app.Find("LockLayoutButton").Name().Contains("Unlock", StringComparison.Ordinal), TimeSpan.FromSeconds(5), () => "the button did not go back to «Unlock»");
         Wait.For(() => LayoutLocked(app) == true, TimeSpan.FromSeconds(5), () => "the lock was not saved");
 
         // The lock does not touch the streams
@@ -149,11 +149,11 @@ public sealed partial class LiveViewTests(ITestOutputHelper output)
         using var app = AppSession.Start(output, recorder, TestConfig.For(recorder));
         app.WaitForMainWindow();
         app.WaitForStreams(4);
-        Wait.For(() => app.Log.Matching(new Regex("sessione metadata attiva")).Count >= 4, TimeSpan.FromSeconds(15),
+        Wait.For(() => app.Log.Matching(new Regex("metadata session active")).Count >= 4, TimeSpan.FromSeconds(15),
             () => "the motion sessions did not start on all the channels");
 
         recorder.Rtsp.SetMotion(2, true);
-        Wait.For(() => app.Text("MotionStatusText").StartsWith("⚠ Movimento: Finta 2", StringComparison.Ordinal), TimeSpan.FromSeconds(6),
+        Wait.For(() => app.Text("MotionStatusText").StartsWith("⚠ Motion: Finta 2", StringComparison.Ordinal), TimeSpan.FromSeconds(6),
             () => $"motion status bar: «{app.Text("MotionStatusText")}»");
         app.Note($"motion: {app.Text("MotionStatusText")}");
 
@@ -161,7 +161,7 @@ public sealed partial class LiveViewTests(ITestOutputHelper output)
         Thread.Sleep(2500);
         recorder.Rtsp.SetMotion(2, false);
         var stopped = DateTime.UtcNow;
-        Wait.For(() => app.Text("MotionStatusText").StartsWith("Ultimo movimento: Finta 2", StringComparison.Ordinal), TimeSpan.FromSeconds(10),
+        Wait.For(() => app.Text("MotionStatusText").StartsWith("Last motion: Finta 2", StringComparison.Ordinal), TimeSpan.FromSeconds(10),
             () => $"motion status bar: «{app.Text("MotionStatusText")}»");
         var after = DateTime.UtcNow - stopped;
         app.Note($"end of motion after {after.TotalSeconds:F1} s: {app.Text("MotionStatusText")}");
@@ -192,28 +192,28 @@ public sealed partial class LiveViewTests(ITestOutputHelper output)
         app.Find("InputBox").SetValue("");
         app.Find("OkButton").Invoke();
         Wait.For(() => app.IsShown("ErrorText"), TimeSpan.FromSeconds(5), () => "no error for the empty name");
-        Assert.Equal("Inserisci un nome.", app.Text("ErrorText"));
+        Assert.Equal("Enter a name.", app.Text("ErrorText"));
 
         app.Find("InputBox").SetValue("Prova UI");
         app.Find("OkButton").Invoke();
         Wait.For(() => app.TryFind("InputBox") == null, TimeSpan.FromSeconds(5), () => "the name window did not close");
-        LayoutsPage.WaitForMessage(app, "Disposizione «Prova UI» salvata");
+        LayoutsPage.WaitForMessage(app, "Layout “Prova UI” saved");
         var saved = Assert.Single(Presets(app));
         Assert.Equal(("Prova UI", "wide"), (saved?["name"]?.GetValue<string>(), saved?["layoutType"]?.GetValue<string>()));
         Assert.True(app.Find("LayoutItem:preset:Prova UI").IsSelected());
 
         // In the live view it is selected, outside the bar: "More" shows it
         LayoutsPage.BackToLive(app, 4);
-        Wait.For(() => app.Find("LayoutMoreButton").Name() == "Altre: Prova UI ▾", TimeSpan.FromSeconds(5),
+        Wait.For(() => app.Find("LayoutMoreButton").Name() == "More: Prova UI ▾", TimeSpan.FromSeconds(5),
             () => $"«More» button: «{app.Find("LayoutMoreButton").Name()}»");
         Assert.False(app.Find("LayoutWideButton").IsSelected());
 
         // A manual change clears the selection; recalled from "More" it restores its layout
         app.Find("LayoutGridButton").Select();
-        Wait.For(() => app.Find("LayoutMoreButton").Name() == "Altre ▾", TimeSpan.FromSeconds(5), () => "the named layout stays selected");
+        Wait.For(() => app.Find("LayoutMoreButton").Name() == "More ▾", TimeSpan.FromSeconds(5), () => "the named layout stays selected");
         LayoutsPage.ChooseOther(app, "preset:Prova UI");
-        Wait.For(() => app.Text("StatusText") == "Disposizione «Prova UI» applicata", TimeSpan.FromSeconds(5), () => $"status: «{app.Text("StatusText")}»");
-        Wait.For(() => app.Find("LayoutMoreButton").Name() == "Altre: Prova UI ▾", TimeSpan.FromSeconds(5), () => "the named layout is not selected");
+        Wait.For(() => app.Text("StatusText") == "Layout “Prova UI” applied", TimeSpan.FromSeconds(5), () => $"status: «{app.Text("StatusText")}»");
+        Wait.For(() => app.Find("LayoutMoreButton").Name() == "More: Prova UI ▾", TimeSpan.FromSeconds(5), () => "the named layout is not selected");
         Assert.Equal("wide", TestConfig.Read(app.ConfigPath)["layout"]?["current"]?.GetValue<string>());
         app.WaitForStreams(4);
 
@@ -229,7 +229,7 @@ public sealed partial class LiveViewTests(ITestOutputHelper output)
         app.Find("DeleteLayoutButton").Invoke();
         app.AnswerMessageBox("6");
         Wait.For(() => Presets(app).Count == 0, TimeSpan.FromSeconds(5), () => "the layout is still in the configuration");
-        LayoutsPage.WaitForMessage(app, "Disposizione «Prova UI» eliminata");
+        LayoutsPage.WaitForMessage(app, "Layout “Prova UI” deleted");
         Assert.Null(app.TryFind("LayoutItem:preset:Prova UI"));
 
         // Back in the live view there is nothing outside the bar any more

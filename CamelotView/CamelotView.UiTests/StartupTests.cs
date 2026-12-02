@@ -30,7 +30,7 @@ public sealed class StartupTests(ITestOutputHelper output)
         Assert.Equal(8, recorder.Rtsp.OpenSessions);
 
         app.CloseAndVerify();
-        Assert.Equal(8, recorder.Rtsp.Count("TEARDOWN ricevuti"));
+        Assert.Equal(8, recorder.Rtsp.Count("TEARDOWN received"));
     }
 
     /// <summary>
@@ -48,7 +48,7 @@ public sealed class StartupTests(ITestOutputHelper output)
         app.WaitForMainWindow();
         app.WaitForStreams(4);
 
-        var measured = new Regex(@"\[StreamEnumeration\] CH\d+ risoluzioni: main 640x360, sub 320x180");
+        var measured = new Regex(@"\[StreamEnumeration\] CH\d+ resolutions: main 640x360, sub 320x180");
         var stray = new HashSet<string>();
         Wait.For(() =>
         {

@@ -208,19 +208,19 @@ public sealed class SettingsTests(ITestOutputHelper output)
         app.Find("TestConnectionButton").Invoke();
         Wait.For(() => !app.Find("TestConnectionButton").IsEnabled(), TimeSpan.FromSeconds(5), () => "«Test connection» stays enabled during the test");
         Assert.False(app.Find("DiagnosticsButton").IsEnabled());
-        Wait.For(() => app.Find("TestConnectionButton").IsEnabled() && app.Text("TestResultText").Contains("Video del canale", StringComparison.Ordinal),
+        Wait.For(() => app.Find("TestConnectionButton").IsEnabled() && app.Text("TestResultText").Contains(" video: ", StringComparison.Ordinal),
             TimeSpan.FromSeconds(30), () => $"outcome of the test: «{app.Text("TestResultText")}»");
         recorder.Web.ResponseDelay = TimeSpan.Zero;
 
         var result = app.Text("TestResultText");
         app.Note($"Test connection: {result}");
-        Assert.StartsWith("Connesso", result, StringComparison.Ordinal);
-        Assert.Contains("5 canali, 3 con telecamera", result, StringComparison.Ordinal);
-        Assert.Contains("Aggiunte: CH4 «Garage»", result, StringComparison.Ordinal);
-        Assert.Contains("Tolte, perché sul registratore non hanno più una telecamera: CH3", result, StringComparison.Ordinal);
-        Assert.Contains("Nomi aggiornati: CH1 «Ingresso»", result, StringComparison.Ordinal);
-        Assert.DoesNotContain("CH2 «Cortile»", result, StringComparison.Ordinal);
-        Assert.Contains("Video del canale 1: il flusso principale risponde (H264) e anche il secondario. Eventi di movimento: presenti.", result, StringComparison.Ordinal);
+        Assert.StartsWith("Connected", result, StringComparison.Ordinal);
+        Assert.Contains("5 channels, 3 with a camera", result, StringComparison.Ordinal);
+        Assert.Contains("Added: CH4 “Garage”", result, StringComparison.Ordinal);
+        Assert.Contains("Removed, because on the recorder they no longer have a camera: CH3", result, StringComparison.Ordinal);
+        Assert.Contains("Names updated: CH1 “Ingresso”", result, StringComparison.Ordinal);
+        Assert.DoesNotContain("CH2 “Cortile”", result, StringComparison.Ordinal);
+        Assert.Contains("Channel 1 video: the main stream responds (H264) and so does the sub stream. Motion events: present.", result, StringComparison.Ordinal);
         Assert.Equal(1, recorder.Web.Logins);
         Assert.Equal("3", app.Text("ChannelCountBox"));
 
@@ -246,14 +246,14 @@ public sealed class SettingsTests(ITestOutputHelper output)
         recorder.Web.ResponseDelay = TimeSpan.FromMilliseconds(300);
         app.Find("SyncFromRecorderButton").Invoke();
         Wait.For(() => !app.Find("SyncFromRecorderButton").IsEnabled(), TimeSpan.FromSeconds(5), () => "«Refresh from recorder» stays enabled during the read");
-        Wait.For(() => app.Find("SyncFromRecorderButton").IsEnabled() && app.Text("CameraDirectInfo").Contains("Aggiunte", StringComparison.Ordinal),
+        Wait.For(() => app.Find("SyncFromRecorderButton").IsEnabled() && app.Text("CameraDirectInfo").Contains("Added", StringComparison.Ordinal),
             TimeSpan.FromSeconds(30), () => $"outcome: «{app.Text("CameraDirectInfo")}»");
         recorder.Web.ResponseDelay = TimeSpan.Zero;
         var sync = app.Text("CameraDirectInfo");
         app.Note($"Refresh from recorder: {sync}");
-        Assert.Contains("Aggiunte: CH5 «Retro»", sync, StringComparison.Ordinal);
-        Assert.Contains("Nomi aggiornati: CH4 «Garage nuovo»", sync, StringComparison.Ordinal);
-        Assert.Contains("Vale da «Salva»", sync, StringComparison.Ordinal);
+        Assert.Contains("Added: CH5 “Retro”", sync, StringComparison.Ordinal);
+        Assert.Contains("Names updated: CH4 “Garage nuovo”", sync, StringComparison.Ordinal);
+        Assert.Contains("Takes effect with “Save”", sync, StringComparison.Ordinal);
         Assert.NotNull(app.TryFind("DirectIp5"));
         Assert.Equal(2, recorder.Web.Logins);
 

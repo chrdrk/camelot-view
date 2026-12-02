@@ -100,12 +100,12 @@ public sealed partial class AppSession : IDisposable
         // files in the user's folders, no clipboard
         info.ArgumentList.Add("--output-dir");
         info.ArgumentList.Add(OutputFolder);
-        // The tests read the texts in Italian: fixed language, whatever the Windows one is (a
+        // The tests read the texts in English: fixed language, whatever the Windows one is (a
         // test that wants another language passes its own "--lang")
         if (!extraArgs.Contains("--lang", StringComparer.OrdinalIgnoreCase))
         {
             info.ArgumentList.Add("--lang");
-            info.ArgumentList.Add("it");
+            info.ArgumentList.Add("en");
         }
         foreach (var arg in extraArgs) info.ArgumentList.Add(arg);
         // No extra LibVLC options inherited from whoever runs the tests
@@ -300,7 +300,8 @@ public sealed partial class AppSession : IDisposable
 
     // ------------------------------------------------------------------ status bar and streams
 
-    [GeneratedRegex(@"(\d+)/(\d+) stream")]
+    // "n/n streams" in English, "n/n stream" in Italian (ItalianInterfaceTests)
+    [GeneratedRegex(@"(\d+)/(\d+) streams?")]
     private static partial Regex StreamCounter();
 
     /// <summary>The stream counter in the status bar ("connected/on screen"), or null if it is not there.</summary>
@@ -311,7 +312,7 @@ public sealed partial class AppSession : IDisposable
                             int.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture)) : null;
     }
 
-    /// <summary>Waits until the status bar says "n/n stream".</summary>
+    /// <summary>Waits until the status bar says "n/n streams".</summary>
     public void WaitForStreams(int expected, TimeSpan? timeout = null)
     {
         Wait.For(() => StreamCount() is var (c, s) && c == expected && s == expected, timeout ?? TimeSpan.FromSeconds(20),
@@ -413,7 +414,7 @@ public sealed partial class AppSession : IDisposable
     [GeneratedRegex(@"\[Binding\]")]
     private static partial Regex BindingLine();
 
-    [GeneratedRegex(@"\] (ERRORE|ERROR) \[")]
+    [GeneratedRegex(@"\] ERROR \[")]
     private static partial Regex ErrorLine();
 
     private List<string> Verify(Regex[] tolerated)

@@ -56,7 +56,7 @@ public sealed partial class FakeRtspServer : IDisposable
     public StreamSpec Main { get; init; } = new(640, 360, 25);
     public StreamSpec Sub { get; init; } = new(320, 180, 25);
 
-    /// <summary>Requests received per method, plus "401", "404", "senza TEARDOWN" (without TEARDOWN).</summary>
+    /// <summary>Requests received per method, plus "401", "404", "without TEARDOWN".</summary>
     public ConcurrentDictionary<string, int> Counts { get; } = new();
 
     public int OpenConnections => Volatile.Read(ref _openConnections);
@@ -158,7 +158,7 @@ public sealed partial class FakeRtspServer : IDisposable
             {
                 _log($"rtsp{id}: WARNING session CH{session.Channel} closed without TEARDOWN");
                 Interlocked.Increment(ref _sessionsWithoutTeardown);
-                CountKey("senza TEARDOWN");
+                CountKey("without TEARDOWN");
                 session.Playback?.Ended(FakePlaybackEnd.ClosedWithoutTeardown);
                 await StopPlayingAsync(session, id);
             }
@@ -220,7 +220,7 @@ public sealed partial class FakeRtspServer : IDisposable
                 return session;
             case "TEARDOWN":
                 // Counted at once: LibVLC closes the connection without waiting for the answer
-                CountKey("TEARDOWN ricevuti");
+                CountKey("TEARDOWN received");
                 await StopPlayingAsync(session, id);
                 await writer.RespondAsync(200, "OK", cseq, session != null ? $"Session: {session.Id}\r\n" : "");
                 return new Session { Id = "closed" };

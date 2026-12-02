@@ -172,7 +172,7 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
 
         var seconds = _clock.GetElapsedTime(started).TotalSeconds;
         GlobalStatus.Set(TextLookup.Format(DeviceText.GlobalUpdated, _clock.GetLocalNow(), seconds));
-        Trace($"Caricamento completato in {seconds:F1} s");
+        Trace($"Load completed in {seconds:F1} s");
     }
 
     /// <summary>"Device" tab. Returns false if the login to the recorder fails.</summary>

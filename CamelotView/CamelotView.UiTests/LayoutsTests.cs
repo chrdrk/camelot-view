@@ -14,7 +14,7 @@ namespace CamelotView.UiTests;
 /// </summary>
 public sealed partial class LayoutsTests(ITestOutputHelper output)
 {
-    [GeneratedRegex(@"Disposizione (\w+): (\d+) riquadri, (\d+) tenuti")]
+    [GeneratedRegex(@"Layout (\w+): (\d+) tiles, (\d+) kept")]
     private static partial Regex LayoutLine();
 
     private static readonly string[] Automatics = ["LayoutGridButton", "LayoutWideButton", "LayoutFocusButton", "LayoutFullscreenButton"];
@@ -22,7 +22,7 @@ public sealed partial class LayoutsTests(ITestOutputHelper output)
     /// <summary>Waits for the log line of the layout brought on screen, from that line on.</summary>
     private static string WaitForLayoutLine(AppSession app, int fromLine) =>
         Wait.ForValue(() => app.Log.MatchingSince(fromLine, LayoutLine()).LastOrDefault(), TimeSpan.FromSeconds(10))
-        ?? throw new InvalidOperationException("no «Disposizione …» line in the log");
+        ?? throw new InvalidOperationException("no «Layout …» line in the log");
 
     [UiFact]
     public void A_custom_layout_created_from_the_combo_boxes_goes_in_the_bar_and_shows_the_tiles_in_slot_order()
@@ -45,7 +45,7 @@ public sealed partial class LayoutsTests(ITestOutputHelper output)
             Enumerable.Range(1, 4).Select(n => app.Find($"SlotCamera{n}").SelectedText()));
 
         app.Find("EditorSaveButton").Invoke();
-        LayoutsPage.WaitForMessage(app, "Disposizione «Prova 2x2» salvata");
+        LayoutsPage.WaitForMessage(app, "Layout “Prova 2x2” saved");
         var custom = LayoutsPage.Custom(app, "Prova 2x2");
         Assert.Equal("2x2", custom["shape"]?.GetValue<string>());
         Assert.Equal<int?>([4, 3, 2, 1], LayoutsPage.Channels(custom));
@@ -65,7 +65,7 @@ public sealed partial class LayoutsTests(ITestOutputHelper output)
         int plays = recorder.Rtsp.VideoPlays.Count;
         int fromLine = app.Log.LineCount;
         app.Find("LayoutButton:" + key).Select();
-        Assert.Contains("Disposizione Personalizzata: 4 riquadri, 4 tenuti", WaitForLayoutLine(app, fromLine), StringComparison.Ordinal);
+        Assert.Contains("Layout Custom: 4 tiles, 4 kept", WaitForLayoutLine(app, fromLine), StringComparison.Ordinal);
         app.WaitForStreams(4);
         Assert.Equal(plays, recorder.Rtsp.VideoPlays.Count);
         Assert.True(app.Find("LayoutButton:" + key).IsSelected());
@@ -78,7 +78,7 @@ public sealed partial class LayoutsTests(ITestOutputHelper output)
         // And back to the grid, still without reopening the streams
         fromLine = app.Log.LineCount;
         app.Find("LayoutGridButton").Select();
-        Assert.Contains("Disposizione Grid: 4 riquadri, 4 tenuti", WaitForLayoutLine(app, fromLine), StringComparison.Ordinal);
+        Assert.Contains("Layout Grid: 4 tiles, 4 kept", WaitForLayoutLine(app, fromLine), StringComparison.Ordinal);
         Wait.For(() => LayoutsPage.TilesInReadingOrder(app).SequenceEqual(["Finta 1", "Finta 2", "Finta 3", "Finta 4"]), TimeSpan.FromSeconds(5),
             () => $"tiles: {string.Join(", ", LayoutsPage.TilesInReadingOrder(app))}");
         Assert.Equal(plays, recorder.Rtsp.VideoPlays.Count);
@@ -106,19 +106,19 @@ public sealed partial class LayoutsTests(ITestOutputHelper output)
         // In the bar only the two chosen ones, in order; the rest under "More"
         Assert.Equal(["LayoutGridButton", "LayoutFocusButton", "LayoutMoreButton"],
             LayoutsPage.ShownLeftToRight(app, [.. Automatics, "LayoutMoreButton"]));
-        Assert.Equal("Altre ▾", app.Find("LayoutMoreButton").Name());
+        Assert.Equal("More ▾", app.Find("LayoutMoreButton").Name());
 
         int fromLine = app.Log.LineCount;
-        int teardowns = recorder.Rtsp.Count("TEARDOWN ricevuti");
+        int teardowns = recorder.Rtsp.Count("TEARDOWN received");
         LayoutsPage.ChooseOther(app, "custom:k1");
-        Assert.Contains("Disposizione Personalizzata: 2 riquadri, 2 tenuti", WaitForLayoutLine(app, fromLine), StringComparison.Ordinal);
+        Assert.Contains("Layout Custom: 2 tiles, 2 kept", WaitForLayoutLine(app, fromLine), StringComparison.Ordinal);
         app.WaitForStreams(2);
-        Wait.For(() => app.Find("LayoutMoreButton").Name() == "Altre: Fuori barra ▾", TimeSpan.FromSeconds(5),
+        Wait.For(() => app.Find("LayoutMoreButton").Name() == "More: Fuori barra ▾", TimeSpan.FromSeconds(5),
             () => $"«More» button: «{app.Find("LayoutMoreButton").Name()}»");
         Assert.False(app.Find("LayoutGridButton").IsSelected());
         Assert.Equal(["Finta 3", "Finta 1"], LayoutsPage.TilesInReadingOrder(app));
         // The two streams that left are closed with the TEARDOWN (they are set aside only when entering the single view)
-        Wait.For(() => recorder.Rtsp.Count("TEARDOWN ricevuti") - teardowns >= 2, TimeSpan.FromSeconds(10),
+        Wait.For(() => recorder.Rtsp.Count("TEARDOWN received") - teardowns >= 2, TimeSpan.FromSeconds(10),
             () => "the streams that left the layout were not closed");
         Wait.For(() => LayoutsPage.Current(app) == "custom:k1", TimeSpan.FromSeconds(5), () => "the custom layout is not the saved layout");
 
@@ -147,11 +147,11 @@ public sealed partial class LayoutsTests(ITestOutputHelper output)
 
         Assert.Equal([.. Automatics, "LayoutMoreButton"], LayoutsPage.ShownLeftToRight(app, [.. Automatics, "LayoutMoreButton"]));
         Assert.True(app.Find("LayoutWideButton").IsSelected());
-        Assert.Equal(["Griglia", "Due file", "Principale + altre", "Singola"], Automatics.Select(id => app.Find(id).Name()));
+        Assert.Equal(["Grid", "Two rows", "Main + others", "Single"], Automatics.Select(id => app.Find(id).Name()));
 
         // The named layout from before is applied from "More" as it was before from the combo box
         LayoutsPage.ChooseOther(app, "preset:Notte");
-        Wait.For(() => app.Text("StatusText") == "Disposizione «Notte» applicata", TimeSpan.FromSeconds(5), () => $"status: «{app.Text("StatusText")}»");
+        Wait.For(() => app.Text("StatusText") == "Layout “Notte” applied", TimeSpan.FromSeconds(5), () => $"status: «{app.Text("StatusText")}»");
         app.WaitForStreams(4);
         Assert.True(app.IsShown("FocusCameraCombo"));
         Assert.Equal("CH2: Finta 2", app.Find("FocusCameraCombo").SelectedText());

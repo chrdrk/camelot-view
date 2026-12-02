@@ -37,7 +37,7 @@ public static class StreamEnumeration
             {
                 camera.DetectedStreams = streams;
                 changed = true;
-                Log.Info("StreamEnumeration", $"CH{camera.Channel} risoluzioni: " +
+                Log.Info("StreamEnumeration", $"CH{camera.Channel} resolutions: " +
                     string.Join(", ", streams.Select(s => $"{s.Quality} {s.Width}x{s.Height}")));
             }
         }

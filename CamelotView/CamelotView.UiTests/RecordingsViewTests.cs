@@ -26,13 +26,13 @@ public sealed class RecordingsViewTests(ITestOutputHelper output)
         app.WaitForStreams(4);
         var page = new RecordingsPage(app, recorder);
         page.Open();
-        Assert.Equal("Scegli giorno e telecamere, poi premi Cerca", app.Text("SummaryText"));
+        Assert.Equal("Choose a day and cameras, then press Search", app.Text("SummaryText"));
         Assert.Equal(4, page.ChannelChecks().Count);
 
         // Today, all the cameras: for each one an hour of continuous recording and a minute of motion
         Assert.Equal(RecordingsPage.SearchDone, page.Search());
         var summary = app.Text("SummaryText");
-        Assert.Contains("8 intervalli, 4 h 04 min registrati, 4 con movimento", summary, StringComparison.Ordinal);
+        Assert.Contains("8 segments, 4 h 04 min recorded, 4 with motion", summary, StringComparison.Ordinal);
         var rows = page.SegmentRows();
         Assert.Equal(8, rows.Count);
         Assert.Equal(["Finta 1", "01:00:00", "02:00:00", "01:00:00"], rows[0][..4]);
@@ -57,7 +57,7 @@ public sealed class RecordingsViewTests(ITestOutputHelper output)
         // The day before has no recordings: the day timeline row is there, empty, and the list is empty
         app.Find("PrevDayButton").Invoke();
         Assert.Equal(RecordingsPage.NoResults, page.Search());
-        Assert.StartsWith("Nessuna registrazione il ", app.Text("SummaryText"), StringComparison.Ordinal);
+        Assert.StartsWith("No recordings on ", app.Text("SummaryText"), StringComparison.Ordinal);
         Assert.Empty(page.SegmentRows());
         Assert.False(app.IsShown("TimelineHintText"));
         Assert.False(app.Find("ExportButton").IsEnabled());
@@ -92,8 +92,8 @@ public sealed class RecordingsViewTests(ITestOutputHelper output)
 
         Assert.Equal(RecordingsPage.Unavailable, page.Search());
         var summary = app.Text("SummaryText");
-        Assert.Contains("interfaccia web", summary, StringComparison.Ordinal);
-        Assert.DoesNotContain("Nessuna registrazione", summary, StringComparison.Ordinal);
+        Assert.Contains("web interface", summary, StringComparison.Ordinal);
+        Assert.DoesNotContain("No recordings", summary, StringComparison.Ordinal);
         Assert.Empty(page.SegmentRows());
         Assert.False(app.IsShown("TimelineEmptyText"));
         Assert.Equal(0, recorder.Web.Logins);
@@ -116,7 +116,7 @@ public sealed class RecordingsViewTests(ITestOutputHelper output)
         // The continuous hour of "Finta 1", in real time
         page.PlaySegment(0);
         Assert.Equal($"Finta 1 · {Day(Today)} 01:00:00 → 02:00:00", app.Text("PlaybackTitleText"));
-        page.WaitForStatus("In riproduzione");
+        page.WaitForStatus("Playing");
         var playback = Assert.Single(recorder.Rtsp.Playbacks);
         Assert.Equal((1, false, false), (playback.Channel, playback.Fast, playback.SubStream));
         Assert.Equal((Today.ToDateTime(new TimeOnly(1, 0)), Today.ToDateTime(new TimeOnly(2, 0))), (playback.Request.Start, playback.Request.Stop));
@@ -124,7 +124,7 @@ public sealed class RecordingsViewTests(ITestOutputHelper output)
 
         // Pause: the position stops and the recorder stops sending
         app.Find("PlayPauseButton").Invoke();
-        page.WaitForStatus("In pausa");
+        page.WaitForStatus("Paused");
         Wait.For(() => playback.Pauses == 1, TimeSpan.FromSeconds(5), () => $"the recorder did not receive PAUSE: {playback}");
         int paused = page.Position();
         long frames = playback.FramesSent;
@@ -134,7 +134,7 @@ public sealed class RecordingsViewTests(ITestOutputHelper output)
 
         // Resume: from the same point, on the same session
         app.Find("PlayPauseButton").Invoke();
-        page.WaitForStatus("In riproduzione");
+        page.WaitForStatus("Playing");
         Assert.InRange(page.MeasureRate(TimeSpan.FromSeconds(3)), 0.6, 1.4);
         Assert.Single(recorder.Rtsp.Playbacks);
         Assert.Equal(2, playback.PlayRanges.Count);
@@ -157,7 +157,7 @@ public sealed class RecordingsViewTests(ITestOutputHelper output)
         page.Open();
         page.Search();
         page.PlaySegment(0);
-        page.WaitForStatus("In riproduzione");
+        page.WaitForStatus("Playing");
         recorder.Rtsp.ResetPeakPlaybacks();
 
         // x2: it switches to the fast format, from where it had got to
@@ -211,12 +211,12 @@ public sealed class RecordingsViewTests(ITestOutputHelper output)
         page.Open();
         page.Search();
         page.PlaySegment(0);
-        page.WaitForStatus("In riproduzione");
+        page.WaitForStatus("Playing");
         recorder.Rtsp.ResetPeakPlaybacks();
 
         // x4: the fast format is refused, real time is reopened from the point reached and
         // the app advances by seeks (2 s played, 6 skipped) with PLAY Range on the same session
-        page.SetSpeed(4, "Scansione rapida x4");
+        page.SetSpeed(4, "Fast scan x4");
         Wait.For(() => recorder.Rtsp.Playbacks is [_, { FramesSent: > 0 }], TimeSpan.FromSeconds(10),
             () => $"expected two real-time playbacks: {string.Join(" | ", recorder.Rtsp.Playbacks)}");
         var scan = recorder.Rtsp.Playbacks[1];
@@ -266,10 +266,10 @@ public sealed class RecordingsViewTests(ITestOutputHelper output)
 
         // "Play" on the continuous hour of "Finta 1", checked together with "Finta 2"
         page.PlaySegment(0, expectedPlaybacks: 2);
-        Assert.Equal($"2 telecamere · {Day(Today)} 01:00:00 → 02:00:00", app.Text("PlaybackTitleText"));
-        page.WaitForStatus("In riproduzione");
-        Assert.Equal("Finta 1 · alta qualità", app.Find("MultiTitle0").Name());
-        Assert.Equal("Finta 2 · alta qualità", app.Find("MultiTitle1").Name());
+        Assert.Equal($"2 cameras · {Day(Today)} 01:00:00 → 02:00:00", app.Text("PlaybackTitleText"));
+        page.WaitForStatus("Playing");
+        Assert.Equal("Finta 1 · high quality", app.Find("MultiTitle0").Name());
+        Assert.Equal("Finta 2 · high quality", app.Find("MultiTitle1").Name());
         var playbacks = recorder.Rtsp.Playbacks;
         Assert.Equal([1, 2], playbacks.Select(p => p.Channel).Order());
         Assert.All(playbacks, p => Assert.True(p.Fast && !p.SubStream && p.PlayRanges is [null], $"expected fast playback of the main stream, PLAY without Range: {p}"));
@@ -299,7 +299,7 @@ public sealed class RecordingsViewTests(ITestOutputHelper output)
         page.Open();
         page.Search();
         page.PlaySegment(0);
-        page.WaitForStatus("In riproduzione");
+        page.WaitForStatus("Playing");
         var playback = Assert.Single(recorder.Rtsp.Playbacks);
         var (value, maximum) = page.PositionBar();
         Assert.Equal(3600, maximum);
@@ -319,7 +319,7 @@ public sealed class RecordingsViewTests(ITestOutputHelper output)
         Wait.For(() => playback.PlayRanges.Count >= 3, TimeSpan.FromSeconds(5), () => $"the recorder did not receive the seek: {playback}");
         Assert.InRange(playback.PlayRanges[^1]!.Value, 598, 602);
         Assert.Single(recorder.Rtsp.Playbacks);
-        Assert.Equal("In riproduzione", page.Status);
+        Assert.Equal("Playing", page.Status);
 
         page.Stop();
         Assert.Equal(FakePlaybackEnd.Teardown, playback.End);
@@ -344,7 +344,7 @@ public sealed class RecordingsViewTests(ITestOutputHelper output)
         page.SeekTo(2400);
         Wait.For(() => recorder.Rtsp.Playbacks is [_, _, { FramesSent: > 0 }], TimeSpan.FromSeconds(10),
             () => $"no new session from the requested point: {string.Join(" | ", recorder.Rtsp.Playbacks)}");
-        page.WaitForStatus("Riproduzione x4");
+        page.WaitForStatus("Playing x4");
         page.WaitForNoPlaybackExcept(1);
         var all = recorder.Rtsp.Playbacks;
         var origin = all[0].Request.Start;
@@ -375,13 +375,13 @@ public sealed class RecordingsViewTests(ITestOutputHelper output)
         checks[0].SetChecked(true);
         checks[1].SetChecked(true);
         page.PlaySegment(0, expectedPlaybacks: 2);
-        page.WaitForStatus("In riproduzione");
+        page.WaitForStatus("Playing");
         recorder.Rtsp.ResetPeakPlaybacks();
 
         page.SeekTo(1200);
         Wait.For(() => recorder.Rtsp.Playbacks.Count == 4 && recorder.Rtsp.Playbacks.Skip(2).All(p => p.FramesSent > 0), TimeSpan.FromSeconds(15),
             () => $"expected two new sessions from the requested point: {string.Join(" | ", recorder.Rtsp.Playbacks)}");
-        page.WaitForStatus("In riproduzione");
+        page.WaitForStatus("Playing");
         page.WaitForNoPlaybackExcept(2);
         var all = recorder.Rtsp.Playbacks;
         var origin = all[0].Request.Start;
@@ -409,14 +409,14 @@ public sealed class RecordingsViewTests(ITestOutputHelper output)
         page.Open();
         page.Search();
         var bars = page.TimelineBars();
-        Assert.Equal(["Giornata di Finta 1", "Giornata di Finta 2", "Giornata di Finta 3", "Giornata di Finta 4"], bars.Select(b => b.Name()));
+        Assert.Equal(["Day timeline of Finta 1", "Day timeline of Finta 2", "Day timeline of Finta 3", "Day timeline of Finta 4"], bars.Select(b => b.Name()));
         app.Note($"help text of the bar: «{bars[0].Current.HelpText}»");
-        Assert.StartsWith("2 intervalli registrati: 01:00:00 → 02:00:00", bars[0].Current.HelpText, StringComparison.Ordinal);
+        Assert.StartsWith("2 recorded segments: 01:00:00 → 02:00:00", bars[0].Current.HelpText, StringComparison.Ordinal);
 
         // Inside the continuous hour of "Finta 1": from that time to the end of the day, in real time
         page.ChooseTime(0, new TimeSpan(1, 30, 0));
         Assert.Equal($"Finta 1 · {Day(Today)} 01:30:00 → 23:59:59", app.Text("PlaybackTitleText"));
-        page.WaitForStatus("In riproduzione");
+        page.WaitForStatus("Playing");
         var first = Assert.Single(recorder.Rtsp.Playbacks);
         Assert.Equal((1, false), (first.Channel, first.Fast));
         Assert.Equal((Today.ToDateTime(new TimeOnly(1, 30)), Today.ToDateTime(new TimeOnly(23, 59, 59))), (first.Request.Start, first.Request.Stop));
@@ -425,7 +425,7 @@ public sealed class RecordingsViewTests(ITestOutputHelper output)
         // A time without recording on "Finta 2": playback starts from the next interval (the 10:00 motion)
         page.ChooseTime(1, new TimeSpan(5, 0, 0));
         Assert.Equal($"Finta 2 · {Day(Today)} 10:00:00 → 23:59:59", app.Text("PlaybackTitleText"));
-        page.WaitForStatus("In riproduzione");
+        page.WaitForStatus("Playing");
         page.WaitForNoPlaybackExcept(1);
         var second = recorder.Rtsp.Playbacks[^1];
         Assert.Equal(2, second.Channel);
@@ -453,10 +453,10 @@ public sealed class RecordingsViewTests(ITestOutputHelper output)
 
         // On the bar of "Finta 3": it starts, and "Finta 1" with it, from the same time
         page.ChooseTime(2, new TimeSpan(1, 15, 0), expectedPlaybacks: 2);
-        Assert.Equal($"2 telecamere · {Day(Today)} 01:15:00 → 23:59:59", app.Text("PlaybackTitleText"));
-        page.WaitForStatus("In riproduzione");
-        Assert.Equal("Finta 3 · alta qualità", app.Find("MultiTitle0").Name());
-        Assert.Equal("Finta 1 · alta qualità", app.Find("MultiTitle1").Name());
+        Assert.Equal($"2 cameras · {Day(Today)} 01:15:00 → 23:59:59", app.Text("PlaybackTitleText"));
+        page.WaitForStatus("Playing");
+        Assert.Equal("Finta 3 · high quality", app.Find("MultiTitle0").Name());
+        Assert.Equal("Finta 1 · high quality", app.Find("MultiTitle1").Name());
         var playbacks = recorder.Rtsp.Playbacks;
         Assert.Equal([1, 3], playbacks.Select(p => p.Channel).Order());
         Assert.All(playbacks, p => Assert.True(p.Fast && !p.SubStream && p.Request.Start == Today.ToDateTime(new TimeOnly(1, 15)),
@@ -483,11 +483,11 @@ public sealed class RecordingsViewTests(ITestOutputHelper output)
         page.Search();
 
         var file = page.ExportCsv();
-        Assert.Equal($"registrazioni-{Today:yyyyMMdd}.csv", Path.GetFileName(file));
+        Assert.Equal($"recordings-{Today:yyyyMMdd}.csv", Path.GetFileName(file));
         Assert.Null(app.MessageBox());
         var lines = File.ReadAllLines(file);
         Assert.Equal(9, lines.Length);
-        Assert.Equal("Data;Canale;Telecamera;Inizio;Fine;Durata;Tipo", lines[0]);
+        Assert.Equal("Date;Channel;Camera;Start;End;Duration;Type", lines[0]);
         Assert.StartsWith($"{Today:yyyy-MM-dd};1;Finta 1;01:00:00;02:00:00;01:00:00;", lines[1], StringComparison.Ordinal);
         Assert.StartsWith($"{Today:yyyy-MM-dd};4;Finta 4;10:00:00;10:01:00;00:01:00;", lines[8], StringComparison.Ordinal);
         Assert.Equal([0xEF, 0xBB, 0xBF], File.ReadAllBytes(file)[..3]);         // with the UTF-8 mark: Excel reads the accents
@@ -509,7 +509,7 @@ public sealed class RecordingsViewTests(ITestOutputHelper output)
         page.StartClipExport(0);
         var status = page.WaitForClipExport();
         var name = $"Finta 1_{Today:yyyyMMdd}_030000.mp4";
-        Assert.StartsWith($"Clip salvata: {name} (", status, StringComparison.Ordinal);
+        Assert.StartsWith($"Clip saved: {name} (", status, StringComparison.Ordinal);
         Assert.Null(app.MessageBox());
         var file = new FileInfo(Path.Combine(app.OutputFolder, name));
         Assert.True(file.Exists && file.Length > 0, $"clip missing or empty: {file.FullName}");
@@ -538,7 +538,7 @@ public sealed class RecordingsViewTests(ITestOutputHelper output)
         var status = page.WaitForClipExport();
         app.Note($"real-time export in {clock.Elapsed.TotalSeconds:F1} s");
         var name = $"Finta 1_{Today:yyyyMMdd}_030000.mp4";
-        Assert.StartsWith($"Clip salvata: {name} (", status, StringComparison.Ordinal);
+        Assert.StartsWith($"Clip saved: {name} (", status, StringComparison.Ordinal);
         var file = new FileInfo(Path.Combine(app.OutputFolder, name));
         Assert.True(file.Exists && file.Length > 0, $"clip missing or empty: {file.FullName}");
         Assert.Equal(1, recorder.Rtsp.Count("404"));                        // a single attempt on the fast format
@@ -569,7 +569,7 @@ public sealed class RecordingsViewTests(ITestOutputHelper output)
         app.Find("ClipCancelButton").Invoke();
         var status = page.WaitForClipExport();
         var name = $"Finta 1_{Today:yyyyMMdd}_030000.mp4";
-        Assert.StartsWith("Annullata: salvati 00:00:0", status, StringComparison.Ordinal);
+        Assert.StartsWith("Cancelled: saved 00:00:0", status, StringComparison.Ordinal);
         Assert.Contains(name, status, StringComparison.Ordinal);
         Assert.True(new FileInfo(Path.Combine(app.OutputFolder, name)).Length > 0, "the downloaded part is not in the file");
         var export = Assert.Single(recorder.Rtsp.Playbacks);
@@ -589,13 +589,13 @@ public sealed class RecordingsViewTests(ITestOutputHelper output)
         page.Open();
         page.Search();
         page.PlaySegment(0);
-        page.WaitForStatus("In riproduzione");
+        page.WaitForStatus("Playing");
         page.MeasureRate(TimeSpan.FromSeconds(1));                      // a few frames on screen
 
         app.Find("PlaybackSnapshotButton").Invoke();
-        Wait.For(() => page.Status.StartsWith("Salvato ", StringComparison.Ordinal), TimeSpan.FromSeconds(10), () => $"snapshot not saved: «{page.Status}»");
-        var name = page.Status["Salvato ".Length..];
-        Assert.Matches($@"^Finta 1_{Today:yyyyMMdd}_01\d{{4}}\.png$", name);   // no «e copiato negli appunti»
+        Wait.For(() => page.Status.StartsWith("Saved ", StringComparison.Ordinal), TimeSpan.FromSeconds(10), () => $"snapshot not saved: «{page.Status}»");
+        var name = page.Status["Saved ".Length..];
+        Assert.Matches($@"^Finta 1_{Today:yyyyMMdd}_01\d{{4}}\.png$", name);   // no «and copied to the clipboard»
         var file = new FileInfo(Path.Combine(app.OutputFolder, name));
         Assert.True(file.Exists && file.Length > 0, $"snapshot missing or empty: {file.FullName}");
 

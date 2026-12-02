@@ -31,8 +31,8 @@ public sealed class WindowTests(ITestOutputHelper output)
 
         app.WaitForStreams(4);
         Assert.Equal(4, recorder.Rtsp.VideoPlays.Count);
-        Assert.Equal(2, app.Log.Matching(new Regex("Modalità tutto schermo attivata")).Count);
-        Assert.Equal(2, app.Log.Matching(new Regex("Modalità tutto schermo disattivata")).Count);
+        Assert.Equal(2, app.Log.Matching(new Regex("Full screen mode on")).Count);
+        Assert.Equal(2, app.Log.Matching(new Regex("Full screen mode off")).Count);
         app.CloseAndVerify();
     }
 
@@ -65,9 +65,9 @@ public sealed class WindowTests(ITestOutputHelper output)
         app.Note($"scheduled exit at {time}");
 
         app.VerifyExitedByItself(target - DateTime.Now + TimeSpan.FromSeconds(45));
-        Assert.Single(app.Log.Matching(new Regex($"Avviso: chiusura programmata alle {time}")));
-        Assert.Single(app.Log.Matching(new Regex(@"Ora programmata .* raggiunta: chiusura pulita dell'applicazione \(spegni PC: False\)")));
-        Assert.Empty(app.Log.Matching(new Regex("Spegnimento PC")));
-        Assert.Equal(8, recorder.Rtsp.Count("TEARDOWN ricevuti"));
+        Assert.Single(app.Log.Matching(new Regex($"Warning shown: scheduled exit at {time}")));
+        Assert.Single(app.Log.Matching(new Regex(@"Scheduled time .* reached: clean exit of the application \(shut down PC: False\)")));
+        Assert.Empty(app.Log.Matching(new Regex("PC shutdown")));
+        Assert.Equal(8, recorder.Rtsp.Count("TEARDOWN received"));
     }
 }

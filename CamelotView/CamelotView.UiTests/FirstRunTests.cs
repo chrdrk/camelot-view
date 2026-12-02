@@ -9,7 +9,7 @@ namespace CamelotView.UiTests;
 /// <summary>The first-run wizard: the configuration file does not exist yet.</summary>
 public sealed class FirstRunTests(ITestOutputHelper output)
 {
-    private const string WizardTitle = "Benvenuto in Camelot View 101";
+    private const string WizardTitle = "Welcome to Camelot View 101";
 
     private static void WaitForWizard(AppSession app)
     {
@@ -29,13 +29,13 @@ public sealed class FirstRunTests(ITestOutputHelper output)
         app.Find("SkipButton").Invoke();
         app.WaitForMainWindow();
         Wait.For(() => app.IsShown("OpenSettingsButton"), TimeSpan.FromSeconds(10), () => "the «No recorder configured» prompt did not appear");
-        Assert.Equal("Nessun dispositivo configurato", app.Text("ConnectionInfo"));
+        Assert.Equal("No device configured", app.Text("ConnectionInfo"));
         Assert.Empty(app.TileNames());
 
         // A few seconds later: still no stream open
         Thread.Sleep(3000);
         Assert.Empty(app.Log.Matching(new Regex(@"StartStream CH\d+ \(")));
-        Assert.Empty(app.Log.Matching(new Regex("sessione metadata attiva")));
+        Assert.Empty(app.Log.Matching(new Regex("metadata session active")));
 
         // "Open Settings" leads to the Settings, with the address empty
         app.Find("OpenSettingsButton").Invoke();
@@ -65,12 +65,12 @@ public sealed class FirstRunTests(ITestOutputHelper output)
         app.Find("StartButton").Invoke();
         var message = app.AnswerMessageBox("2", "1");
         app.Note($"message: {message}");
-        Assert.Contains("Inserire l'indirizzo IP", message, StringComparison.Ordinal);
+        Assert.Contains("Enter the IP address", message, StringComparison.Ordinal);
         Assert.NotNull(app.TryFind("IpBox"));
 
         // Test without an address: it says so and connects to nobody
         app.Find("TestButton").Invoke();
-        Wait.For(() => app.Text("TestResultText") == "Inserire un indirizzo IP", TimeSpan.FromSeconds(5), () => $"outcome: «{app.Text("TestResultText")}»");
+        Wait.For(() => app.Text("TestResultText") == "Enter an IP address", TimeSpan.FromSeconds(5), () => $"outcome: «{app.Text("TestResultText")}»");
 
         app.Note("test without address refused");
         app.Find("IpBox").SetValue("127.0.0.1");
@@ -82,13 +82,13 @@ public sealed class FirstRunTests(ITestOutputHelper output)
         app.Note("password written");
 
         app.Find("TestButton").Invoke();
-        Wait.For(() => app.Text("TestResultText").Contains("Video del canale", StringComparison.Ordinal), TimeSpan.FromSeconds(30),
+        Wait.For(() => app.Text("TestResultText").Contains(" video: ", StringComparison.Ordinal), TimeSpan.FromSeconds(30),
             () => $"outcome: «{app.Text("TestResultText")}»");
         var result = app.Text("TestResultText");
         app.Note($"connection test: {result}");
-        Assert.StartsWith("Connesso", result, StringComparison.Ordinal);
-        Assert.Contains("verranno configurati 3 canali (su 5)", result, StringComparison.Ordinal);
-        Assert.Contains("il flusso principale risponde (H264) e anche il secondario", result, StringComparison.Ordinal);
+        Assert.StartsWith("Connected", result, StringComparison.Ordinal);
+        Assert.Contains("3 channels will be configured (of 5)", result, StringComparison.Ordinal);
+        Assert.Contains("the main stream responds (H264) and so does the sub stream", result, StringComparison.Ordinal);
         Assert.Equal("3", app.Text("CameraCountBox"));
 
         app.Find("StartButton").Invoke();

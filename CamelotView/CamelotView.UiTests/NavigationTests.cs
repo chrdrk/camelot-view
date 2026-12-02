@@ -27,7 +27,7 @@ public sealed class NavigationTests(ITestOutputHelper output)
         Assert.False(app.IsShown("LayoutGridButton"));
 
         GoTo(app, "NavDevice", "GlobalStatusText");
-        Wait.For(() => app.Text("GlobalStatusText").StartsWith("Aggiornato", StringComparison.Ordinal), TimeSpan.FromSeconds(20),
+        Wait.For(() => app.Text("GlobalStatusText").StartsWith("Updated", StringComparison.Ordinal), TimeSpan.FromSeconds(20),
             () => $"Device page: «{app.Text("GlobalStatusText")}»");
 
         GoTo(app, "NavSettings", "SaveButton");

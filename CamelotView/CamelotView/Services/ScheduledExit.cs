@@ -68,7 +68,7 @@ public static class PcShutdown
     public static void Launch()
     {
         var arguments = "/s /t 20 /c \"" + LiveText.ShutdownReason + "\"";
-        Log.Info("Chiusura", $"Spegnimento PC richiesto: shutdown.exe {arguments}");
+        Log.Info("ScheduledExit", $"PC shutdown requested: shutdown.exe {arguments}");
         try
         {
             Process.Start(new ProcessStartInfo("shutdown.exe", arguments)
@@ -76,11 +76,11 @@ public static class PcShutdown
                 UseShellExecute = false,
                 CreateNoWindow = true
             });
-            Log.Info("Chiusura", "Shutdown command started (can be cancelled with: shutdown /a)");
+            Log.Info("ScheduledExit", "Shutdown command started (can be cancelled with: shutdown /a)");
         }
         catch (Exception ex) when (ExpectedFailures.IsProcessStart(ex))
         {
-            Log.Warning("Chiusura", $"Spegnimento PC fallito: {ex.Message}");
+            Log.Warning("ScheduledExit", $"PC shutdown failed: {ex.Message}");
         }
     }
 }

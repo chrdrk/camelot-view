@@ -43,10 +43,10 @@ public sealed class DeviceViewTests(ITestOutputHelper output)
         app.WaitForStreams(3);
         OpenDevicePage(app);
 
-        WaitForGlobalStatus(app, s => s.StartsWith("Aggiornato alle", StringComparison.Ordinal));
-        Assert.Equal("3 telecamere su 5 canali", app.Text("ChannelsStatusText"));
-        Assert.Equal("2 account", app.Text("UsersStatusText"));
-        Assert.Equal("1 sessioni da 1 origini", app.Text("SessionsStatusText"));
+        WaitForGlobalStatus(app, s => s.StartsWith("Updated at", StringComparison.Ordinal));
+        Assert.Equal("3 cameras on 5 channels", app.Text("ChannelsStatusText"));
+        Assert.Equal("Accounts: 2", app.Text("UsersStatusText"));
+        Assert.Equal("1 sessions from 1 origins", app.Text("SessionsStatusText"));
         Assert.Equal("", app.Text("DeviceStatusText"));
         // In the channel table only those with a camera
         Assert.Equal(3, Rows(app, "ChannelsGrid"));
@@ -56,18 +56,18 @@ public sealed class DeviceViewTests(ITestOutputHelper output)
         Assert.Equal(1, Rows(app, "SessionsGrid"));
 
         var page = app.MainWindow!;
-        foreach (var label in new[] { "Versione firmware", "Compatibilità", "Canali", "Indirizzo IP", "DNS", "Ora del dispositivo", "NTP" })
+        foreach (var label in new[] { "Firmware version", "Compatibility", "Channels", "IP address", "DNS", "Device time", "NTP" })
             Assert.True(page.FindByName(label) != null, $"Item «{label}» not found in the page");
         Assert.NotNull(page.FindByName("Ingresso"));
         Assert.Equal(1, recorder.Web.Logins);
 
         // "Refresh" reads everything again with the same session: no extra login on the recorder
         int reads = recorder.Web.Calls.Count(c => c == "GetFactoryInfo");
-        int completed = app.Log.Matching(new Regex("Caricamento completato")).Count;
+        int completed = app.Log.Matching(new Regex("Load completed")).Count;
         app.Find("RefreshButton").Invoke();
-        Wait.For(() => app.Log.Matching(new Regex("Caricamento completato")).Count > completed, TimeSpan.FromSeconds(30),
+        Wait.For(() => app.Log.Matching(new Regex("Load completed")).Count > completed, TimeSpan.FromSeconds(30),
             () => $"«Refresh» did not read the page again; status «{app.Text("GlobalStatusText")}»");
-        WaitForGlobalStatus(app, s => s.StartsWith("Aggiornato alle", StringComparison.Ordinal));
+        WaitForGlobalStatus(app, s => s.StartsWith("Updated at", StringComparison.Ordinal));
         Assert.True(recorder.Web.Calls.Count(c => c == "GetFactoryInfo") > reads);
         Assert.Equal(1, recorder.Web.Logins);
         Assert.Equal(3, Rows(app, "ChannelsGrid"));
@@ -87,9 +87,9 @@ public sealed class DeviceViewTests(ITestOutputHelper output)
         app.WaitForStreams(4);
         OpenDevicePage(app);
 
-        var status = WaitForGlobalStatus(app, s => s.Contains("interfaccia web", StringComparison.Ordinal));
-        Assert.Contains("non ha l'interfaccia web che il programma conosce", status, StringComparison.Ordinal);
-        Assert.Equal("Non disponibile", app.Text("ChannelsStatusText"));
+        var status = WaitForGlobalStatus(app, s => s.Contains("web interface", StringComparison.Ordinal));
+        Assert.Contains("does not have the web interface the program knows", status, StringComparison.Ordinal);
+        Assert.Equal("Not available", app.Text("ChannelsStatusText"));
         Assert.Equal(0, recorder.Web.Logins);
 
         app.Find("NavLive").Select();
@@ -109,9 +109,9 @@ public sealed class DeviceViewTests(ITestOutputHelper output)
         recorder.Model.Password = "cambiata";
         OpenDevicePage(app);
 
-        var status = WaitForGlobalStatus(app, s => s.Contains("nome utente o password", StringComparison.Ordinal));
-        Assert.Contains("non accetta nome utente o password", status, StringComparison.Ordinal);
-        Assert.Equal("Non disponibile", app.Text("DeviceStatusText"));
+        var status = WaitForGlobalStatus(app, s => s.Contains("user name or password", StringComparison.Ordinal));
+        Assert.Contains("does not accept the user name or password", status, StringComparison.Ordinal);
+        Assert.Equal("Not available", app.Text("DeviceStatusText"));
         Assert.Equal(0, recorder.Web.Logins);
 
         app.CloseAndVerify();

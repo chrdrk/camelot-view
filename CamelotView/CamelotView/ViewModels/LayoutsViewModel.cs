@@ -207,7 +207,7 @@ public sealed partial class LayoutsViewModel : ObservableObject
 
         if (!LayoutCatalog.Remove(_config, Selected.Key)) return;
         _save();
-        Log.Info("Disposizioni", $"Deleted \"{name}\"");
+        Log.Info("Layouts", $"Deleted \"{name}\"");
         Selected = null;
         Refresh();
         Message.Set(TextLookup.Format(LayoutsText.Deleted, name));
@@ -270,7 +270,7 @@ public sealed partial class LayoutsViewModel : ObservableObject
         layout.Shape = editor.Shape.Id;
         layout.Channels = editor.Channels;
         _save();
-        Log.Info("Disposizioni", $"Saved \"{name}\": shape {layout.Shape}, cameras {string.Join(",", layout.Channels.Select(c => c?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-"))}");
+        Log.Info("Layouts", $"Saved \"{name}\": shape {layout.Shape}, cameras {string.Join(",", layout.Channels.Select(c => c?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-"))}");
 
         Editor = CustomLayoutEditorViewModel.For(layout, _config.Cameras);
         Refresh();

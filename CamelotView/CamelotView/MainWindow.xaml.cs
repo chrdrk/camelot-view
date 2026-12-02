@@ -438,7 +438,7 @@ public partial class MainWindow : Window
         }
 
         StatusText.Text = TextLookup.Format(LiveText.StatusLayoutShown, layout.Name, _cameraPanels.Count);
-        Log.Debug("MainWindow", $"Disposizione {_layout.LogName}: {_cameraPanels.Count} riquadri, {kept} tenuti con il flusso aperto");
+        Log.Debug("MainWindow", $"Layout {_layout.LogName}: {_cameraPanels.Count} tiles, {kept} kept with the stream open");
         UpdateStreamStatusBar();
     }
 
@@ -629,7 +629,7 @@ public partial class MainWindow : Window
 
             _isFullscreenWindow = true;
             FullscreenWindowButton.Content = LiveText.FullscreenExitButton;
-            Log.Info("Kiosk", "Modalità tutto schermo attivata");
+            Log.Info("Kiosk", "Full screen mode on");
         }
         else
         {
@@ -649,7 +649,7 @@ public partial class MainWindow : Window
             _isFullscreenWindow = false;
             FullscreenWindowButton.Content = LiveText.FullscreenButton;
             StatusText.Text = LiveText.StatusFullscreenOff;
-            Log.Info("Kiosk", "Modalità tutto schermo disattivata");
+            Log.Info("Kiosk", "Full screen mode off");
         }
 
         // The tiles have changed size: the "Auto" choice between main and sub stream
@@ -698,7 +698,7 @@ public partial class MainWindow : Window
         var cameras = _cameraPanels
             .Select(p => (p.Channel, Name: _config.Cameras.FirstOrDefault(c => c.Channel == p.Channel)?.Name ?? $"CH{p.Channel}"))
             .ToList();
-        Log.Info("Prestazioni", $"Starting the test on {cameras.Count} cameras (layout {_layout.Layout}, " +
+        Log.Info("PerformanceTest", $"Starting the test on {cameras.Count} cameras (layout {_layout.Layout}, " +
                           $"decoding on the {(_cameraService.UsesHardwareDecoding ? "graphics card" : "processor")})");
 
         var window = new Windows.PerformanceTestWindow(_cameraService, cameras) { Owner = this };
@@ -740,13 +740,13 @@ public partial class MainWindow : Window
         if (cfg.Enabled && ScheduledExitConfig.TryParseTime(cfg.Time, out var time))
         {
             _scheduleTimer.Start();
-            Log.Info("Chiusura", $"Scheduled exit active: every day at " +
+            Log.Info("ScheduledExit", $"Scheduled exit active: every day at " +
                               $"{time.Hours:D2}:{time.Minutes:D2} (shut down PC: {cfg.ShutdownPc})");
         }
         else
         {
             _scheduleTimer.Stop();
-            Log.Info("Chiusura", "Scheduled exit disabled");
+            Log.Info("ScheduledExit", "Scheduled exit disabled");
         }
     }
 
@@ -760,12 +760,12 @@ public partial class MainWindow : Window
         {
             case ScheduledExitAction.Warn:
                 StatusText.Text = TextLookup.Format(LiveText.StatusScheduledExitWarning, cfg.Time);
-                Log.Info("Chiusura", $"Avviso: chiusura programmata alle {cfg.Time}");
+                Log.Info("ScheduledExit", $"Warning shown: scheduled exit at {cfg.Time}");
                 break;
 
             case ScheduledExitAction.Exit:
                 _shutdownPcOnExit = cfg.ShutdownPc;
-                Log.Info("Chiusura", $"Ora programmata {cfg.Time} raggiunta: chiusura pulita dell'applicazione (spegni PC: {cfg.ShutdownPc})");
+                Log.Info("ScheduledExit", $"Scheduled time {cfg.Time} reached: clean exit of the application (shut down PC: {cfg.ShutdownPc})");
                 // Same path as the manual exit: Window_Closing closes the RTSP sessions
                 Close();
                 break;

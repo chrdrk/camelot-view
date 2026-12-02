@@ -16,9 +16,9 @@ namespace CamelotView.UiTests;
 /// </summary>
 public sealed partial class RecordingsPage(AppSession app, FakeRecorder recorder)
 {
-    public const string SearchDone = "Ricerca completata";
-    public const string NoResults = "Nessun risultato";
-    public const string Unavailable = "Registrazioni non disponibili";
+    public const string SearchDone = "Search completed";
+    public const string NoResults = "No results";
+    public const string Unavailable = "Recordings not available";
 
     /// <summary>Opens the view and waits until the live view has closed its sessions.</summary>
     public void Open()
@@ -42,7 +42,7 @@ public sealed partial class RecordingsPage(AppSession app, FakeRecorder recorder
     }
 
     private static bool IsFinished(string status) =>
-        status is SearchDone or NoResults or Unavailable || status.StartsWith("Errore", StringComparison.Ordinal);
+        status is SearchDone or NoResults or Unavailable || status.StartsWith("Error", StringComparison.Ordinal);
 
     // ------------------------------------------------------------------ list and day timeline
 
@@ -125,9 +125,9 @@ public sealed partial class RecordingsPage(AppSession app, FakeRecorder recorder
     public string ExportCsv()
     {
         app.Find("ExportButton").Invoke();
-        Wait.For(() => app.Text("SearchStatusText").StartsWith("Esportato: ", StringComparison.Ordinal), TimeSpan.FromSeconds(10),
+        Wait.For(() => app.Text("SearchStatusText").StartsWith("Exported: ", StringComparison.Ordinal), TimeSpan.FromSeconds(10),
             () => $"the export of the list did not finish: «{app.Text("SearchStatusText")}»");
-        var name = app.Text("SearchStatusText")["Esportato: ".Length..];
+        var name = app.Text("SearchStatusText")["Exported: ".Length..];
         app.Note($"list exported: {name}");
         return Path.Combine(app.OutputFolder, name);
     }
@@ -153,9 +153,9 @@ public sealed partial class RecordingsPage(AppSession app, FakeRecorder recorder
     }
 
     private static bool IsClipFinished(string status) =>
-        !status.StartsWith("Esportazione ", StringComparison.Ordinal) && !status.StartsWith("Connessione", StringComparison.Ordinal)
-        && !status.StartsWith("Annullamento", StringComparison.Ordinal) && status.Length > 0
-        || status.StartsWith("Esportazione annullata", StringComparison.Ordinal) || status.StartsWith("Esportazione fallita", StringComparison.Ordinal);
+        !status.StartsWith("Exporting ", StringComparison.Ordinal) && !status.StartsWith("Connecting", StringComparison.Ordinal)
+        && !status.StartsWith("Cancelling", StringComparison.Ordinal) && status.Length > 0
+        || status.StartsWith("Export cancelled", StringComparison.Ordinal) || status.StartsWith("Export failed", StringComparison.Ordinal);
 
     // ------------------------------------------------------------------ playback
 
@@ -227,7 +227,7 @@ public sealed partial class RecordingsPage(AppSession app, FakeRecorder recorder
     public void SetSpeed(int rate, string? expectedStatus = null)
     {
         app.Find($"Speed{rate}").Select();
-        WaitForStatus(expectedStatus ?? (rate == 1 ? "In riproduzione" : $"Riproduzione x{rate}"));
+        WaitForStatus(expectedStatus ?? (rate == 1 ? "Playing" : $"Playing x{rate}"));
         Wait.For(() => app.Find("Speed1").IsEnabled(), TimeSpan.FromSeconds(10), () => "the speed buttons stay disabled");
         app.Note($"speed x{rate}");
     }

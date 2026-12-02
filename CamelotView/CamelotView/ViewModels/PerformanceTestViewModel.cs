@@ -309,7 +309,7 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
         Suggestions = report.Suggestions.Concat(arrival.Suggestions).Distinct().ToList();
 
         ResultText = BuildResultText(report, arrival, continuity, gpu);
-        Log.Info("Prestazioni", ResultText.Replace(Environment.NewLine, " | ", StringComparison.Ordinal));
+        Log.Info("PerformanceTest", ResultForLog(report, continuity));
 
         Progress = 1;
         CloseLabel = PerformanceText.CloseButton;
@@ -357,6 +357,26 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
                      TextLookup.Format(PerformanceText.ReceivedLine, c.Name,
                          continuity.TryGetValue(c.Channel, out var r) ? r.Describe() : PerformanceText.NotChecked)))
                + Environment.NewLine;
+    }
+
+    /// <summary>
+    /// The outcome for the log, in English whatever the interface language: the verdict and the
+    /// measured numbers, per camera how it went on screen and how its stream arrived.
+    /// </summary>
+    private static string ResultForLog(PerformanceReport report, Dictionary<int, ContinuityResult> continuity)
+    {
+        var invariant = CultureInfo.InvariantCulture;
+        var system = string.Create(invariant,
+            $"Result {report.Level} over {report.DurationSeconds:0} s: processor {report.SystemCpuAverage:0}% on average, {report.SystemCpuPeak:0}% at peak, " +
+            $"this program {report.AppCpuAverage:0}% and {report.AppMemoryMb:0} MB, free memory at least {report.FreeMemoryPercentMin:0}%, " +
+            $"arrival gaps shared by several cameras {report.SharedArrivalGapSeconds} s");
+        var screen = report.Streams.Select(s => string.Create(invariant,
+            $"CH{s.Channel} {s.Level}: {s.ShownPerSecond:0.0} frames/s, lost {s.LostPercent:0.#}%, stutter {s.LocalStutterSeconds} s, " +
+            $"arrival gaps {s.ArrivalGapSeconds} s, source limited {s.SourceLimited}"));
+        var arrival = continuity.OrderBy(c => c.Key).Select(c => string.Create(invariant,
+            $"CH{c.Key} arrival: measured {c.Value.Measured}, complete {c.Value.IsComplete}, pace {c.Value.Pace:0.00}, " +
+            $"jumps {c.Value.Jumps.Count}, missing {c.Value.MissingSeconds:0.#} s, longest silence {c.Value.LongestSilenceSeconds:0.#} s"));
+        return string.Join(" | ", screen.Prepend(system).Concat(arrival));
     }
 
     private string StreamLabel(int channel) => _effects.ActiveQuality(channel) switch
