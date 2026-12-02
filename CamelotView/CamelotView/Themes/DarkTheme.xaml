@@ -2,11 +2,11 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- ======================================================================
-         Tema scuro condiviso: colori e stili usati da tutte le viste.
-         Regole: nessun colore hard-coded nelle viste, solo risorse di qui.
+         Shared dark theme: colors and styles used by every view.
+         Rules: no hard-coded colors in the views, only resources from here.
          ====================================================================== -->
 
-    <!-- Colori -->
+    <!-- Colors -->
     <Color x:Key="Color.Bg.Window">#1E1E1E</Color>
     <Color x:Key="Color.Bg.Surface">#252526</Color>
     <Color x:Key="Color.Bg.Card">#2D2D30</Color>
@@ -28,9 +28,9 @@
     <Color x:Key="Color.Rec.Motion">#FF6B35</Color>
     <Color x:Key="Color.Rec.Alarm">#E5A50A</Color>
 
-    <!-- Sopra il video: lo sfondo è l'immagine, quindi nero e bianchi con trasparenza -->
+    <!-- Over the video: the background is the picture, so black and whites with transparency -->
     <Color x:Key="Color.Video.Background">#000000</Color>
-    <Color x:Key="Color.HitTest">#01000000</Color>        <!-- quasi invisibile: serve a ricevere il mouse sopra il video -->
+    <Color x:Key="Color.HitTest">#01000000</Color>        <!-- almost invisible: it is there to receive the mouse over the video -->
     <Color x:Key="Color.Overlay">#80000000</Color>
     <Color x:Key="Color.Overlay.Accent">#B4007ACC</Color>
     <Color x:Key="Color.Fg.OnVideo">#FFFFFF</Color>
@@ -39,13 +39,13 @@
     <Color x:Key="Color.Fg.OnVideo.Dim">#666666</Color>
     <Color x:Key="Color.Motion.Frame">#FF0000</Color>
 
-    <!-- Stato del flusso di un riquadro -->
+    <!-- Stream state of a tile -->
     <Color x:Key="Color.Status.Playing">#32CD32</Color>
     <Color x:Key="Color.Status.Connecting">#FFFF00</Color>
     <Color x:Key="Color.Status.Error">#FF0000</Color>
     <Color x:Key="Color.Status.Stopped">#808080</Color>
 
-    <!-- Pennelli -->
+    <!-- Brushes -->
     <SolidColorBrush x:Key="Brush.Bg.Window" Color="{StaticResource Color.Bg.Window}"/>
     <SolidColorBrush x:Key="Brush.Bg.Surface" Color="{StaticResource Color.Bg.Surface}"/>
     <SolidColorBrush x:Key="Brush.Bg.Card" Color="{StaticResource Color.Bg.Card}"/>
@@ -80,7 +80,7 @@
     <SolidColorBrush x:Key="Brush.Status.Error" Color="{StaticResource Color.Status.Error}"/>
     <SolidColorBrush x:Key="Brush.Status.Stopped" Color="{StaticResource Color.Status.Stopped}"/>
 
-    <!-- ===================== Testi ===================== -->
+    <!-- ===================== Texts ===================== -->
     <Style x:Key="Text.Title" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{StaticResource Brush.Fg.Primary}"/>
         <Setter Property="FontSize" Value="18"/>
@@ -109,8 +109,8 @@
         <Setter Property="FontSize" Value="11"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
-    <!-- Riga di stato collegata a una StatusLine del modello (DataContext con Text e IsError):
-         come Text.Help, rossa quando segnala un errore -->
+    <!-- Status line bound to a StatusLine of the model (DataContext with Text and IsError):
+         like Text.Help, red when it reports an error -->
     <Style x:Key="Text.Status" TargetType="TextBlock" BasedOn="{StaticResource Text.Help}">
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsError}" Value="True">
@@ -118,8 +118,8 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <!-- Esito di un'operazione collegato a una OutcomeLine del modello (Text, IsError, IsSuccess):
-         come Text.Body mentre è in corso, verde se riuscita, rossa se fallita -->
+    <!-- Outcome of an operation bound to an OutcomeLine of the model (Text, IsError, IsSuccess):
+         like Text.Body while it runs, green if it succeeded, red if it failed -->
     <Style x:Key="Text.Outcome" TargetType="TextBlock" BasedOn="{StaticResource Text.Body}">
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsSuccess}" Value="True">
@@ -130,7 +130,7 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <!-- Messaggio d'errore sotto un campo, in rosso; senza testo non occupa spazio -->
+    <!-- Error message under a field, in red; without text it takes no space -->
     <Style x:Key="Text.Error" TargetType="TextBlock" BasedOn="{StaticResource Text.Help}">
         <Setter Property="Foreground" Value="{StaticResource Brush.Danger}"/>
         <Style.Triggers>
@@ -139,8 +139,8 @@
             </Trigger>
         </Style.Triggers>
     </Style>
-    <!-- Testo con un tono collegato a un TonedText del modello (Text e Tone): come Text.Body,
-         colorato secondo il tono (Primary, Muted, Success, Warning, Danger) -->
+    <!-- Text with a tone bound to a TonedText of the model (Text and Tone): like Text.Body,
+         colored by the tone (Primary, Muted, Success, Warning, Danger) -->
     <Style x:Key="Text.Tone" TargetType="TextBlock" BasedOn="{StaticResource Text.Body}">
         <Style.Triggers>
             <DataTrigger Binding="{Binding Tone}" Value="Primary">
@@ -161,7 +161,7 @@
         </Style.Triggers>
     </Style>
 
-    <!-- ===================== Contenitori ===================== -->
+    <!-- ===================== Containers ===================== -->
     <Style x:Key="Card" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource Brush.Bg.Card}"/>
         <Setter Property="CornerRadius" Value="6"/>
@@ -169,7 +169,7 @@
         <Setter Property="Margin" Value="0,0,0,12"/>
     </Style>
 
-    <!-- ===================== Pulsanti ===================== -->
+    <!-- ===================== Buttons ===================== -->
     <Style x:Key="Button.Base" TargetType="ButtonBase">
         <Setter Property="Background" Value="{StaticResource Brush.Bg.Control}"/>
         <Setter Property="Foreground" Value="{StaticResource Brush.Fg.Secondary}"/>
@@ -220,7 +220,7 @@
         <Setter Property="Foreground" Value="{StaticResource Brush.Danger}"/>
     </Style>
 
-    <!-- Toggle/Radio della toolbar: stato "selezionato" evidenziato con l'accento -->
+    <!-- Toolbar Toggle/Radio: "selected" state highlighted with the accent -->
     <Style x:Key="Toolbar.Toggle" TargetType="ToggleButton" BasedOn="{StaticResource Button.Base}">
         <Setter Property="Padding" Value="12,6"/>
         <Setter Property="Margin" Value="0,0,4,0"/>
@@ -266,7 +266,7 @@
         </Setter>
     </Style>
 
-    <!-- Voce della barra di navigazione laterale: icona sopra, etichetta sotto -->
+    <!-- Item of the side navigation bar: icon above, label below -->
     <Style x:Key="Nav.Item" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{StaticResource Brush.Fg.Muted}"/>
         <Setter Property="Cursor" Value="Hand"/>
@@ -332,7 +332,7 @@
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
-    <!-- ComboBox con template proprio: quello di sistema ignora Background/Foreground -->
+    <!-- ComboBox with its own template: the system one ignores Background/Foreground -->
     <ControlTemplate x:Key="ComboBox.ToggleTemplate" TargetType="ToggleButton">
         <Border x:Name="Bd" Background="{StaticResource Brush.Bg.Control}"
                 BorderBrush="{StaticResource Brush.Border.Control}" BorderThickness="1" CornerRadius="4">
@@ -417,8 +417,8 @@
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="Margin" Value="0,0,16,0"/>
     </Style>
-    <!-- DatePicker: il template di sistema disegna sempre uno sfondo chiaro; si tiene
-         chiaro con testo scuro invece di ridefinire tutto il calendario -->
+    <!-- DatePicker: the system template always draws a light background; it is kept
+         light with dark text instead of redefining the whole calendar -->
     <Style x:Key="Input.DatePicker" TargetType="DatePicker">
         <Setter Property="Foreground" Value="#1E1E1E"/>
         <Setter Property="BorderBrush" Value="{StaticResource Brush.Border.Control}"/>
@@ -464,7 +464,7 @@
         </Setter>
     </Style>
 
-    <!-- ===================== Liste/griglie ===================== -->
+    <!-- ===================== Lists/grids ===================== -->
     <Style x:Key="List.DataGrid" TargetType="DataGrid">
         <Setter Property="Background" Value="{StaticResource Brush.Bg.Surface}"/>
         <Setter Property="Foreground" Value="{StaticResource Brush.Fg.Secondary}"/>
@@ -517,7 +517,7 @@
         </Setter>
     </Style>
 
-    <!-- Elenco a righe (pagina Disposizioni): la riga selezionata ha il bordo dell'accento -->
+    <!-- List of rows (Layouts page): the selected row has the accent border -->
     <Style x:Key="List.Box" TargetType="ListBox">
         <Setter Property="Background" Value="{StaticResource Brush.Bg.Surface}"/>
         <Setter Property="Foreground" Value="{StaticResource Brush.Fg.Primary}"/>
@@ -550,7 +550,7 @@
         </Setter>
     </Style>
 
-    <!-- Galleria di miniature che vanno a capo (forme delle disposizioni) -->
+    <!-- Gallery of wrapping thumbnails (layout shapes) -->
     <Style x:Key="List.Gallery" TargetType="ListBox">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>

@@ -9,15 +9,15 @@ using CommunityToolkit.Mvvm.Input;
 namespace CamelotView.ViewModels;
 
 /// <summary>
-/// La pagina «Dispositivo»: stato e configurazione del registratore in <b>sola lettura</b>
-/// (dispositivo, rete e ora, dischi, canali, piani di registrazione, movimento, utenti, sessioni).
+/// The "Device" page: state and configuration of the recorder, <b>read-only</b>
+/// (device, network and time, disks, channels, recording schedules, motion, users, sessions).
 ///
-/// Ciclo di vita: <see cref="Activate"/> all'entrata nella vista, <see cref="Deactivate"/> all'uscita.
-/// Una sola sessione con il registratore — quindi un solo accesso — per visita, riusata da
-/// «Aggiorna» e rilasciata all'uscita: il registratore accumula gli accessi e non ha un logout.
+/// Lifecycle: <see cref="Activate"/> on entering the view, <see cref="Deactivate"/> on leaving.
+/// A single session with the recorder — so a single login — per visit, reused by
+/// "Refresh" and released on leaving: the recorder piles up the logins and has no logout.
 ///
-/// Si crea e si usa dal thread dell'interfaccia: dopo ogni <c>await</c> si torna lì, quindi le
-/// raccolte e gli stati si toccano sempre da un thread solo. Niente <c>ConfigureAwait(false)</c> qui.
+/// Created and used from the UI thread: after every <c>await</c> it comes back there, so the
+/// collections and the states are always touched from a single thread. No <c>ConfigureAwait(false)</c> here.
 /// </summary>
 public sealed partial class DeviceViewModel : ObservableObject, IDisposable
 {
@@ -27,8 +27,8 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
     private NvrApiService? _api;
     private CancellationTokenSource? _cts;
 
-    /// <param name="openSession">Crea la sessione con il registratore della configurazione, già inizializzata e senza accesso fatto.</param>
-    /// <param name="clock">L'orologio per «Aggiornato alle…» e per lo scostamento dell'ora del dispositivo.</param>
+    /// <param name="openSession">Creates the session with the recorder of the configuration, already initialized and not logged in.</param>
+    /// <param name="clock">The clock for "Updated at…" and for the offset of the device time.</param>
     public DeviceViewModel(Func<AppConfig, NvrApiService> openSession, TimeProvider clock)
     {
         _openSession = openSession;
@@ -44,7 +44,7 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
     public ObservableCollection<UserRow> UserRows { get; } = [];
     public ObservableCollection<SessionRow> SessionRows { get; } = [];
 
-    /// <summary>Il messaggio in alto a destra: lettura in corso, ora dell'ultimo aggiornamento o motivo di un errore.</summary>
+    /// <summary>The message at the top right: read in progress, time of the last update or reason of an error.</summary>
     public StatusLine GlobalStatus { get; } = new();
 
     public StatusLine DeviceStatus { get; } = new();
@@ -56,7 +56,7 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
     public StatusLine UsersStatus { get; } = new();
     public StatusLine SessionsStatus { get; } = new();
 
-    /// <summary>Vero mentre un caricamento è in corso: «Aggiorna» resta disattivato.</summary>
+    /// <summary>True while a load is in progress: "Refresh" stays disabled.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
     public partial bool IsLoading { get; private set; }
@@ -66,7 +66,7 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
 
     private static void Trace(string message) => Log.Info("Device", message);
 
-    /// <summary>Entrata nella vista: legge tutto dal registratore della configurazione data.</summary>
+    /// <summary>Entering the view: reads everything from the recorder of the given configuration.</summary>
     public void Activate(AppConfig config)
     {
         _config = config;
@@ -74,15 +74,15 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Uscita dalla vista: annulla il caricamento in corso e rilascia la sessione con il
-    /// registratore (la prossima visita farà un nuovo accesso).
+    /// Leaving the view: cancels the load in progress and releases the session with the
+    /// recorder (the next visit will make a new login).
     /// </summary>
     public void Deactivate()
     {
         _cts?.Cancel();
         if (_api != null)
         {
-            Trace("Vista chiusa: sessione NVR rilasciata");
+            Trace("View closed: NVR session released");
             _api.Dispose();
             _api = null;
         }
@@ -99,9 +99,9 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
     private bool CanRefresh() => !IsLoading;
 
     /// <summary>
-    /// «Aggiorna»: rilegge tutte le schede, nell'ordine della pagina, con la sessione della visita.
-    /// Un caricamento superato (vista chiusa, o riaperta nel frattempo) smette di scrivere e non
-    /// tocca lo stato di quello nuovo.
+    /// "Refresh": rereads all the tabs, in page order, with the session of the visit.
+    /// A superseded load (view closed, or reopened in the meantime) stops writing and does not
+    /// touch the state of the new one.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanRefresh), AllowConcurrentExecutions = true)]
     private async Task RefreshAsync()
@@ -122,7 +122,7 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
         foreach (var status in CardStatuses) status.Set(DeviceText.StatusLoading);
         GlobalStatus.Set(TextLookup.Format(DeviceText.GlobalReading, _config.Nvr.Ip));
 
-        // Un solo accesso per visita: l'NVR accumula le sessioni e non ha logout
+        // A single login per visit: the NVR piles up the sessions and has no logout
         var api = _api ??= _openSession(_config);
 
         try
@@ -131,10 +131,10 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex) when (ExpectedFailures.IsDeviceRequest(ex))
         {
-            // Un caricamento superato fallisce perché gli è stata tolta la sessione: non deve
-            // scrivere sopra lo stato di quello nuovo
-            if (!IsCurrent(cts)) { Log.Debug("Device", $"Caricamento superato, interrotto: {ex.Message}"); return; }
-            Log.Error("Device", "Caricamento fallito", ex);
+            // A superseded load fails because its session was taken away: it must not
+            // write over the state of the new one
+            if (!IsCurrent(cts)) { Log.Debug("Device", $"Load superseded, stopped: {ex.Message}"); return; }
+            Log.Error("Device", "Load failed", ex);
             GlobalStatus.Set(TextLookup.Format(DeviceText.GlobalError, ex.Message), error: true);
         }
         finally
@@ -150,8 +150,8 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
         var started = _clock.GetTimestamp();
         if (!await LoadDeviceCardAsync(api, config, ct)) return;
 
-        // Una scheda alla volta, nello stesso ordine della pagina; a ogni passo si smette se la
-        // vista è stata chiusa o ricaricata
+        // One tab at a time, in the same order as the page; at every step it stops if the
+        // view has been closed or reloaded
         var channels = new List<ChannelInfo>();
         Func<Task>[] cards =
         [
@@ -175,7 +175,7 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
         Trace($"Caricamento completato in {seconds:F1} s");
     }
 
-    /// <summary>Scheda «Dispositivo». Ritorna false se l'accesso al registratore non riesce.</summary>
+    /// <summary>"Device" tab. Returns false if the login to the recorder fails.</summary>
     private async Task<bool> LoadDeviceCardAsync(NvrApiService api, AppConfig config, CancellationToken ct)
     {
         var info = await api.GetDeviceInfoAsync();
@@ -185,7 +185,7 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
         {
             foreach (var status in CardStatuses) status.Set(DeviceText.StatusNotAvailable, error: true);
             GlobalStatus.Set(api.DescribeLoginFailure(), error: true);
-            Trace("Login fallito: nessun dato disponibile");
+            Trace("Login failed: no data available");
             return false;
         }
 
@@ -194,7 +194,7 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
 
         Replace(DeviceRows, DeviceSummary.DeviceRows($"{config.Nvr.Ip}:{config.Nvr.HttpPort}", info, sys)
             .Select(r => new InfoRow(r.Label, r.Value)));
-        Trace($"Firmware dichiarato «{sys?.SoftwareVersion}» «{sys?.VersionDescription}» → {FirmwareCompatibility.ForRecorder(sys?.SoftwareVersion).Level}");
+        Trace($"Declared firmware \"{sys?.SoftwareVersion}\" \"{sys?.VersionDescription}\" → {FirmwareCompatibility.ForRecorder(sys?.SoftwareVersion).Level}");
 
         DeviceStatus.Set("");
         return true;
@@ -249,8 +249,8 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
         {
             DiskRows.Add(new DiskRow
             {
-                // HDNo non è affidabile come numero di slot (vale 0 anche sul secondo
-                // alloggiamento): si numera per posizione nell'elenco
+                // HDNo is not reliable as a slot number (it is 0 also on the second
+                // bay): disks are numbered by position in the list
                 Title = TextLookup.Format(DeviceText.DiskTitle, ++slot),
                 Detail = DeviceSummary.DiskDetail(d),
                 StateText = DeviceSummary.DiskState(d),

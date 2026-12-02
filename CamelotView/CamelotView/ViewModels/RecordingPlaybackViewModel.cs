@@ -4,42 +4,42 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CamelotView.ViewModels;
 
-/// <summary>Che cosa c'è nel pannello di riproduzione delle Registrazioni.</summary>
+/// <summary>What is in the playback panel of the Recordings.</summary>
 public enum PlaybackMode
 {
     None,
-    /// <summary>Una telecamera, nel riquadro grande.</summary>
+    /// <summary>One camera, in the large tile.</summary>
     Single,
-    /// <summary>Più telecamere insieme, nella griglia (vedi <c>MultiPlaybackService</c>).</summary>
+    /// <summary>Several cameras together, in the grid (see <c>MultiPlaybackService</c>).</summary>
     Together,
 }
 
-/// <summary>Che cosa fare a un giro del temporizzatore della posizione durante la scansione a salti.</summary>
+/// <summary>What to do on a tick of the position timer during the scan by seeks.</summary>
 public enum ScanStep
 {
-    /// <summary>Niente: non c'è scansione, o non è ancora ora di saltare.</summary>
+    /// <summary>Nothing: there is no scan, or it is not time to seek yet.</summary>
     Wait,
-    /// <summary>Saltare avanti al punto dato.</summary>
+    /// <summary>Seek forward to the given point.</summary>
     Jump,
-    /// <summary>Il salto uscirebbe dall'intervallo: si torna alla velocità normale.</summary>
+    /// <summary>The seek would leave the interval: back to normal speed.</summary>
     End,
 }
 
 /// <summary>
-/// Lo stato della riproduzione nella vista Registrazioni: una telecamera o più insieme, titolo,
-/// pausa, velocità (fluida o a salti), comando verso il registratore in corso e riga di stato.
-/// Decide i testi e i passi; i comandi ai servizi di riproduzione (che creano LibVLC) li dà la
-/// vista, nell'ordine che serve ai riquadri video, e li fa eseguire qui da
-/// <see cref="RunCommandAsync"/> quando aprono o chiudono sessioni.
+/// The playback state in the Recordings view: one camera or several together, title,
+/// pause, speed (smooth or by seeks), command to the recorder in progress and status line.
+/// It decides the texts and the steps; the commands to the playback services (which create LibVLC) are given by the
+/// view, in the order the video tiles need, and it has them run here by
+/// <see cref="RunCommandAsync"/> when they open or close sessions.
 ///
-/// Si crea e si usa sul thread dell'interfaccia; la vista applica lo stato ai controlli a ogni
-/// cambiamento (<see cref="ObservableObject.PropertyChanged"/>, anche di <see cref="Status"/>).
+/// Created and used on the UI thread; the view applies the state to the controls at every
+/// change (<see cref="ObservableObject.PropertyChanged"/>, also of <see cref="Status"/>).
 /// </summary>
 public sealed partial class RecordingPlaybackViewModel : ObservableObject
 {
     /// <summary>
-    /// Scansione a salti, per i registratori senza il formato veloce (mandano sempre a tempo
-    /// reale): si riproducono questi secondi e si salta avanti di (velocità − 1) volte tanto.
+    /// Scan by seeks, for the recorders without the fast format (they always send in real
+    /// time): these seconds are played and then it seeks forward by (speed − 1) times as much.
     /// </summary>
     public const double ScanStepSeconds = 2.0;
 
@@ -47,7 +47,7 @@ public sealed partial class RecordingPlaybackViewModel : ObservableObject
 
     public RecordingPlaybackViewModel() => Title = string.Empty;
 
-    /// <summary>La riga di stato accanto ai controlli della riproduzione.</summary>
+    /// <summary>The status line next to the playback controls.</summary>
     public StatusLine Status { get; } = new();
 
     [ObservableProperty]
@@ -56,31 +56,31 @@ public sealed partial class RecordingPlaybackViewModel : ObservableObject
     [ObservableProperty]
     public partial string Title { get; private set; }
 
-    /// <summary>In pausa o arrivata in fondo: il pulsante dice «riproduci».</summary>
+    /// <summary>Paused or at the end: the button says "play".</summary>
     [ObservableProperty]
     public partial bool IsPaused { get; private set; }
 
     /// <summary>
-    /// Un comando che apre o chiude sessioni sul registratore è in corso: i controlli che
-    /// interrogherebbero i servizi (e aspetterebbero il comando) restano disattivati.
+    /// A command that opens or closes sessions on the recorder is in progress: the controls that
+    /// would query the services (and would wait for the command) stay disabled.
     /// </summary>
     [ObservableProperty]
     public partial bool IsCommandBusy { get; private set; }
 
-    /// <summary>Velocità della scansione a salti; 1 se non c'è (velocità normale o veloce fluida).</summary>
+    /// <summary>Speed of the scan by seeks; 1 if there is none (normal speed or smooth fast).</summary>
     public int ScanRate { get; private set; } = 1;
 
-    /// <summary>Inizio dell'intervallo riprodotto: la posizione 0.</summary>
+    /// <summary>Start of the interval played: position 0.</summary>
     public DateTime Start { get; private set; }
 
-    /// <summary>La telecamera riprodotta (con più telecamere, quella scelta).</summary>
+    /// <summary>The camera played (with several cameras, the chosen one).</summary>
     public string ChannelName { get; private set; } = string.Empty;
 
     public string PlayPauseGlyph => IsPaused ? "▶" : "❚❚";
 
     partial void OnIsPausedChanged(bool value) => OnPropertyChanged(nameof(PlayPauseGlyph));
 
-    // ------------------------------------------------------------------ avvio e fine
+    // ------------------------------------------------------------------ start and end
 
     public void BeginSingle(string channelName, DateTime start, DateTime stop)
     {
@@ -89,7 +89,7 @@ public sealed partial class RecordingPlaybackViewModel : ObservableObject
         Status.Set(RecordingsText.StatusConnecting);
     }
 
-    /// <summary>Più telecamere insieme: la nota del piano (le spuntate senza registrazione) finisce nello stato.</summary>
+    /// <summary>Several cameras together: the note of the plan (the ticked ones without a recording) goes into the status.</summary>
     public void BeginTogether(TogetherPlan plan, DateTime start, DateTime stop)
     {
         Begin(plan.Channels[0].Name, start, TextLookup.Format(RecordingsText.TogetherTitle, plan.Channels.Count, Interval(start, stop)), plan.Note);
@@ -108,20 +108,20 @@ public sealed partial class RecordingPlaybackViewModel : ObservableObject
 
     private static string Interval(DateTime start, DateTime stop) => $"{start:dd/MM HH:mm:ss} → {stop:HH:mm:ss}";
 
-    /// <summary>Pannello chiuso: niente più in riproduzione.</summary>
+    /// <summary>Panel closed: nothing playing any more.</summary>
     public void Close()
     {
         Mode = PlaybackMode.None;
         ScanRate = 1;
     }
 
-    // ------------------------------------------------------------------ comandi lunghi
+    // ------------------------------------------------------------------ long commands
 
     /// <summary>
-    /// Esegue fuori dal thread dell'interfaccia un comando che apre o chiude sessioni sul
-    /// registratore (avvio, salto, cambio di velocità o di qualità): può durare qualche secondo.
-    /// Uno alla volta: con un comando in corso non parte e risponde false. Se fallisce lo stato
-    /// dice l'errore e risponde false: chi chiama non prosegue, così il seguito non lo copre.
+    /// Runs off the UI thread a command that opens or closes sessions on the
+    /// recorder (start, seek, change of speed or quality): it can take a few seconds.
+    /// One at a time: with a command in progress it does not start and answers false. If it fails the status
+    /// says the error and it answers false: the caller does not go on, so what follows does not cover it.
     /// </summary>
     public async Task<bool> RunCommandAsync(string status, Action command)
     {
@@ -135,9 +135,9 @@ public sealed partial class RecordingPlaybackViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            // Confine: il comando arriva da LibVLC e dalle sessioni RTSP, che possono fallire in
-            // molti modi; l'utente deve vedere l'errore e poter riprovare, non perdere il programma
-            Log.Error("Playback", $"Comando «{status}» non riuscito", ex);
+            // Boundary: the command comes from LibVLC and the RTSP sessions, which can fail in
+            // many ways; the user must see the error and be able to retry, not lose the program
+            Log.Error("Playback", $"Command \"{status}\" failed", ex);
             Status.Set(TextLookup.Format(RecordingsText.ErrorWithMessage, ex.Message), error: true);
             return false;
         }
@@ -147,37 +147,37 @@ public sealed partial class RecordingPlaybackViewModel : ObservableObject
         }
     }
 
-    // ------------------------------------------------------------------ stato
+    // ------------------------------------------------------------------ status
 
     public static string PlayingText(int rate, bool paused) =>
         paused ? RecordingsText.Paused : rate > 1 ? TextLookup.Format(RecordingsText.PlayingAtRate, rate) : RecordingsText.Playing;
 
-    /// <summary>In riproduzione (o in pausa) alla velocità data; durante la scansione a salti lo dice.</summary>
+    /// <summary>Playing (or paused) at the given speed; during the scan by seeks it says so.</summary>
     public void ShowPlaying(int rate, bool paused)
     {
         IsPaused = paused;
         Status.Set(!paused && ScanRate > 1 ? TextLookup.Format(RecordingsText.ScanningAtRate, ScanRate) : PlayingText(rate, paused));
     }
 
-    /// <summary>Il player di una telecamera sola è partito: lo stato lo dice, salvo durante la scansione a salti, che ha il suo.</summary>
+    /// <summary>The player of a single camera has started: the status says so, except during the scan by seeks, which has its own.</summary>
     public void PlayerStarted(int rate)
     {
         if (ScanRate <= 1) Status.Set(PlayingText(rate, paused: false));
     }
 
-    /// <summary>Arrivata in fondo all'intervallo.</summary>
+    /// <summary>Reached the end of the interval.</summary>
     public void PlayerEnded()
     {
         IsPaused = true;
         Status.Set(RecordingsText.EndOfRange);
     }
 
-    /// <summary>Un errore da mostrare (riproduzione fallita, niente da riprodurre).</summary>
+    /// <summary>An error to show (playback failed, nothing to play).</summary>
     public void ShowError(string message) => Status.Set(message, error: true);
 
     /// <summary>
-    /// Velocità cambiata su una telecamera sola. <paramref name="smooth"/> falso: il registratore
-    /// non ha il formato veloce, si va a salti.
+    /// Speed changed on a single camera. <paramref name="smooth"/> false: the recorder
+    /// does not have the fast format, it goes by seeks.
     /// </summary>
     public void RateApplied(int rate, bool smooth, bool paused)
     {
@@ -187,10 +187,10 @@ public sealed partial class RecordingPlaybackViewModel : ObservableObject
             : TextLookup.Format(smooth ? RecordingsText.PlayingAtRate : RecordingsText.ScanningAtRate, rate));
     }
 
-    /// <summary>Nessuna scansione a salti (più telecamere, o niente in riproduzione).</summary>
+    /// <summary>No scan by seeks (several cameras, or nothing playing).</summary>
     public void ResetScan() => ScanRate = 1;
 
-    /// <summary>Lo stato della riproduzione di più telecamere: quante sono partite davvero.</summary>
+    /// <summary>The status of the playback of several cameras: how many really started.</summary>
     public void ShowTogether(int started, int total, bool paused, int rate)
     {
         IsPaused = paused;
@@ -204,18 +204,18 @@ public sealed partial class RecordingPlaybackViewModel : ObservableObject
         Status.Set(text + _togetherNote, error: started < total);
     }
 
-    /// <summary>Il titolo di un riquadro della griglia.</summary>
+    /// <summary>The title of a tile of the grid.</summary>
     public static string TileTitle(string name, bool started, string? error, bool mainStream) =>
         TextLookup.Format(!started && error != null ? RecordingsText.TileNotStarted
             : mainStream ? RecordingsText.TileHighQuality : RecordingsText.TileLight, name);
 
-    /// <summary>La posizione accanto alla barra: tempo dall'inizio, durata e ora della registrazione.</summary>
+    /// <summary>The position next to the bar: time from the start, duration and time of day of the recording.</summary>
     public string PositionText(double position, double duration) =>
         $"{TimeSpan.FromSeconds(position):hh\\:mm\\:ss} / {TimeSpan.FromSeconds(duration):hh\\:mm\\:ss}  ·  {Start.AddSeconds(position):HH:mm:ss}";
 
     /// <summary>
-    /// Scansione a salti: a ogni giro del temporizzatore, se si sta riproducendo da almeno
-    /// <see cref="ScanStepSeconds"/>, si salta avanti di (velocità − 1) volte tanto.
+    /// Scan by seeks: on every tick of the timer, if it has been playing for at least
+    /// <see cref="ScanStepSeconds"/>, it seeks forward by (speed − 1) times as much.
     /// </summary>
     public ScanStep NextScan(bool playing, double position, double duration, TimeSpan sinceLastJump, out double target)
     {
@@ -224,9 +224,9 @@ public sealed partial class RecordingPlaybackViewModel : ObservableObject
         return target >= duration ? ScanStep.End : ScanStep.Jump;
     }
 
-    // ------------------------------------------------------------------ istantanea
+    // ------------------------------------------------------------------ snapshot
 
-    /// <summary>Di quale telecamera della griglia fare l'istantanea: quella in alta qualità, altrimenti la prima partita.</summary>
+    /// <summary>Which camera of the grid to take the snapshot of: the one in high quality, otherwise the first started.</summary>
     public static int? SnapshotChannel(IEnumerable<(int Channel, bool Started)> tiles, int? promoted)
     {
         var list = tiles.ToList();

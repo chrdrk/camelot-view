@@ -4,17 +4,17 @@ using System.Text.Json.Serialization;
 namespace CamelotView.Models;
 
 /// <summary>
-/// Qualità dello stream video
+/// Quality of the video stream
 /// </summary>
 public enum StreamQuality
 {
-    Auto,        // Sceglie automaticamente in base alle dimensioni del pannello
-    MainStream,  // Alta qualità (1080p)
-    SubStream    // Bassa qualità (640x360)
+    Auto,        // Chooses automatically from the size of the panel
+    MainStream,  // High quality (1080p)
+    SubStream    // Low quality (640x360)
 }
 
 /// <summary>
-/// Configurazione di una singola telecamera
+/// Configuration of a single camera
 /// </summary>
 public class CameraConfig
 {
@@ -25,9 +25,9 @@ public class CameraConfig
     public string Name { get; set; } = string.Empty;
 
     /// <summary>
-    /// Il nome che il canale aveva sul registratore l'ultima volta che l'elenco è stato letto.
-    /// Serve a capire se <see cref="Name"/> l'ha scelto l'utente (diverso da questo: resta) o
-    /// viene dal registratore (uguale: segue i cambi di nome fatti là). Vuoto = mai letto.
+    /// The name the channel had on the recorder the last time the list was read.
+    /// It tells whether <see cref="Name"/> was chosen by the user (different from this: it stays) or
+    /// comes from the recorder (equal: it follows the renames made there). Empty = never read.
     /// </summary>
     [JsonPropertyName("recorderName")]
     public string RecorderName { get; set; } = string.Empty;
@@ -48,29 +48,29 @@ public class CameraConfig
     public double MotionSensitivity { get; set; } = 0.02;
 
     /// <summary>
-    /// Indirizzo della telecamera per il collegamento diretto. Vuoto = dal vivo e
-    /// movimento passano dall'NVR (canale <see cref="Channel"/>). Compilato = si
-    /// prendono dalla telecamera, e continuano a funzionare a NVR spento.
-    /// <see cref="Channel"/> resta in ogni caso il canale dell'NVR, usato per le
-    /// registrazioni. Le credenziali sono quelle dell'NVR.
+    /// Address of the camera for the direct connection. Empty = live view and
+    /// motion go through the NVR (channel <see cref="Channel"/>). Filled in = they
+    /// are taken from the camera, and keep working with the NVR off.
+    /// <see cref="Channel"/> stays the NVR channel in any case, used for the
+    /// recordings. The credentials are the NVR's.
     /// </summary>
     [JsonPropertyName("directIp")]
     public string DirectIp { get; set; } = string.Empty;
 
-    /// <summary>Porta RTSP della telecamera nel collegamento diretto.</summary>
+    /// <summary>RTSP port of the camera in the direct connection.</summary>
     [JsonPropertyName("directPort")]
     public int DirectPort { get; set; } = 554;
 
     /// <summary>
-    /// Risoluzioni rilevate dei flussi disponibili (cache dell'enumerazione).
-    /// Usata dalla qualità "Auto" per scegliere lo stream adatto alla dimensione
-    /// del riquadro, senza assumere risoluzioni fisse (funziona con dispositivi diversi).
+    /// Detected resolutions of the available streams (cache of the enumeration).
+    /// Used by the "Auto" quality to choose the stream that fits the size
+    /// of the tile, without assuming fixed resolutions (works with different devices).
     /// </summary>
     [JsonPropertyName("detectedStreams")]
     public List<StreamInfo> DetectedStreams { get; set; } = new();
 
     /// <summary>
-    /// Ottiene la qualità stream come enum
+    /// Gets the stream quality as an enum
     /// </summary>
     [JsonIgnore]
     public StreamQuality StreamQuality => Quality?.ToLowerInvariant() switch
@@ -81,11 +81,11 @@ public class CameraConfig
     };
 
     /// <summary>
-    /// Sceglie la qualità ottimale per un riquadro la cui larghezza video EFFETTIVA è
-    /// <paramref name="targetWidthPx"/> pixel fisici (già al netto delle bande nere da
-    /// aspect ratio): lo stream più piccolo che copre il riquadro entro il fattore di
-    /// upscaling tollerato, altrimenti il più grande disponibile. Generico su qualsiasi
-    /// set di risoluzioni. Senza flussi rilevati ripiega su MainStream (nessun degrado).
+    /// Chooses the best quality for a tile whose ACTUAL video width is
+    /// <paramref name="targetWidthPx"/> physical pixels (already net of the aspect-ratio
+    /// black bars): the smallest stream that covers the tile within the tolerated
+    /// upscaling factor, otherwise the largest available. Generic over any
+    /// set of resolutions. Without detected streams it falls back to MainStream (no degradation).
     /// </summary>
     public StreamQuality ChooseQuality(int targetWidthPx, double upscaleTolerance = 1.0)
     {
@@ -96,8 +96,8 @@ public class CameraConfig
         if (ordered.Count == 0)
             return StreamQuality.MainStream;
 
-        // Uno stream "copre" se la sua larghezza, ingrandita al più del fattore tollerato,
-        // raggiunge la larghezza richiesta
+        // A stream "covers" if its width, enlarged by at most the tolerated factor,
+        // reaches the requested width
         var pick = ordered.FirstOrDefault(s => s.Width * upscaleTolerance >= targetWidthPx) ?? ordered[^1];
         return pick.Quality?.ToLowerInvariant() switch
         {
@@ -107,24 +107,24 @@ public class CameraConfig
     }
 
     /// <summary>
-    /// Nome visualizzato (CH + numero + nome)
+    /// Displayed name (CH + number + name)
     /// </summary>
     [JsonIgnore]
     public string DisplayName => $"CH{Channel}: {Name}";
 }
 
 /// <summary>
-/// Dispositivo da cui si prende lo stream di un canale: l'NVR oppure, con il
-/// collegamento diretto, la telecamera stessa.
+/// Device the stream of a channel is taken from: the NVR or, with the
+/// direct connection, the camera itself.
 /// </summary>
-/// <param name="Host">Indirizzo del dispositivo.</param>
-/// <param name="Port">Porta RTSP.</param>
-/// <param name="Channel">Numero di canale da mettere nell'URL (sull'NVR il canale, sulla telecamera sempre 1).</param>
-/// <param name="IsDirect">True se è la telecamera e non l'NVR.</param>
+/// <param name="Host">Address of the device.</param>
+/// <param name="Port">RTSP port.</param>
+/// <param name="Channel">Channel number to put in the URL (on the NVR the channel, on the camera always 1).</param>
+/// <param name="IsDirect">True if it is the camera and not the NVR.</param>
 public readonly record struct StreamSource(string Host, int Port, int Channel, bool IsDirect);
 
 /// <summary>
-/// Risoluzione rilevata di un flusso (per la scelta qualità Auto).
+/// Detected resolution of a stream (for the Auto quality choice).
 /// </summary>
 public class StreamInfo
 {
@@ -139,11 +139,11 @@ public class StreamInfo
 }
 
 /// <summary>
-/// Configurazione dell'NVR
+/// Configuration of the NVR
 /// </summary>
 public class NvrConfig
 {
-    /// <summary>Indirizzo del registratore. Vuoto finché l'utente non lo indica.</summary>
+    /// <summary>Address of the recorder. Empty until the user enters it.</summary>
     [JsonPropertyName("ip")]
     public string Ip { get; set; } = "";
 
@@ -157,9 +157,9 @@ public class NvrConfig
     public string Password { get; set; } = "";
 
     /// <summary>
-    /// Password cifrata con DPAPI (scope utente), base64. Quando presente ha
-    /// precedenza su "password"; il campo in chiaro resta per retrocompatibilità
-    /// con le configurazioni esistenti
+    /// Password encrypted with DPAPI (user scope), base64. When present it takes
+    /// precedence over "password"; the plain-text field stays for backward compatibility
+    /// with existing configurations
     /// </summary>
     [JsonPropertyName("passwordProtected")]
     public string? PasswordProtected { get; set; }
@@ -169,8 +169,8 @@ public class NvrConfig
 }
 
 /// <summary>
-/// Posizione della finestra principale in pixel reali (coordinate di Windows, che su più
-/// schermi possono essere negative) e se era ingrandita.
+/// Position of the main window in real pixels (Windows coordinates, which on multiple
+/// screens can be negative) and whether it was maximized.
 /// </summary>
 public class WindowPlacementConfig
 {
@@ -191,13 +191,13 @@ public class WindowPlacementConfig
 }
 
 /// <summary>
-/// Configurazione del layout
+/// Configuration of the layout
 /// </summary>
 public class LayoutConfig
 {
     /// <summary>
-    /// La disposizione da riaprire all'avvio: il nome di un'automatica ("grid", "wide", "focus",
-    /// "fullscreen"; "3x3" e "5x2" sono nomi storici) o «custom:» con l'identificativo di una personalizzata.
+    /// The layout to reopen at start-up: the name of a built-in one ("grid", "wide", "focus",
+    /// "fullscreen"; "3x3" and "5x2" are historical names) or "custom:" with the id of a custom one.
     /// </summary>
     [JsonPropertyName("current")]
     public string Current { get; set; } = "3x3";
@@ -209,64 +209,64 @@ public class LayoutConfig
     public bool Locked { get; set; } = false;
 
     /// <summary>
-    /// Disposizione a cui tornare uscendo dalla vista singola (stessa codifica di
-    /// <see cref="Current"/>). Presente solo mentre si è nella vista singola.
+    /// Layout to return to when leaving the single view (same encoding as
+    /// <see cref="Current"/>). Present only while in the single view.
     /// </summary>
     [JsonPropertyName("returnLayout")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ReturnLayout { get; set; }
 
-    /// <summary>Telecamera principale che la disposizione aveva prima della vista singola.</summary>
+    /// <summary>Main camera the layout had before the single view.</summary>
     [JsonPropertyName("returnFocusCamera")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? ReturnFocusCamera { get; set; }
 }
 
 /// <summary>
-/// Disposizione salvata con nome: fotografia dello stato del live (tipo di layout,
-/// telecamera principale, ordine dei riquadri e canali nascosti). Lo stato corrente
-/// resta in <see cref="LayoutConfig"/>; questi sono solo i preset richiamabili.
+/// Layout saved with a name: snapshot of the live view state (layout type,
+/// main camera, order of the tiles and hidden channels). The current state
+/// stays in <see cref="LayoutConfig"/>; these are only the presets that can be recalled.
 /// </summary>
 public class LayoutPreset
 {
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>Tipo di layout, stessa codifica di <see cref="LayoutConfig.Current"/>.</summary>
+    /// <summary>Layout type, same encoding as <see cref="LayoutConfig.Current"/>.</summary>
     [JsonPropertyName("layoutType")]
     public string LayoutType { get; set; } = "grid";
 
     [JsonPropertyName("focusCamera")]
     public int FocusCamera { get; set; } = 1;
 
-    /// <summary>Canale → posizione nella griglia. Contiene tutti i canali noti al momento del salvataggio.</summary>
+    /// <summary>Channel → position in the grid. Contains every channel known at the time of saving.</summary>
     [JsonPropertyName("positions")]
     public Dictionary<int, int> Positions { get; set; } = new();
 
-    /// <summary>Canali nascosti (Enabled = false) al momento del salvataggio.</summary>
+    /// <summary>Hidden channels (Enabled = false) at the time of saving.</summary>
     [JsonPropertyName("hiddenChannels")]
     public List<int> HiddenChannels { get; set; } = new();
 }
 
 /// <summary>
-/// Chiusura programmata giornaliera dell'applicazione (e, se richiesto, del PC).
+/// Daily scheduled exit of the application (and, if requested, of the PC).
 /// </summary>
 public class ScheduledExitConfig
 {
     [JsonPropertyName("enabled")]
     public bool Enabled { get; set; }
 
-    /// <summary>Orario giornaliero in formato "HH:mm" (ora locale).</summary>
+    /// <summary>Daily time in "HH:mm" format (local time).</summary>
     [JsonPropertyName("time")]
     public string Time { get; set; } = "23:00";
 
-    /// <summary>Se vero, dopo il teardown avvia lo spegnimento del PC.</summary>
+    /// <summary>If true, after the teardown it starts shutting down the PC.</summary>
     [JsonPropertyName("shutdownPc")]
     public bool ShutdownPc { get; set; }
 
     /// <summary>
-    /// Interpreta un orario "HH:mm" (accetta anche "H:mm"). Cultura invariante:
-    /// il separatore è sempre ":" indipendentemente dalle impostazioni locali.
+    /// Parses a "HH:mm" time (also accepts "H:mm"). Invariant culture:
+    /// the separator is always ":" regardless of the regional settings.
     /// </summary>
     private static readonly string[] TimeFormats = { "HH:mm", "H:mm" };
 
@@ -283,44 +283,44 @@ public class ScheduledExitConfig
 }
 
 /// <summary>
-/// Avviso sonoro all'inizio di un movimento (vale per le telecamere con
-/// «Rileva movimento» attivo).
+/// Sound alert at the start of a motion (applies to the cameras with
+/// "Detect motion" on).
 /// </summary>
 public class MotionSoundConfig
 {
     [JsonPropertyName("enabled")]
     public bool Enabled { get; set; }
 
-    /// <summary>Percorso di un file WAV scelto dall'utente; vuoto = suono predefinito dell'app.</summary>
+    /// <summary>Path of a WAV file chosen by the user; empty = the app's default sound.</summary>
     [JsonPropertyName("file")]
     public string File { get; set; } = string.Empty;
 
     /// <summary>
-    /// Volume dell'avviso in percento (0-100). Attenua il suono rispetto al
-    /// volume di Windows: 100 = il suono così com'è.
+    /// Volume of the alert in percent (0-100). It attenuates the sound relative to the
+    /// Windows volume: 100 = the sound as it is.
     /// </summary>
     [JsonPropertyName("volume")]
     public int Volume { get; set; } = 100;
 
     /// <summary>
-    /// Secondi minimi tra due avvisi: più telecamere che scattano insieme, o un
-    /// movimento che si interrompe e riprende, non producono una raffica di suoni.
+    /// Minimum seconds between two alerts: several cameras triggering together, or a
+    /// motion that stops and resumes, do not produce a burst of sounds.
     /// </summary>
     [JsonPropertyName("minIntervalSeconds")]
     public int MinIntervalSeconds { get; set; } = 10;
 }
 
 /// <summary>
-/// Configurazione completa dell'applicazione
+/// Complete configuration of the application
 /// </summary>
 public class AppConfig
 {
-    /// <summary>Formato del file di configurazione scritto da questa versione del programma.</summary>
+    /// <summary>Format of the configuration file written by this version of the program.</summary>
     public const int CurrentVersion = 1;
 
     /// <summary>
-    /// Formato del file da cui viene la configurazione. 0 = file di prima del campo; ogni
-    /// salvataggio scrive <see cref="CurrentVersion"/>. Le conversioni stanno in ConfigService.
+    /// Format of the file the configuration comes from. 0 = file from before the field; every
+    /// save writes <see cref="CurrentVersion"/>. The conversions live in ConfigService.
     /// </summary>
     [JsonPropertyName("version")]
     public int Version { get; set; }
@@ -338,10 +338,10 @@ public class AppConfig
     public string RtspUrlTemplateSub { get; set; } = "rtsp://{username}:{password}@{ip}:{port}/ch{channel:D2}_sub.264";
 
     /// <summary>
-    /// Template dell'URL RTSP per la riproduzione delle registrazioni. Oltre ai
-    /// placeholder degli stream live accetta {start} e {stop} nel formato
-    /// yyyyMMddHHmmss (ora locale dell'NVR). Il default è quello del firmware
-    /// antsvision (path "recording": H.264 puro, seek con Range npt).
+    /// Template of the RTSP URL for the playback of the recordings. Besides the
+    /// placeholders of the live streams it accepts {start} and {stop} in the format
+    /// yyyyMMddHHmmss (local time of the NVR). The default is the one of the antsvision
+    /// firmware (path "recording": plain H.264, seek with Range npt).
     /// </summary>
     [JsonPropertyName("rtspPlaybackTemplate")]
     public string RtspPlaybackTemplate { get; set; } = DefaultPlaybackTemplate;
@@ -350,22 +350,22 @@ public class AppConfig
         "rtsp://{username}:{password}@{ip}:{port}/recording?ch={channel}&stream=0&start={start}&stop={stop}&rec_inquiry_type=32767";
 
     /// <summary>
-    /// Sorgente del rilevamento movimento:
-    ///   "metadata" → eventi nativi dell'NVR via traccia ONVIF (consigliato, default)
-    ///   "pixel"    → analisi differenziale dei frame lato applicazione (fallback)
+    /// Source of the motion detection:
+    ///   "metadata" → native NVR events via the ONVIF track (recommended, default)
+    ///   "pixel"    → differential analysis of the frames in the application (fallback)
     /// </summary>
     [JsonPropertyName("motionDetectionMode")]
     public string MotionDetectionMode { get; set; } = "metadata";
 
-    /// <summary>Avviso sonoro all'inizio di un movimento (spento di default).</summary>
+    /// <summary>Sound alert at the start of a motion (off by default).</summary>
     [JsonPropertyName("motionSound")]
     public MotionSoundConfig MotionSound { get; set; } = new();
 
     /// <summary>
-    /// Tolleranza di upscaling per la qualità "Auto": un substream può essere
-    /// ingrandito fino a questo fattore prima di passare al main. 1.0 = qualità
-    /// massima (mai upscaling); 1.3 = accetta fino a +30% (impercettibile, più
-    /// risparmio di banda, utile su monitor grandi). Valori più alti = più risparmio.
+    /// Upscaling tolerance for the "Auto" quality: a substream can be
+    /// enlarged up to this factor before switching to the main. 1.0 = maximum
+    /// quality (never upscaling); 1.3 = accepts up to +30% (imperceptible, more
+    /// bandwidth saved, useful on large monitors). Higher values = more saving.
     /// </summary>
     [JsonPropertyName("autoQualityTolerance")]
     public double AutoQualityTolerance { get; set; } = 1.3;
@@ -373,91 +373,91 @@ public class AppConfig
     [JsonPropertyName("layout")]
     public LayoutConfig Layout { get; set; } = new();
 
-    /// <summary>Disposizioni salvate con nome («fotografie»), richiamabili dal dal vivo.</summary>
+    /// <summary>Layouts saved with a name (named layouts), which can be recalled from the live view.</summary>
     [JsonPropertyName("layoutPresets")]
     public List<LayoutPreset> LayoutPresets { get; set; } = new();
 
-    /// <summary>Disposizioni personalizzate: una forma del catalogo e le telecamere posto per posto.</summary>
+    /// <summary>Custom layouts: a shape of the catalog and the cameras slot by slot.</summary>
     [JsonPropertyName("customLayouts")]
     public List<CustomLayout> CustomLayouts { get; set; } = new();
 
     /// <summary>
-    /// Le disposizioni nei pulsanti della barra del dal vivo, nell'ordine (al massimo sei; le chiavi
-    /// le scrive e le legge <c>LayoutCatalog</c>). Null = mai scelte: le quattro automatiche.
+    /// The layouts in the buttons of the live view bar, in order (at most six; the keys
+    /// are written and read by <c>LayoutCatalog</c>). Null = never chosen: the four built-in ones.
     /// </summary>
     [JsonPropertyName("layoutBar")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? LayoutBar { get; set; }
 
     /// <summary>
-    /// Avvia l'applicazione in modalità tutto schermo (kiosk). Equivale agli
-    /// argomenti da riga di comando --fullscreen / --kiosk.
+    /// Starts the application in full screen mode (kiosk). Equivalent to the
+    /// command-line arguments --fullscreen / --kiosk.
     /// </summary>
     [JsonPropertyName("startFullscreen")]
     public bool StartFullscreen { get; set; }
 
     /// <summary>
-    /// Decodifica dei flussi dal vivo con la scheda video (predefinito). Spenta, decodifica
-    /// il processore: più carico sul processore, ma su alcune schede o driver il video
-    /// risulta più fluido. La «Prova prestazioni» dice quale dei due modi va meglio.
+    /// Decoding of the live streams on the graphics card (default). Off, the processor
+    /// decodes: more load on the processor, but on some cards or drivers the video
+    /// is smoother. The "Performance test" tells which of the two modes works better.
     /// </summary>
     [JsonPropertyName("hardwareDecoding")]
     public bool HardwareDecoding { get; set; } = true;
 
     /// <summary>
-    /// Barra dei riquadri dal vivo (nome, stato, pulsanti) in basso invece che in alto: serve
-    /// quando in alto c'è già la scritta che la telecamera sovrappone al video.
+    /// Bar of the live tiles (name, state, buttons) at the bottom instead of the top: useful
+    /// when the top already has the text the camera overlays on the video.
     /// </summary>
     [JsonPropertyName("titleBarAtBottom")]
     public bool TitleBarAtBottom { get; set; }
 
     /// <summary>
-    /// Lingua dell'interfaccia: «en», «it», oppure null (o «auto», o un valore sconosciuto) per
-    /// seguire la lingua di Windows. La legge e la applica <c>AppLanguage</c> all'avvio; vale dal
-    /// riavvio successivo. Campo facoltativo: i file di prima non lo hanno e non cambia il formato.
+    /// Interface language: "en", "it", or null (or "auto", or an unknown value) to
+    /// follow the Windows language. <c>AppLanguage</c> reads and applies it at start-up; it takes effect
+    /// from the next restart. Optional field: older files do not have it and it does not change the format.
     /// </summary>
     [JsonPropertyName("language")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Language { get; set; }
 
     /// <summary>
-    /// Dove stava la finestra all'ultima chiusura: all'avvio torna lì, sullo stesso schermo.
-    /// Null finché l'app non è stata chiusa almeno una volta.
+    /// Where the window was at the last exit: at start-up it goes back there, on the same screen.
+    /// Null until the app has been closed at least once.
     /// </summary>
     [JsonPropertyName("window")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public WindowPlacementConfig? Window { get; set; }
 
     /// <summary>
-    /// Secondi di attesa prima di connettersi all'NVR quando l'app è avviata
-    /// dall'avvio automatico di Windows (argomento --autostart): il PC appena
-    /// acceso può non avere ancora la rete. 0 = nessuna attesa.
+    /// Seconds to wait before connecting to the NVR when the app is started
+    /// by start with Windows (argument --autostart): a PC just
+    /// switched on may not have the network yet. 0 = no wait.
     /// </summary>
     [JsonPropertyName("autostartDelaySeconds")]
     public int AutostartDelaySeconds { get; set; } = 30;
 
-    /// <summary>Chiusura automatica giornaliera (e spegnimento PC opzionale).</summary>
+    /// <summary>Daily automatic exit (and optional PC shutdown).</summary>
     [JsonPropertyName("scheduledExit")]
     public ScheduledExitConfig ScheduledExit { get; set; } = new();
 
     /// <summary>
-    /// True se c'è almeno un dispositivo a cui collegarsi: l'indirizzo del registratore, oppure
-    /// una telecamera abilitata con l'indirizzo diretto. Finché è false il programma non apre
-    /// connessioni e ripropone la configurazione iniziale.
+    /// True if there is at least one device to connect to: the address of the recorder, or
+    /// an enabled camera with the direct address. While it is false the program opens no
+    /// connections and shows the first-run wizard again.
     /// </summary>
     [JsonIgnore]
     public bool IsConfigured =>
         !string.IsNullOrWhiteSpace(Nvr.Ip) || Cameras.Any(c => c.Enabled && !string.IsNullOrWhiteSpace(c.DirectIp));
 
-    /// <summary>True se il canale ha un indirizzo da cui prendere il video dal vivo.</summary>
+    /// <summary>True if the channel has an address to take the live video from.</summary>
     public bool HasSource(int channel) => !string.IsNullOrWhiteSpace(ResolveSource(channel).Host);
 
-    /// <summary>Canale che una telecamera collegata direttamente espone nel proprio URL.</summary>
+    /// <summary>Channel that a directly connected camera exposes in its own URL.</summary>
     private const int DirectCameraChannel = 1;
 
     /// <summary>
-    /// Da dove si prende lo stream dal vivo di un canale: la telecamera, se ha
-    /// l'indirizzo diretto (<see cref="CameraConfig.DirectIp"/>), altrimenti l'NVR.
+    /// Where the live stream of a channel is taken from: the camera, if it has
+    /// the direct address (<see cref="CameraConfig.DirectIp"/>), otherwise the NVR.
     /// </summary>
     public StreamSource ResolveSource(int channel)
     {
@@ -473,7 +473,7 @@ public class AppConfig
     private StreamSource NvrSource(int channel) => new(Nvr.Ip, Nvr.Port, channel, false);
 
     /// <summary>
-    /// Genera l'URL RTSP per un canale specifico (MainStream).
+    /// Builds the RTSP URL for a specific channel (MainStream).
     /// </summary>
     public string GetRtspUrl(int channel)
     {
@@ -481,23 +481,23 @@ public class AppConfig
     }
 
     /// <summary>
-    /// Genera l'URL RTSP per un canale specifico applicando il template configurato.
-    /// Placeholder supportati:
-    ///   {username}    → credenziale NVR (URI-escaped)
-    ///   {password}    → credenziale NVR (URI-escaped; stringa vuota → produce user:@host)
-    ///   {ip}          → indirizzo IP dell'NVR
-    ///   {port}        → porta RTSP dell'NVR
-    ///   {channel:D2}  → numero canale con zero padding (es. 01, 09, 12)
-    ///   {channel}     → numero canale senza zero padding (es. 1, 9, 12)
-    /// Con il collegamento diretto {ip} e {port} sono quelli della telecamera e
-    /// il canale è 1 (vedi <see cref="ResolveSource"/>).
+    /// Builds the RTSP URL for a specific channel by applying the configured template.
+    /// Supported placeholders:
+    ///   {username}    → NVR credential (URI-escaped)
+    ///   {password}    → NVR credential (URI-escaped; empty string → produces user:@host)
+    ///   {ip}          → IP address of the NVR
+    ///   {port}        → RTSP port of the NVR
+    ///   {channel:D2}  → channel number with zero padding (e.g. 01, 09, 12)
+    ///   {channel}     → channel number without zero padding (e.g. 1, 9, 12)
+    /// With the direct connection {ip} and {port} are the camera's and
+    /// the channel is 1 (see <see cref="ResolveSource"/>).
     /// </summary>
     public string GetRtspUrl(int channel, StreamQuality quality)
     {
         const string defaultMain = "rtsp://{username}:{password}@{ip}:{port}/ch{channel:D2}.264";
         const string defaultSub = "rtsp://{username}:{password}@{ip}:{port}/ch{channel:D2}_sub.264";
 
-        // Seleziona il template in base alla qualità; fallback al default se vuoto
+        // Selects the template by quality; falls back to the default if empty
         var template = quality == StreamQuality.SubStream
             ? (string.IsNullOrWhiteSpace(RtspUrlTemplateSub) ? defaultSub : RtspUrlTemplateSub)
             : (string.IsNullOrWhiteSpace(RtspUrlTemplate) ? defaultMain : RtspUrlTemplate);
@@ -506,28 +506,28 @@ public class AppConfig
     }
 
     /// <summary>
-    /// Genera l'URL RTSP di riproduzione di un intervallo registrato (vedi
+    /// Builds the RTSP playback URL of a recorded interval (see
     /// <see cref="RtspPlaybackTemplate"/>).
     /// </summary>
     public string GetPlaybackUrl(int channel, DateTime start, DateTime stop)
     {
         var template = string.IsNullOrWhiteSpace(RtspPlaybackTemplate) ? DefaultPlaybackTemplate : RtspPlaybackTemplate;
-        // Le registrazioni stanno sull'NVR: mai la sorgente diretta
+        // The recordings live on the NVR: never the direct source
         return ExpandTemplate(template, NvrSource(channel))
-            // Cultura invariante: con un calendario non gregoriano (es. th-TH) l'anno
-            // nell'URL sarebbe sbagliato
+            // Invariant culture: with a non-Gregorian calendar (e.g. th-TH) the year
+            // in the URL would be wrong
             .Replace("{start}", start.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture))
             .Replace("{stop}", stop.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture));
     }
 
     /// <summary>
-    /// URL della stessa registrazione sul path <c>recording_comb</c>, che i registratori
-    /// antsvision inviano senza limite di velocità (contenitore AntsComb): è la base della
-    /// riproduzione a x2/x4/x8. Null se il modello di URL in uso non è quello antsvision:
-    /// in quel caso la riproduzione veloce fluida non è disponibile.
+    /// URL of the same recording on the <c>recording_comb</c> path, which antsvision recorders
+    /// send with no speed limit (AntsComb container): it is the basis of
+    /// playback at x2/x4/x8. Null if the URL template in use is not the antsvision one:
+    /// in that case smooth fast playback is not available.
     /// </summary>
-    /// <param name="subStream">True per la registrazione del flusso secondario (640×360), molto più
-    /// leggera: il registratore conserva entrambi i flussi. Null se l'URL non lo permette.</param>
+    /// <param name="subStream">True for the recording of the sub stream (640×360), much
+    /// lighter: the recorder keeps both streams. Null if the URL does not allow it.</param>
     public string? GetFastPlaybackUrl(int channel, DateTime start, DateTime stop, bool subStream = false)
     {
         const string normalPath = "/recording?";
@@ -546,7 +546,7 @@ public class AppConfig
         var username = Uri.EscapeDataString(Nvr.Username);
         var password = Uri.EscapeDataString(Nvr.Password);
 
-        // Sostituisci {channel:D2} prima di {channel} per evitare sostituzioni parziali
+        // Replace {channel:D2} before {channel} to avoid partial replacements
         return template
             .Replace("{channel:D2}", source.Channel.ToString("D2", CultureInfo.InvariantCulture))
             .Replace("{channel}", source.Channel.ToString(CultureInfo.InvariantCulture))

@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace CamelotView.Models;
 
 /// <summary>
-/// Tipo di dispositivo
+/// Device type
 /// </summary>
 public enum DeviceType
 {
@@ -13,7 +13,7 @@ public enum DeviceType
 }
 
 /// <summary>
-/// Informazioni su un dispositivo scoperto o configurato
+/// Information about a discovered or configured device
 /// </summary>
 public class DeviceInfo
 {
@@ -54,7 +54,7 @@ public class DeviceInfo
     public string DisplayName => string.IsNullOrEmpty(Name) ? $"{Type} - {Ip}" : Name;
 
     /// <summary>
-    /// Genera l'URL RTSP per questo dispositivo
+    /// Builds the RTSP URL for this device
     /// </summary>
     public string GetRtspUrl(int channel = 1)
     {
@@ -72,14 +72,14 @@ public class DeviceInfo
         }
         else
         {
-            // Default per telecamere dirette
+            // Default for direct cameras
             return $"rtsp://{credentials}{Ip}:{RtspPort}/live/ch00_0";
         }
     }
 }
 
 /// <summary>
-/// Informazioni su un singolo canale (per NVR)
+/// Information about a single channel (for NVR)
 /// </summary>
 public class ChannelInfo
 {
@@ -98,18 +98,18 @@ public class ChannelInfo
     [JsonIgnore]
     public bool IsOnline { get; set; } = true;
 
-    /// <summary>Vero se l'NVR ha una telecamera associata a questo canale (frmNetDevCFG).</summary>
+    /// <summary>True if the NVR has a camera assigned to this channel (frmNetDevCFG).</summary>
     [JsonIgnore]
     public bool HasIpc { get; set; } = true;
 
-    /// <summary>IP della telecamera associata (null se il canale è libero).</summary>
+    /// <summary>IP of the assigned camera (null if the channel is free).</summary>
     [JsonIgnore]
     public string? IpcIp { get; set; }
 
     [JsonIgnore]
     public int IpcPort { get; set; }
 
-    /// <summary>Protocollo NVR→telecamera come lo codifica il firmware (0=Onvif, 1=I8, 21=I8H, 22=Rtsp, 25=SLINK).</summary>
+    /// <summary>NVR→camera protocol as the firmware encodes it (0=Onvif, 1=I8, 21=I8H, 22=Rtsp, 25=SLINK).</summary>
     [JsonIgnore]
     public int IpcProtocol { get; set; }
 

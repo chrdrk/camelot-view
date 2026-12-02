@@ -4,7 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CamelotView.ViewModels;
 
-/// <summary>Una riga dell'elenco della pagina «Disposizioni»: la disposizione e il suo posto nella barra del dal vivo.</summary>
+/// <summary>A row of the list of the "Layouts" page: the layout and its place in the live view bar.</summary>
 public sealed partial class LayoutEntryViewModel : ObservableObject
 {
     public LayoutEntryViewModel(LayoutEntry entry) => Entry = entry;
@@ -25,14 +25,14 @@ public sealed partial class LayoutEntryViewModel : ObservableObject
 
     public bool IsCustom => Entry.Kind == LayoutSpecies.Custom;
 
-    /// <summary>Vero se la disposizione ha un pulsante nella barra del dal vivo.</summary>
+    /// <summary>True if the layout has a button in the live view bar.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(BarChecked))]
     public partial bool InBar { get; internal set; }
 
     /// <summary>
-    /// La spunta «Nella barra del dal vivo»: legge <see cref="InBar"/>; scritta dalla casella, chiede
-    /// alla pagina di mettere o togliere (che può rifiutare: la barra ne tiene al massimo sei).
+    /// The "In the live view bar" tick: it reads <see cref="InBar"/>; written by the check box, it asks
+    /// the page to add or remove (which can refuse: the bar holds at most six).
     /// </summary>
     public bool BarChecked
     {
@@ -43,17 +43,17 @@ public sealed partial class LayoutEntryViewModel : ObservableObject
         }
     }
 
-    /// <summary>Chi decide quando la casella chiede di cambiare (la pagina).</summary>
+    /// <summary>Who decides when the check box asks to change (the page).</summary>
     internal Action<LayoutEntryViewModel>? BarRequested { get; set; }
 
-    /// <summary>Ripete lo stato della barra a chi lo mostra, anche se non è cambiato (una richiesta rifiutata).</summary>
+    /// <summary>Repeats the bar state to whoever shows it, even if it did not change (a refused request).</summary>
     internal void AnnounceInBar()
     {
         OnPropertyChanged(nameof(InBar));
         OnPropertyChanged(nameof(BarChecked));
     }
 
-    /// <summary>La scorciatoia del suo pulsante («Ctrl+1»), vuota fuori dalla barra.</summary>
+    /// <summary>The shortcut of its button ("Ctrl+1"), empty outside the bar.</summary>
     [ObservableProperty]
     public partial string Shortcut { get; internal set; } = string.Empty;
 
@@ -63,6 +63,6 @@ public sealed partial class LayoutEntryViewModel : ObservableObject
     [ObservableProperty]
     public partial bool CanMoveDown { get; internal set; }
 
-    /// <summary>Il nome che leggono UI Automation e gli strumenti di accessibilità per la riga.</summary>
+    /// <summary>The name that UI Automation and the accessibility tools read for the row.</summary>
     public override string ToString() => Name;
 }

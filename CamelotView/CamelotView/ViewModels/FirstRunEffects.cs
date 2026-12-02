@@ -4,22 +4,22 @@ using CamelotView.Services;
 namespace CamelotView.ViewModels;
 
 /// <summary>
-/// Dove la ricerca in rete riporta ciò che trova. Il modello lo crea sul thread dell'interfaccia
-/// con <see cref="Progress{T}"/>: le notizie arrivano dai thread del pool e vengono consegnate
-/// là, quindi il modello resta su un thread solo.
+/// Where the network search reports what it finds. The model creates it on the UI thread
+/// with <see cref="Progress{T}"/>: the updates come from the pool threads and are delivered
+/// there, so the model stays on a single thread.
 /// </summary>
-/// <param name="DeviceFound">L'indirizzo di un dispositivo con la porta RTSP aperta.</param>
-/// <param name="Percent">Avanzamento della ricerca, da 0 a 100.</param>
-/// <param name="Status">La frase di stato («Scansione …», «Scansione completata»).</param>
+/// <param name="DeviceFound">The address of a device with the RTSP port open.</param>
+/// <param name="Percent">Progress of the search, from 0 to 100.</param>
+/// <param name="Status">The status sentence ("Scanning …", "Scan completed").</param>
 public sealed record DiscoveryProgress(IProgress<string> DeviceFound, IProgress<int> Percent, IProgress<string> Status);
 
 /// <summary>
-/// Ciò che la configurazione iniziale fa fuori dal programma: rete verso il registratore e
-/// ricerca dei dispositivi. Il codice della finestra passa le funzioni vere, le prove funzioni finte.
+/// What the first-run wizard does outside the program: network to the recorder and
+/// device search. The window code passes the real functions, the tests fake ones.
 /// </summary>
-/// <param name="OpenRecorder">La sessione con il registratore della configurazione data, inizializzata e senza accesso fatto.</param>
-/// <param name="CheckVideo">La verifica del video (RTSP DESCRIBE, nessuna sessione) di un canale: la frase per l'utente.</param>
-/// <param name="ScanNetwork">Cerca i dispositivi nella rete locale e riporta ciò che trova; si ferma con l'annullamento.</param>
+/// <param name="OpenRecorder">The session with the recorder of the given configuration, initialized and not logged in.</param>
+/// <param name="CheckVideo">The video check (RTSP DESCRIBE, no session) of a channel: the sentence for the user.</param>
+/// <param name="ScanNetwork">Searches the devices in the local network and reports what it finds; it stops on cancellation.</param>
 public sealed record FirstRunEffects(
     Func<AppConfig, NvrApiService> OpenRecorder,
     Func<AppConfig, int, CancellationToken, Task<string>> CheckVideo,

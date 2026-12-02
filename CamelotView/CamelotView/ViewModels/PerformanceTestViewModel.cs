@@ -7,47 +7,47 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace CamelotView.ViewModels;
 
-/// <summary>A che punto è la prova prestazioni.</summary>
+/// <summary>How far the performance test has got.</summary>
 public enum PerformanceTestPhase
 {
-    /// <summary>Non ancora avviata.</summary>
+    /// <summary>Not started yet.</summary>
     NotStarted,
-    /// <summary>Attesa iniziale: i flussi appena (ri)avviati vanno a regime.</summary>
+    /// <summary>Initial wait: the streams just (re)started settle down.</summary>
     Warmup,
-    /// <summary>Primo tempo: una lettura al secondo dei contatori e del carico del PC.</summary>
+    /// <summary>First half: one reading per second of the counters and of the PC load.</summary>
     Measuring,
-    /// <summary>Secondo tempo: il controllo dei flussi in arrivo, a gruppi.</summary>
+    /// <summary>Second half: the check of the incoming streams, in groups.</summary>
     Arrival,
-    /// <summary>Esito a video.</summary>
+    /// <summary>Outcome on screen.</summary>
     Done,
 }
 
-/// <summary>Una riga della tabella delle telecamere.</summary>
+/// <summary>A row of the camera table.</summary>
 public sealed record PerformanceStreamRow(string Name, string Stream, string Shown, TonedText Lost, string Stutter, TonedText Received);
 
 /// <summary>
-/// La prova prestazioni, in due tempi:
-/// 1. per mezzo minuto una lettura al secondo dei contatori dei flussi a video e del carico del
-///    PC: questo PC regge la disposizione senza scatti? (<see cref="PerformanceTestRun"/>);
-/// 2. per ogni telecamera una sessione in più sullo stesso indirizzo per venti secondi, a gruppi
-///    di tre: il flusso arriva intero? (<see cref="StreamContinuityProbe"/>). È la diagnostica del
-///    tratto fra questo PC e la sorgente a cui è collegato.
+/// The performance test, in two halves:
+/// 1. for half a minute one reading per second of the counters of the streams on screen and of the
+///    PC load: does this PC handle the layout without stutter? (<see cref="PerformanceTestRun"/>);
+/// 2. for each camera one more session on the same address for twenty seconds, in groups
+///    of three: does the stream arrive whole? (<see cref="StreamContinuityProbe"/>). It is the diagnostics of the
+///    path between this PC and the source it is connected to.
 ///
-/// Il ritmo lo dà la finestra: un temporizzatore sul thread dell'interfaccia che, finché
-/// <see cref="IsSampling"/>, legge i contatori di LibVLC e li passa a <see cref="TickAsync"/>.
-/// Le sessioni del secondo tempo si chiudono con <see cref="Dispose"/> (finestra chiusa) o con
-/// una nuova prova. Le valutazioni stanno nei servizi; qui fasi, tempi e testi a video.
+/// The pace is set by the window: a timer on the UI thread that, while
+/// <see cref="IsSampling"/>, reads the LibVLC counters and passes them to <see cref="TickAsync"/>.
+/// The sessions of the second half are closed by <see cref="Dispose"/> (window closed) or by
+/// a new test. The evaluations live in the services; here phases, timings and texts on screen.
 ///
-/// Si crea e si usa dal thread dell'interfaccia.
+/// Created and used from the UI thread.
 /// </summary>
 public sealed partial class PerformanceTestViewModel : ObservableObject, IDisposable
 {
-    /// <summary>Attesa iniziale: i flussi appena (ri)avviati devono andare a regime.</summary>
+    /// <summary>Initial wait: the streams just (re)started have to settle down.</summary>
     public const int WarmupSeconds = 10;
     public const int TestSeconds = 30;
-    /// <summary>Durata del controllo di ogni flusso: più del ciclo di 13 s visto su un canale difettoso.</summary>
+    /// <summary>Duration of the check of each stream: more than the 13 s cycle seen on a faulty channel.</summary>
     public const int ContinuitySeconds = 20;
-    /// <summary>Flussi controllati insieme: ognuno è una sessione in più sulla sorgente.</summary>
+    /// <summary>Streams checked together: each one is one more session on the source.</summary>
     public const int ContinuityBatch = 3;
 
     private readonly IReadOnlyList<(int Channel, string Name)> _cameras;
@@ -61,7 +61,7 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
     private TimeSpan _lastCpu;
     private double _lastSampleAt;
 
-    /// <param name="cameras">Le telecamere a video all'apertura: canale e nome.</param>
+    /// <param name="cameras">The cameras on screen at opening: channel and name.</param>
     public PerformanceTestViewModel(IReadOnlyList<(int Channel, string Name)> cameras, PerformanceTestEffects effects)
     {
         _cameras = cameras;
@@ -75,7 +75,7 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
         Streams = [];
     }
 
-    // ------------------------------------------------------------------ Stato a video
+    // ------------------------------------------------------------------ State on screen
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSampling))]
@@ -85,38 +85,38 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
     [NotifyCanExecuteChangedFor(nameof(RepeatCommand))]
     public partial PerformanceTestPhase Phase { get; private set; }
 
-    /// <summary>Vero nell'attesa iniziale e nel primo tempo: la finestra fa girare il temporizzatore.</summary>
+    /// <summary>True in the initial wait and in the first half: the window runs the timer.</summary>
     public bool IsSampling => Phase is PerformanceTestPhase.Warmup or PerformanceTestPhase.Measuring;
 
-    /// <summary>La prova non ha ancora un esito: si vede il pannello della prova in corso.</summary>
+    /// <summary>The test has no outcome yet: the panel of the running test is visible.</summary>
     public bool IsRunning => !HasResult;
 
-    /// <summary>Si vedono l'esito, «Copia risultato» e «Ripeti».</summary>
+    /// <summary>The outcome, "Copy result" and "Run again" are visible.</summary>
     public bool HasResult => Phase == PerformanceTestPhase.Done;
 
-    /// <summary>Che cosa si misura, durante la prova.</summary>
+    /// <summary>What is being measured, during the test.</summary>
     public string RunningText { get; }
 
-    /// <summary>A che punto è la prova, sotto la barra.</summary>
+    /// <summary>How far the test has got, under the bar.</summary>
     [ObservableProperty]
     public partial string RemainingText { get; private set; }
 
-    /// <summary>Avanzamento da 0 a 1, su tutti e due i tempi.</summary>
+    /// <summary>Progress from 0 to 1, over both halves.</summary>
     [ObservableProperty]
     public partial double Progress { get; private set; }
 
-    /// <summary>«Annulla» durante la prova, «Chiudi» a esito pronto.</summary>
+    /// <summary>"Cancel" during the test, "Close" once the outcome is ready.</summary>
     [ObservableProperty]
     public partial string CloseLabel { get; private set; }
 
     [ObservableProperty]
     public partial string CopyLabel { get; private set; }
 
-    /// <summary>Il giudizio sul PC.</summary>
+    /// <summary>The verdict on the PC.</summary>
     [ObservableProperty]
     public partial TonedText Verdict { get; private set; }
 
-    /// <summary>Il giudizio sui flussi in arrivo.</summary>
+    /// <summary>The verdict on the incoming streams.</summary>
     [ObservableProperty]
     public partial TonedText Arrival { get; private set; }
 
@@ -135,18 +135,18 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
 
     public bool HasSuggestions => Suggestions.Count > 0;
 
-    /// <summary>L'esito come testo, per «Copia risultato» (e per il registro).</summary>
+    /// <summary>The outcome as text, for "Copy result" (and for the log).</summary>
     public string ResultText { get; private set; }
 
     private int ContinuityBatches => (_cameras.Count + ContinuityBatch - 1) / ContinuityBatch;
 
     private double TotalSeconds => TestSeconds + ContinuityBatches * ContinuitySeconds;
 
-    // ------------------------------------------------------------------ Avvio e chiusura
+    // ------------------------------------------------------------------ Start and close
 
     /// <summary>
-    /// Avvia (o riavvia) la prova da capo: un controllo dei flussi ancora in corso viene annullato,
-    /// e le sue sessioni chiuse.
+    /// Starts (or restarts) the test from the beginning: a stream check still running is cancelled,
+    /// and its sessions closed.
     /// </summary>
     public void Start()
     {
@@ -163,7 +163,7 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
         Phase = PerformanceTestPhase.Warmup;
     }
 
-    /// <summary>Finestra chiusa: annulla il controllo dei flussi, che chiude subito le sue sessioni.</summary>
+    /// <summary>Window closed: cancels the stream check, which closes its sessions at once.</summary>
     public void Dispose()
     {
         if (_disposed) return;
@@ -178,12 +178,12 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
     [RelayCommand(CanExecute = nameof(HasResult))]
     private void Copy() => CopyLabel = _effects.CopyToClipboard(ResultText) ? PerformanceText.Copied : PerformanceText.ClipboardBusy;
 
-    // ------------------------------------------------------------------ primo tempo: il PC
+    // ------------------------------------------------------------------ first half: the PC
 
     /// <summary>
-    /// Un secondo è passato: la finestra passa i contatori dei flussi a video. Nell'ultima lettura
-    /// del primo tempo parte il controllo dei flussi in arrivo, e il compito restituito finisce con
-    /// lui (con l'esito a video, o subito dopo un annullamento).
+    /// A second has passed: the window passes the counters of the streams on screen. On the last reading
+    /// of the first half the check of the incoming streams starts, and the task returned ends with
+    /// it (with the outcome on screen, or right after a cancellation).
     /// </summary>
     public Task TickAsync(IReadOnlyDictionary<int, StreamCounters> counters)
     {
@@ -210,7 +210,7 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
             usage.WorkingSetMb,
             _effects.FreeMemoryPercent()));
 
-        // La barra copre tutti e due i tempi della prova
+        // The bar covers both halves of the test
         Progress = Math.Min(1, now / TestSeconds) * TestSeconds / TotalSeconds;
         RemainingText = TextLookup.Format(PerformanceText.PcLoadRemaining, Math.Max(0, TestSeconds - (int)now));
 
@@ -219,7 +219,7 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
         return CheckArrivalAsync(_run, _cts.Token);
     }
 
-    /// <summary>Un secondo dell'attesa iniziale; all'ultimo, il punto di partenza di fotogrammi e tempo di processore.</summary>
+    /// <summary>One second of the initial wait; on the last, the starting point of frames and processor time.</summary>
     private void Warmup(IReadOnlyDictionary<int, StreamCounters> counters)
     {
         _warmupLeft--;
@@ -233,11 +233,11 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
         Phase = PerformanceTestPhase.Measuring;
     }
 
-    // ------------------------------------------------------------------ secondo tempo: i flussi in arrivo
+    // ------------------------------------------------------------------ second half: the incoming streams
 
     /// <summary>
-    /// Controlla a gruppi come arrivano i flussi. Ogni controllo è una sessione RTSP in più,
-    /// chiusa appena finito: a gruppi di tre non si avvicinano i limiti di sessioni dei dispositivi.
+    /// Checks in groups how the streams arrive. Each check is one more RTSP session,
+    /// closed as soon as it is done: in groups of three the session limits of the devices are not approached.
     /// </summary>
     private async Task CheckArrivalAsync(PerformanceTestRun run, CancellationToken token)
     {
@@ -249,9 +249,9 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
             await CheckBatchAsync(batches[b], b, results, token);
         }
 
-        if (token.IsCancellationRequested) return;       // finestra chiusa o prova ripetuta
+        if (token.IsCancellationRequested) return;       // window closed or test repeated
 
-        // Il giudizio sul PC viene dopo: i flussi che arrivano già incompleti non gli vanno addebitati
+        // The verdict on the PC comes after: the streams that already arrive incomplete must not be charged to it
         var incomplete = results.Where(r => r.Value.Measured && !r.Value.IsComplete).Select(r => r.Key).ToHashSet();
         ShowResults(run.Evaluate(incomplete), results);
     }
@@ -279,7 +279,7 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
             results[batch[i].Channel] = await probes[i];
     }
 
-    // ------------------------------------------------------------------ esito
+    // ------------------------------------------------------------------ outcome
 
     private void ShowResults(PerformanceReport report, Dictionary<int, ContinuityResult> continuity)
     {
@@ -299,7 +299,7 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
 
         Findings = report.Findings.Concat(arrival.Findings).ToList();
 
-        // Anche le telecamere a video che non hanno mai dato contatori compaiono in elenco
+        // The cameras on screen that never gave counters appear in the list too
         var measured = report.Streams.ToDictionary(s => s.Channel);
         Streams = _cameras.Select(camera => Row(camera, measured, continuity, culture)).ToList();
 
@@ -316,7 +316,7 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
         Phase = PerformanceTestPhase.Done;
     }
 
-    /// <summary>La riga di una telecamera: come è andata a video e come le arriva il flusso.</summary>
+    /// <summary>The row of a camera: how it went on screen and how its stream arrives.</summary>
     private PerformanceStreamRow Row((int Channel, string Name) camera, Dictionary<int, StreamResult> measured,
         Dictionary<int, ContinuityResult> continuity, CultureInfo culture)
     {
@@ -338,7 +338,7 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
             receivedText);
     }
 
-    /// <summary>Grigio se il flusso arriva già incompleto (i persi sono una conseguenza), altrimenti il livello.</summary>
+    /// <summary>Gray if the stream already arrives incomplete (the lost ones are a consequence), otherwise the level.</summary>
     private static TextTone LostTone(StreamResult stream) => stream.SourceLimited ? TextTone.Muted : stream.Level switch
     {
         PerformanceLevel.Good => TextTone.Primary,
@@ -346,7 +346,7 @@ public sealed partial class PerformanceTestViewModel : ObservableObject, IDispos
         _ => TextTone.Danger
     };
 
-    /// <summary>Testo da copiare: accanto al nome il flusso, in fondo come sono arrivati.</summary>
+    /// <summary>Text to copy: next to the name the stream, at the end how they arrived.</summary>
     private string BuildResultText(PerformanceReport report, ContinuitySummary arrival, Dictionary<int, ContinuityResult> continuity, string gpu)
     {
         var labelled = _cameras.ToDictionary(c => c.Channel, c => $"{c.Name} ({StreamLabel(c.Channel)})");

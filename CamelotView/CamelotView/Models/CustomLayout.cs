@@ -3,25 +3,25 @@ using System.Text.Json.Serialization;
 namespace CamelotView.Models;
 
 /// <summary>
-/// Una disposizione personalizzata: una forma del catalogo (<see cref="LayoutShapes"/>) e la
-/// telecamera di ogni posto, scelte dall'utente. Un posto può restare vuoto, una telecamera può non
-/// comparire, la stessa telecamera non compare due volte (chi legge un file ritoccato a mano tiene
-/// la prima e lascia vuoti gli altri posti).
+/// A custom layout: a shape of the catalog (<see cref="LayoutShapes"/>) and the
+/// camera of each slot, chosen by the user. A slot can stay empty, a camera can be
+/// absent, the same camera does not appear twice (whoever reads a hand-edited file keeps
+/// the first and leaves the other slots empty).
 /// </summary>
 public class CustomLayout
 {
-    /// <summary>Identificativo interno, stabile anche se cambia il nome: finisce nella barra e nella disposizione a video.</summary>
+    /// <summary>Internal id, stable even when the name changes: it ends up in the bar and in the layout on screen.</summary>
     [JsonPropertyName("id")]
     public string Id { get; set; } = string.Empty;
 
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>Identificativo della forma (<see cref="LayoutShape.Id"/>).</summary>
+    /// <summary>Id of the shape (<see cref="LayoutShape.Id"/>).</summary>
     [JsonPropertyName("shape")]
     public string Shape { get; set; } = "2x2";
 
-    /// <summary>Il canale di ogni posto, nell'ordine dei posti della forma; null = posto vuoto.</summary>
+    /// <summary>The channel of each slot, in the order of the shape's slots; null = empty slot.</summary>
     [JsonPropertyName("channels")]
     public List<int?> Channels { get; set; } = new();
 }

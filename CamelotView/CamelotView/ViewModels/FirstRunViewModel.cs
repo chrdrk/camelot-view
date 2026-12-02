@@ -8,29 +8,29 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace CamelotView.ViewModels;
 
-/// <summary>La configurazione iniziale si chiude: salvata («Salva e inizia») o rimandata («Configura più tardi»).</summary>
+/// <summary>The first-run wizard closes: saved ("Save and start") or postponed ("Set up later").</summary>
 public sealed class FirstRunClosingEventArgs(bool saved) : EventArgs
 {
     public bool Saved { get; } = saved;
 }
 
 /// <summary>
-/// La configurazione iniziale: indirizzo, porte e credenziali del registratore, marca e modello
-/// (i modelli di indirizzo RTSP), ricerca dei dispositivi in rete, prova di connessione con il
-/// rilevamento dei canali, numero di telecamere.
+/// The first-run wizard: address, ports and credentials of the recorder, brand and model
+/// (the RTSP address templates), search of the devices on the network, connection test with
+/// channel detection, number of cameras.
 ///
-/// I campi restano testo, come nelle Impostazioni: una porta non valida non è un errore a video,
-/// si usa quella di prima o quella di serie (<see cref="SettingsInput"/>). La configurazione
-/// ricevuta si scrive solo con «Salva e inizia», poi si chiede la chiusura
-/// (<see cref="CloseRequested"/>); il salvataggio su file lo fa chi ha aperto la finestra.
+/// The fields stay text, as in the Settings: an invalid port is not an error on screen,
+/// the previous one or the default one is used (<see cref="SettingsInput"/>). The configuration
+/// received is written only with "Save and start", then closing is requested
+/// (<see cref="CloseRequested"/>); whoever opened the window saves to file.
 ///
-/// Si crea e si usa dal thread dell'interfaccia. Le notizie della ricerca in rete nascono sui
-/// thread del pool e tornano su questo thread attraverso <see cref="Progress{T}"/>, creati
-/// all'avvio della ricerca (vedi <see cref="DiscoveryProgress"/>).
+/// Created and used from the UI thread. The updates of the network search are born on the
+/// pool threads and come back to this thread through <see cref="Progress{T}"/>, created
+/// when the search starts (see <see cref="DiscoveryProgress"/>).
 /// </summary>
 public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
 {
-    /// <summary>Il massimo di telecamere che si possono indicare a mano.</summary>
+    /// <summary>The maximum number of cameras that can be entered by hand.</summary>
     public const int MaxCameras = 64;
 
     private readonly AppConfig _config;
@@ -38,12 +38,12 @@ public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
     private CancellationTokenSource? _scanCts;
 
     /// <summary>
-    /// Il modello scelto per ultimo. Una selezione vuota non lo cancella: la casella non la
-    /// produce a mano, e si salva sempre l'ultimo modello visto dall'utente.
+    /// The model chosen last. An empty selection does not clear it: the box does not
+    /// produce one by hand, and the last model seen by the user is always saved.
     /// </summary>
     private RtspTemplatePreset? _preset;
 
-    /// <summary>Canali letti dal registratore (con i nomi veri) nell'ultima prova riuscita; null se non riuscita.</summary>
+    /// <summary>Channels read from the recorder (with the real names) in the last successful test; null if it failed.</summary>
     private List<ChannelInfo>? _detected;
 
     public FirstRunViewModel(AppConfig config, FirstRunEffects effects)
@@ -51,8 +51,8 @@ public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
         _config = config;
         _effects = effects;
 
-        // Prima i campi, poi il modello: la scelta del modello confronta la porta scritta con
-        // quella della configurazione
+        // The fields first, then the model: choosing the model compares the port typed with
+        // the one of the configuration
         Ip = config.Nvr.Ip;
         RtspPort = config.Nvr.Port.ToString(CultureInfo.InvariantCulture);
         HttpPort = config.Nvr.HttpPort.ToString(CultureInfo.InvariantCulture);
@@ -61,17 +61,17 @@ public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
         CameraCount = config.Cameras.Count.ToString(CultureInfo.InvariantCulture);
         PresetNotes = ScanStatus = string.Empty;
 
-        // Il primo modello (Comelit), quello di serie
+        // The first model (Comelit), the default one
         SelectedPreset = Presets[0];
     }
 
-    /// <summary>Si chiede di chiudere la finestra: con la configurazione scritta o senza.</summary>
+    /// <summary>Asks to close the window: with the configuration written or without.</summary>
     public event EventHandler<FirstRunClosingEventArgs>? CloseRequested;
 
-    /// <summary>«Salva e inizia» senza indirizzo: la finestra avvisa e resta aperta.</summary>
+    /// <summary>"Save and start" without an address: the window warns and stays open.</summary>
     public event EventHandler? AddressMissing;
 
-    // ------------------------------------------------------------------ Campi
+    // ------------------------------------------------------------------ Fields
 
     [ObservableProperty]
     public partial string Ip { get; set; }
@@ -86,12 +86,12 @@ public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
     public partial string User { get; set; }
 
     /// <summary>
-    /// La password come è scritta nel campo. Non avvisa dei cambiamenti: la casella della password
-    /// non si collega ai dati, la finestra la copia di qua e di là a mano.
+    /// The password as typed in the field. It does not notify changes: the password box
+    /// does not support data binding, the window copies it back and forth by hand.
     /// </summary>
     public string Password { get; set; }
 
-    /// <summary>Quante telecamere: lo scrive l'utente o lo compila una prova riuscita.</summary>
+    /// <summary>How many cameras: typed by the user or filled in by a successful test.</summary>
     [ObservableProperty]
     public partial string CameraCount { get; set; }
 
@@ -103,20 +103,20 @@ public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial string PresetNotes { get; private set; }
 
-    // ------------------------------------------------------------------ Ricerca in rete
+    // ------------------------------------------------------------------ Network search
 
-    /// <summary>Gli indirizzi trovati dall'ultima ricerca.</summary>
+    /// <summary>The addresses found by the last search.</summary>
     public ObservableCollection<string> Devices { get; } = [];
 
-    /// <summary>L'indirizzo scelto nell'elenco: finisce nel campo «Indirizzo IP».</summary>
+    /// <summary>The address chosen in the list: it goes into the "IP address" field.</summary>
     [ObservableProperty]
     public partial string? SelectedDevice { get; set; }
 
-    /// <summary>Vero durante una ricerca: la barra di avanzamento si vede.</summary>
+    /// <summary>True during a search: the progress bar is visible.</summary>
     [ObservableProperty]
     public partial bool IsScanning { get; private set; }
 
-    /// <summary>Vero dalla prima ricerca in poi: l'elenco dei dispositivi si vede.</summary>
+    /// <summary>True from the first search on: the device list is visible.</summary>
     [ObservableProperty]
     public partial bool HasScanned { get; private set; }
 
@@ -126,12 +126,12 @@ public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial string ScanStatus { get; private set; }
 
-    // ------------------------------------------------------------------ Prova di connessione
+    // ------------------------------------------------------------------ Connection test
 
-    /// <summary>L'esito della prova di connessione.</summary>
+    /// <summary>The outcome of the connection test.</summary>
     public OutcomeLine TestResult { get; } = new();
 
-    /// <summary>Annulla una ricerca in corso (finestra chiusa).</summary>
+    /// <summary>Cancels a search in progress (window closed).</summary>
     public void Dispose()
     {
         _scanCts?.Cancel();
@@ -147,9 +147,9 @@ public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
         _preset = value;
         PresetNotes = value.Notes;
 
-        // All'apertura la porta è quella della configurazione e resta: una porta salvata diversa
-        // da quella di serie è una scelta dell'utente. Dopo, la porta RTSP segue il modello solo
-        // se era ancora quella del modello precedente
+        // On opening the port is the one of the configuration and it stays: a saved port different
+        // from the default one is a choice of the user. Afterwards, the RTSP port follows the model only
+        // if it was still the one of the previous model
         if (previous != null && SettingsInput.TryParseInt(RtspPort, out var currentPort) && currentPort == previous.DefaultRtspPort)
             RtspPort = value.DefaultRtspPort.ToString(CultureInfo.InvariantCulture);
     }
@@ -160,8 +160,8 @@ public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// «Cerca dispositivi in rete». Disattivato finché la ricerca è in corso; un errore che non sia
-    /// l'annullamento arriva al gestore generale, come quando la ricerca era nel codice della finestra.
+    /// "Find devices on the network". Disabled while the search is in progress; an error other than
+    /// the cancellation reaches the general handler, as when the search was in the window code.
     /// </summary>
     [RelayCommand]
     private async Task ScanAsync()
@@ -175,7 +175,7 @@ public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
         _scanCts?.Dispose();
         var cts = _scanCts = new CancellationTokenSource();
 
-        // Creati qui, sul thread dell'interfaccia: consegnano le notizie su questo thread
+        // Created here, on the UI thread: they deliver the updates on this thread
         var progress = new DiscoveryProgress(
             new Progress<string>(Devices.Add),
             new Progress<int>(percent => ScanPercent = percent),
@@ -186,7 +186,7 @@ public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
         }
         catch (OperationCanceledException)
         {
-            // Ricerca annullata (finestra chiusa)
+            // Search cancelled (window closed)
         }
         finally
         {
@@ -195,9 +195,9 @@ public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// «Testa connessione e rileva canali»: un accesso al registratore (sessione chiusa sempre),
-    /// i canali letti, poi la verifica del video sul primo canale, che risponde anche quando
-    /// l'interfaccia web non c'è. Disattivato finché la prova è in corso.
+    /// "Test connection and detect channels": one login to the recorder (session always closed),
+    /// the channels read, then the video check on the first channel, which answers even when
+    /// there is no web interface. Disabled while the test is in progress.
     /// </summary>
     [RelayCommand]
     private async Task TestConnectionAsync()
@@ -221,8 +221,8 @@ public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
             }
             else
             {
-                // Anche l'elenco: altrimenti «Salva e inizia» salverebbe i canali della prova
-                // precedente, magari fatta su un altro indirizzo
+                // The list too: otherwise "Save and start" would save the channels of the previous
+                // test, perhaps made on another address
                 _detected = null;
                 TestResult.Failed(message);
             }
@@ -232,13 +232,13 @@ public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex) when (ExpectedFailures.IsDeviceRequest(ex))
         {
-            Log.Warning("FirstRun", "Prova di connessione non riuscita", ex);
+            Log.Warning("FirstRun", "Connection test failed", ex);
             _detected = null;
             TestResult.Failed(TextLookup.Format(SetupText.TestError, ex.Message));
         }
     }
 
-    /// <summary>I canali del registratore: si configurano quelli con una telecamera associata, se il registratore lo dice.</summary>
+    /// <summary>The channels of the recorder: those with an assigned camera are configured, if the recorder says so.</summary>
     private async Task ReadChannelsAsync(NvrApiService api, string message)
     {
         var channels = await api.GetChannelsAsync();
@@ -257,12 +257,12 @@ public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
         TestResult.Succeeded(TextLookup.Format(SetupText.ChannelsToConfigure, message, count, outOf));
     }
 
-    /// <summary>Il canale su cui si prova il video: il primo letto dal registratore, altrimenti il primo.</summary>
+    /// <summary>The channel the video is tested on: the first read from the recorder, otherwise the first.</summary>
     private int FirstChannel => _detected is { Count: > 0 } list ? list[0].Channel : 1;
 
     /// <summary>
-    /// Il registratore come risulta dai campi (non ancora salvati): porte 554 e 80 se non valide,
-    /// i modelli di indirizzo del modello scelto.
+    /// The recorder as the fields describe it (not saved yet): ports 554 and 80 if invalid,
+    /// the address templates of the chosen model.
     /// </summary>
     private AppConfig Target(string ip) => new()
     {
@@ -278,11 +278,11 @@ public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
         RtspUrlTemplateSub = _preset?.SubTemplate ?? _config.RtspUrlTemplateSub
     };
 
-    // ------------------------------------------------------------------ Chiusura
+    // ------------------------------------------------------------------ Closing
 
     /// <summary>
-    /// «Salva e inizia»: senza indirizzo avvisa e non chiude; altrimenti scrive i campi nella
-    /// configurazione ricevuta e chiede la chiusura con salvataggio.
+    /// "Save and start": without an address it warns and does not close; otherwise it writes the
+    /// fields into the configuration received and asks to close with saving.
     /// </summary>
     [RelayCommand]
     private void Start()
@@ -299,11 +299,11 @@ public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
         CloseRequested?.Invoke(this, new FirstRunClosingEventArgs(saved: true));
     }
 
-    /// <summary>«Configura più tardi»: la configurazione non viene toccata.</summary>
+    /// <summary>"Set up later": the configuration is not touched.</summary>
     [RelayCommand]
     private void Skip() => CloseRequested?.Invoke(this, new FirstRunClosingEventArgs(saved: false));
 
-    /// <summary>Indirizzo, porte (una non valida lascia quella di prima), credenziali e modelli di indirizzo.</summary>
+    /// <summary>Address, ports (an invalid one leaves the previous one), credentials and address templates.</summary>
     private void ApplyRecorder(string ip)
     {
         _config.Nvr.Ip = ip;
@@ -320,11 +320,11 @@ public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Le telecamere: l'elenco letto dal registratore, se la prova è riuscita (con i nomi veri);
-    /// altrimenti il numero indicato a mano, perché i registratori di altre marche non rispondono
-    /// alla prova. Un numero cambiato a mano dopo la prova vince sull'elenco. Un numero non valido
-    /// (o oltre <see cref="MaxCameras"/>), o uguale alle telecamere che ci sono già, senza elenco
-    /// letto, lascia l'elenco com'è.
+    /// The cameras: the list read from the recorder, if the test succeeded (with the real names);
+    /// otherwise the number entered by hand, because recorders of other brands do not answer
+    /// the test. A number changed by hand after the test wins over the list. An invalid number
+    /// (or above <see cref="MaxCameras"/>), or equal to the cameras already there, without a list
+    /// read, leaves the list as it is.
     /// </summary>
     private void ApplyCameras()
     {
@@ -342,7 +342,7 @@ public sealed partial class FirstRunViewModel : ObservableObject, IDisposable
             {
                 Channel = c.Channel,
                 Name = string.IsNullOrWhiteSpace(c.Name) ? $"Camera {c.Channel}" : c.Name,
-                // Il nome letto dal registratore si ricorda: finché l'utente non lo cambia, segue i cambi fatti là
+                // The name read from the recorder is remembered: until the user changes it, it follows the changes made there
                 RecorderName = fromRecorder && !CameraListSync.IsDefaultName(c.Name, c.Channel) ? c.Name.Trim() : string.Empty,
                 Enabled = true,
                 Position = idx

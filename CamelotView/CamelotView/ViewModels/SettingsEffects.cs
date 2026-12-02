@@ -4,17 +4,17 @@ using CamelotView.Services;
 namespace CamelotView.ViewModels;
 
 /// <summary>
-/// Ciò che le Impostazioni fanno fuori dal programma: rete, file, collegamento in Esecuzione
-/// automatica, suoni, altri programmi. Il codice della vista passa le funzioni vere, le prove
-/// funzioni finte: così un test non crea collegamenti né suona né apre finestre.
+/// What the Settings do outside the program: network, files, shortcut in the Windows Startup
+/// folder, sounds, other programs. The view code passes the real functions, the tests
+/// fake ones: so a test creates no shortcuts, plays nothing and opens no windows.
 /// </summary>
-/// <param name="OpenRecorder">La sessione con il registratore della configurazione data, inizializzata e senza accesso fatto.</param>
-/// <param name="CheckVideo">La verifica del video (RTSP DESCRIBE, nessuna sessione) di un canale: la frase per l'utente.</param>
-/// <param name="SaveDiagnosticsReport">Scrive il rapporto di diagnostica nella cartella dei log e ne restituisce il percorso.</param>
-/// <param name="OpenWithShell">Apre un file o una cartella con il programma associato. Può lanciare gli errori di <see cref="ExpectedFailures.IsProcessStart"/>.</param>
-/// <param name="IsAutostartEnabled">Vero se il collegamento in Esecuzione automatica esiste.</param>
-/// <param name="SetAutostart">Crea (true) o toglie (false) il collegamento; null se riuscito, altrimenti il motivo.</param>
-/// <param name="PlaySoundPreview">Suona il file (vuoto = suono predefinito) al volume dato; null se riuscito, altrimenti il motivo.</param>
+/// <param name="OpenRecorder">The session with the recorder of the given configuration, initialized and not logged in.</param>
+/// <param name="CheckVideo">The video check (RTSP DESCRIBE, no session) of a channel: the sentence for the user.</param>
+/// <param name="SaveDiagnosticsReport">Writes the diagnostics report in the log folder and returns its path.</param>
+/// <param name="OpenWithShell">Opens a file or a folder with the associated program. It can throw the errors of <see cref="ExpectedFailures.IsProcessStart"/>.</param>
+/// <param name="IsAutostartEnabled">True if the shortcut in the Startup folder exists.</param>
+/// <param name="SetAutostart">Creates (true) or removes (false) the shortcut; null if it succeeded, otherwise the reason.</param>
+/// <param name="PlaySoundPreview">Plays the file (empty = default sound) at the given volume; null if it succeeded, otherwise the reason.</param>
 public sealed record SettingsEffects(
     Func<AppConfig, NvrApiService> OpenRecorder,
     Func<AppConfig, int, CancellationToken, Task<string>> CheckVideo,

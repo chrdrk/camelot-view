@@ -3,17 +3,17 @@ using CamelotView.Localization;
 namespace CamelotView.Models;
 
 /// <summary>
-/// Tipo di registrazione come lo codifica il firmware antsvision (bitmask,
-/// costanti <c>trigBy*</c> della web UI). Un segmento può avere più bit
-/// (es. 3 = continua + movimento).
+/// Recording type as the antsvision firmware encodes it (bitmask,
+/// <c>trigBy*</c> constants of the web UI). A segment can have several bits
+/// (e.g. 3 = continuous + motion).
 /// </summary>
 [Flags]
 public enum RecordingType
 {
     None = 0,
-    Regular = 0x1,        // registrazione continua/programmata
-    Motion = 0x2,         // rilevamento movimento
-    Alarm = 0x4,          // ingresso allarme
+    Regular = 0x1,        // continuous/scheduled recording
+    Motion = 0x2,         // motion detection
+    Alarm = 0x4,          // alarm input
     Counter = 0x8,
     LineCross = 0x10,
     Region = 0x20,
@@ -30,17 +30,17 @@ public enum RecordingType
 }
 
 /// <summary>
-/// Un intervallo di registrazione presente sull'NVR per un canale in un giorno.
+/// A recording interval present on the NVR for a channel on a day.
 /// </summary>
 public class RecordingSegment
 {
-    /// <summary>Canale 1-based.</summary>
+    /// <summary>1-based channel.</summary>
     public int Channel { get; set; }
     public string ChannelName { get; set; } = string.Empty;
     public DateOnly Date { get; set; }
-    /// <summary>Inizio come offset dalla mezzanotte.</summary>
+    /// <summary>Start as an offset from midnight.</summary>
     public TimeSpan Start { get; set; }
-    /// <summary>Fine come offset dalla mezzanotte (inclusiva, max 23:59:59).</summary>
+    /// <summary>End as an offset from midnight (inclusive, max 23:59:59).</summary>
     public TimeSpan End { get; set; }
     public RecordingType Type { get; set; }
 
@@ -48,7 +48,7 @@ public class RecordingSegment
     public DateTime StartDateTime => Date.ToDateTime(TimeOnly.FromTimeSpan(Start));
     public DateTime EndDateTime => Date.ToDateTime(TimeOnly.FromTimeSpan(End));
 
-    /// <summary>Etichetta leggibile del tipo (es. "Movimento", "Continua + Movimento").</summary>
+    /// <summary>Readable label of the type (e.g. "Motion", "Continuous + Motion").</summary>
     public string TypeLabel => DescribeType(Type);
 
     public static string DescribeType(RecordingType t)

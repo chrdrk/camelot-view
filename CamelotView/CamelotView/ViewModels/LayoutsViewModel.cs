@@ -8,14 +8,14 @@ using CommunityToolkit.Mvvm.Input;
 namespace CamelotView.ViewModels;
 
 /// <summary>
-/// La pagina «Disposizioni»: l'elenco di tutte le disposizioni (automatiche, fotografie,
-/// personalizzate) con la barra del dal vivo, le azioni sull'elenco e l'editor delle
-/// personalizzate. Le azioni sull'elenco (barra, ordine, eliminazione, nuova fotografia) valgono
-/// subito; l'editor lavora su una copia che vale da «Salva».
+/// The "Layouts" page: the list of all the layouts (built-in, named,
+/// custom) with the live view bar, the actions on the list and the editor of the
+/// custom layouts. The actions on the list (bar, order, deletion, new named layout) take effect
+/// at once; the editor works on a copy that takes effect from "Save".
 ///
-/// La disposizione a video la tiene <see cref="LiveLayoutViewModel"/>: «Salva la disposizione a
-/// video» passa da lui, e tornando al dal vivo lui rivede ciò che qui è stato cambiato o eliminato.
-/// Si crea e si usa dal thread dell'interfaccia.
+/// The layout on screen is held by <see cref="LiveLayoutViewModel"/>: "Save the layout on
+/// screen" goes through it, and on returning to the live view it reviews what was changed or deleted here.
+/// Created and used from the UI thread.
 /// </summary>
 public sealed partial class LayoutsViewModel : ObservableObject
 {
@@ -24,10 +24,10 @@ public sealed partial class LayoutsViewModel : ObservableObject
     private readonly LiveLayoutViewModel _live;
     private readonly LayoutsEffects _effects;
 
-    /// <param name="config">La configurazione: le disposizioni e la barra.</param>
-    /// <param name="save">Scrive la configurazione su disco.</param>
-    /// <param name="live">Lo stato del dal vivo, per fotografarlo.</param>
-    /// <param name="effects">Le domande all'utente.</param>
+    /// <param name="config">The configuration: the layouts and the bar.</param>
+    /// <param name="save">Writes the configuration to disk.</param>
+    /// <param name="live">The state of the live view, to take a snapshot of it.</param>
+    /// <param name="effects">The questions to the user.</param>
     public LayoutsViewModel(AppConfig config, Action save, LiveLayoutViewModel live, LayoutsEffects effects)
     {
         _config = config;
@@ -36,7 +36,7 @@ public sealed partial class LayoutsViewModel : ObservableObject
         _effects = effects;
     }
 
-    /// <summary>Tutte le disposizioni: prima quelle della barra nel loro ordine, poi le altre.</summary>
+    /// <summary>All the layouts: first those of the bar in their order, then the others.</summary>
     public ObservableCollection<LayoutEntryViewModel> Entries { get; } = new();
 
     [ObservableProperty]
@@ -44,7 +44,7 @@ public sealed partial class LayoutsViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(DuplicateCommand), nameof(DeleteCommand))]
     public partial LayoutEntryViewModel? Selected { get; set; }
 
-    /// <summary>L'editor aperto (una personalizzata selezionata, o una nuova), null se nessuno.</summary>
+    /// <summary>The open editor (a selected custom layout, or a new one), null if none.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasEditor), nameof(ShowsInfo))]
     [NotifyCanExecuteChangedFor(nameof(SaveEditorCommand), nameof(CancelEditorCommand))]
@@ -52,10 +52,10 @@ public sealed partial class LayoutsViewModel : ObservableObject
 
     public bool HasEditor => Editor != null;
 
-    /// <summary>Vero quando è selezionata una disposizione che non si modifica qui: se ne mostra la spiegazione.</summary>
+    /// <summary>True when a layout that is not edited here is selected: its explanation is shown.</summary>
     public bool ShowsInfo => Editor == null && Selected != null;
 
-    /// <summary>Cosa si può fare con la disposizione selezionata, se non è una personalizzata.</summary>
+    /// <summary>What can be done with the selected layout, if it is not a custom one.</summary>
     public string SelectedInfo => Selected?.Entry.Kind switch
     {
         LayoutSpecies.Automatic => LayoutsText.InfoAutomatic,
@@ -63,16 +63,16 @@ public sealed partial class LayoutsViewModel : ObservableObject
         _ => string.Empty,
     };
 
-    /// <summary>Quante disposizioni ci sono nella barra.</summary>
+    /// <summary>How many layouts are in the bar.</summary>
     [ObservableProperty]
     public partial string BarSummary { get; private set; } = string.Empty;
 
-    /// <summary>L'esito dell'ultima azione.</summary>
+    /// <summary>The outcome of the last action.</summary>
     public StatusLine Message { get; } = new();
 
-    // ------------------------------------------------------------------ caricamento
+    // ------------------------------------------------------------------ loading
 
-    /// <summary>Entrando nella pagina: l'elenco dalla configurazione, nessuna selezione, nessun editor.</summary>
+    /// <summary>Entering the page: the list from the configuration, no selection, no editor.</summary>
     public void Load()
     {
         Editor = null;
@@ -83,8 +83,8 @@ public sealed partial class LayoutsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Riallinea l'elenco alla configurazione senza rifarlo: le righe che restano sono le stesse
-    /// (selezione ed editor restano), quelle tolte spariscono, le nuove entrano al loro posto.
+    /// Realigns the list with the configuration without rebuilding it: the rows that stay are the same
+    /// (selection and editor stay), the removed ones disappear, the new ones go into their place.
     /// </summary>
     private void Refresh()
     {
@@ -113,20 +113,20 @@ public sealed partial class LayoutsViewModel : ObservableObject
 
     private LayoutEntryViewModel? Row(string key) => Entries.FirstOrDefault(r => LayoutCatalog.SameKey(r.Key, key));
 
-    // ------------------------------------------------------------------ selezione
+    // ------------------------------------------------------------------ selection
 
     partial void OnSelectedChanged(LayoutEntryViewModel? value)
     {
-        // La riga dell'editor già aperto (dopo un salvataggio, o riallineando l'elenco): l'editor resta
+        // The row of the editor already open (after a save, or when realigning the list): the editor stays
         if (value != null && Editor?.Key == value.Key) return;
 
         var custom = value == null ? null : LayoutCatalog.FindCustom(_config, value.Key);
         Editor = custom == null ? null : CustomLayoutEditorViewModel.For(custom, _config.Cameras);
     }
 
-    // ------------------------------------------------------------------ barra
+    // ------------------------------------------------------------------ bar
 
-    /// <summary>La spunta «Nella barra del dal vivo» di una riga.</summary>
+    /// <summary>The "In the live view bar" tick of a row.</summary>
     [RelayCommand]
     private void ToggleBar(LayoutEntryViewModel? row)
     {
@@ -141,7 +141,7 @@ public sealed partial class LayoutsViewModel : ObservableObject
             Message.Set(TextLookup.Format(LayoutsText.BarFull, LayoutCatalog.MaxInBar), error: true);
         }
         Refresh();
-        // La casella si è già girata da sé al clic: torna allo stato del modello anche quando non cambia
+        // The check box has already flipped by itself on the click: it goes back to the model state even when it does not change
         row.AnnounceInBar();
     }
 
@@ -158,9 +158,9 @@ public sealed partial class LayoutsViewModel : ObservableObject
         Refresh();
     }
 
-    // ------------------------------------------------------------------ azioni sull'elenco
+    // ------------------------------------------------------------------ actions on the list
 
-    /// <summary>«Nuova»: l'editor di una personalizzata 2×2 con le prime telecamere visibili; si salva con «Salva».</summary>
+    /// <summary>"New": the editor of a 2×2 custom layout with the first visible cameras; it is saved with "Save".</summary>
     [RelayCommand]
     private void New()
     {
@@ -169,8 +169,8 @@ public sealed partial class LayoutsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// «Duplica»: una personalizzata nuova a partire da quella selezionata; da un'automatica o da una
-    /// fotografia prende la forma del catalogo più vicina e le stesse telecamere nello stesso ordine.
+    /// "Duplicate": a new custom layout starting from the selected one; from a built-in or a
+    /// named layout it takes the nearest catalog shape and the same cameras in the same order.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanDuplicate))]
     private void Duplicate()
@@ -197,7 +197,7 @@ public sealed partial class LayoutsViewModel : ObservableObject
         Message.Set(LayoutsText.ChooseShapeAndCameras);
     }
 
-    /// <summary>«Elimina»: una personalizzata o una fotografia, dopo la conferma. Le automatiche restano.</summary>
+    /// <summary>"Delete": a custom or a named layout, after confirmation. The built-in ones stay.</summary>
     [RelayCommand(CanExecute = nameof(CanDelete))]
     private void Delete()
     {
@@ -207,7 +207,7 @@ public sealed partial class LayoutsViewModel : ObservableObject
 
         if (!LayoutCatalog.Remove(_config, Selected.Key)) return;
         _save();
-        Log.Info("Disposizioni", $"Eliminata «{name}»");
+        Log.Info("Disposizioni", $"Deleted \"{name}\"");
         Selected = null;
         Refresh();
         Message.Set(TextLookup.Format(LayoutsText.Deleted, name));
@@ -216,9 +216,9 @@ public sealed partial class LayoutsViewModel : ObservableObject
     private bool CanDelete() => Selected is { IsAutomatic: false };
 
     /// <summary>
-    /// «Salva la disposizione a video»: una fotografia di ciò che il dal vivo mostrava. Un nome già
-    /// usato da un'altra fotografia la sostituisce, dopo la conferma; quello di una disposizione
-    /// di un'altra specie no.
+    /// "Save the layout on screen": a snapshot of what the live view was showing. A name already
+    /// used by another named layout replaces it, after confirmation; that of a layout
+    /// of another kind does not.
     /// </summary>
     [RelayCommand]
     private void SavePhoto()
@@ -244,7 +244,7 @@ public sealed partial class LayoutsViewModel : ObservableObject
 
     // ------------------------------------------------------------------ editor
 
-    /// <summary>«Salva» dell'editor: scrive la personalizzata in configurazione (nuova o sostituita).</summary>
+    /// <summary>"Save" of the editor: writes the custom layout into the configuration (new or replaced).</summary>
     [RelayCommand(CanExecute = nameof(HasEditor))]
     private void SaveEditor()
     {
@@ -270,7 +270,7 @@ public sealed partial class LayoutsViewModel : ObservableObject
         layout.Shape = editor.Shape.Id;
         layout.Channels = editor.Channels;
         _save();
-        Log.Info("Disposizioni", $"Salvata «{name}»: forma {layout.Shape}, telecamere {string.Join(",", layout.Channels.Select(c => c?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-"))}");
+        Log.Info("Disposizioni", $"Saved \"{name}\": shape {layout.Shape}, cameras {string.Join(",", layout.Channels.Select(c => c?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-"))}");
 
         Editor = CustomLayoutEditorViewModel.For(layout, _config.Cameras);
         Refresh();
@@ -278,7 +278,7 @@ public sealed partial class LayoutsViewModel : ObservableObject
         Message.Set(TextLookup.Format(LayoutsText.Saved, name));
     }
 
-    /// <summary>«Annulla» dell'editor: una nuova sparisce, una salvata torna com'era.</summary>
+    /// <summary>"Cancel" of the editor: a new one disappears, a saved one goes back to how it was.</summary>
     [RelayCommand(CanExecute = nameof(HasEditor))]
     private void CancelEditor()
     {

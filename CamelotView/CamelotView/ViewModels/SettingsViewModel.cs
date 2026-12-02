@@ -7,19 +7,19 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace CamelotView.ViewModels;
 
-/// <summary>Le Impostazioni si chiudono: con o senza salvataggio.</summary>
+/// <summary>The Settings close: with or without saving.</summary>
 public sealed class SettingsCloseEventArgs(bool save, bool nvrChanged, bool stayOpen = false) : EventArgs
 {
     public bool Save { get; } = save;
 
-    /// <summary>True per «Salva»: si salva e si resta nelle Impostazioni.</summary>
+    /// <summary>True for "Save": it saves and stays in the Settings.</summary>
     public bool StayOpen { get; } = stayOpen;
 
-    /// <summary>True se la configurazione NVR (ip/porte/credenziali/canali/template) è cambiata.</summary>
+    /// <summary>True if the NVR configuration (ip/ports/credentials/channels/templates) has changed.</summary>
     public bool NvrChanged { get; } = nvrChanged;
 }
 
-/// <summary>Il campo che ha fermato un salvataggio: la vista ci porta l'utente (scheda e fuoco).</summary>
+/// <summary>The field that stopped a save: the view takes the user there (tab and focus).</summary>
 public enum SettingsField
 {
     ScheduledExitTime,
@@ -31,24 +31,24 @@ public sealed class SettingsRejectedEventArgs(SettingsField field) : EventArgs
     public SettingsField Field { get; } = field;
 }
 
-/// <summary>Una voce della scelta della lingua: il codice da scrivere nella configurazione (null = come Windows) e il nome a video.</summary>
+/// <summary>An item of the language choice: the code to write in the configuration (null = same as Windows) and the name on screen.</summary>
 public sealed record LanguageOption(string? Code, string Name)
 {
     public override string ToString() => Name;
 }
 
 /// <summary>
-/// La pagina «Impostazioni»: una copia di lavoro della configurazione, divisa nelle schede NVR,
-/// Telecamere (<see cref="CameraList"/>), Rilevamento movimento, Avvio e chiusura, Avanzate.
+/// The "Settings" page: a working copy of the configuration, split into the tabs NVR,
+/// Cameras (<see cref="CameraList"/>), Motion detection, Startup and exit, Advanced.
 ///
-/// La regola della pagina: <b>vale da «Salva», con «Annulla» non cambia niente</b>. Il modello
-/// copia i valori con <see cref="Load"/> e li scrive nella configurazione solo con
-/// <see cref="SaveTo"/>, che la vista chiama dopo la chiusura con salvataggio. I campi numerici
-/// restano testo: un valore non valido non è un errore a video, al salvataggio resta quello di
-/// prima (convalida tollerante, <see cref="SettingsInput"/>).
+/// The rule of the page: <b>it takes effect from "Save", with "Cancel" nothing changes</b>. The model
+/// copies the values with <see cref="Load"/> and writes them into the configuration only with
+/// <see cref="SaveTo"/>, which the view calls after closing with save. The numeric fields
+/// stay text: an invalid value is not an error on screen, on save the previous one
+/// stays (tolerant validation, <see cref="SettingsInput"/>).
 ///
-/// I comandi verso il registratore stanno in <see cref="Recorder"/>. Si usa dal thread
-/// dell'interfaccia.
+/// The commands to the recorder live in <see cref="Recorder"/>. Used from the
+/// UI thread.
 /// </summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
@@ -69,15 +69,15 @@ public sealed partial class SettingsViewModel : ObservableObject
         ScheduledExitTime = string.Empty;
         PresetNotes = string.Empty;
 
-        // «Come Windows», poi le lingue dell'interfaccia, ognuna con il nome nella sua lingua
+        // "Same as Windows", then the interface languages, each with its name in its own language
         Languages = [new LanguageOption(null, SettingsText.LanguageSameAsWindows), .. AppLanguage.Supported.Select(code => new LanguageOption(code, NativeName(code)))];
         SelectedLanguage = Languages[0];
     }
 
-    /// <summary>Si chiede di chiudere le Impostazioni («Salva» accettato o «Annulla»).</summary>
+    /// <summary>Asks to close the Settings ("Save" accepted or "Cancel").</summary>
     public event EventHandler<SettingsCloseEventArgs>? CloseRequested;
 
-    /// <summary>«Salva» rifiutato: il campo da correggere.</summary>
+    /// <summary>"Save" refused: the field to fix.</summary>
     public event EventHandler<SettingsRejectedEventArgs>? SaveRejected;
 
     public CameraListViewModel CameraList { get; }
@@ -99,41 +99,41 @@ public sealed partial class SettingsViewModel : ObservableObject
     public partial string NvrUser { get; set; }
 
     /// <summary>
-    /// La password come è scritta nel campo. Non avvisa dei cambiamenti: la casella della password
-    /// non si collega ai dati, la vista la copia di qua e di là a mano.
+    /// The password as typed in the field. It does not notify changes: the password box
+    /// does not support data binding, the view copies it back and forth by hand.
     /// </summary>
     public string NvrPassword { get; set; } = string.Empty;
 
-    // ------------------------------------------------------------------ Rilevamento movimento
+    // ------------------------------------------------------------------ Motion detection
 
-    /// <summary>«metadata» (eventi del registratore) o «pixel» (analisi dei fotogrammi): il Tag delle voci.</summary>
+    /// <summary>"metadata" (recorder events) or "pixel" (frame analysis): the Tag of the items.</summary>
     [ObservableProperty]
     public partial string MotionMode { get; set; }
 
     [ObservableProperty]
     public partial bool SoundEnabled { get; set; }
 
-    /// <summary>Percorso del file WAV; vuoto = suono predefinito.</summary>
+    /// <summary>Path of the WAV file; empty = default sound.</summary>
     [ObservableProperty]
     public partial string SoundFile { get; set; }
 
     [ObservableProperty]
     public partial double SoundVolume { get; set; }
 
-    /// <summary>Secondi minimi fra due avvisi, come testo.</summary>
+    /// <summary>Minimum seconds between two alerts, as text.</summary>
     [ObservableProperty]
     public partial string SoundInterval { get; set; }
 
-    /// <summary>Perché la prova del suono non è riuscita; vuoto = nessun errore.</summary>
+    /// <summary>Why the sound test failed; empty = no error.</summary>
     [ObservableProperty]
     public partial string SoundMessage { get; private set; }
 
-    // ------------------------------------------------------------------ Avvio e chiusura
+    // ------------------------------------------------------------------ Startup and exit
 
-    /// <summary>Le voci della scelta della lingua: «Come Windows» e poi <see cref="AppLanguage.Supported"/>.</summary>
+    /// <summary>The items of the language choice: "Same as Windows" and then <see cref="AppLanguage.Supported"/>.</summary>
     public IReadOnlyList<LanguageOption> Languages { get; }
 
-    /// <summary>La lingua scelta; vale dal prossimo avvio. Null conta come «Come Windows».</summary>
+    /// <summary>The chosen language; it takes effect from the next start-up. Null counts as "Same as Windows".</summary>
     [ObservableProperty]
     public partial LanguageOption? SelectedLanguage { get; set; }
 
@@ -143,7 +143,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial string AutostartDelay { get; set; }
 
-    /// <summary>Il collegamento in Esecuzione automatica non è stato cambiato: il motivo. Vuoto = nessun errore.</summary>
+    /// <summary>The shortcut in the Startup folder was not changed: the reason. Empty = no error.</summary>
     [ObservableProperty]
     public partial string AutostartError { get; private set; }
 
@@ -156,7 +156,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial bool TitleBarAtBottom { get; set; }
 
-    /// <summary>La chiusura programmata; spenta, orario e «Spegni anche il PC» restano disattivati.</summary>
+    /// <summary>The scheduled exit; when off, time and "Also shut down the PC" stay disabled.</summary>
     [ObservableProperty]
     public partial bool ScheduledExitEnabled { get; set; }
 
@@ -167,17 +167,17 @@ public sealed partial class SettingsViewModel : ObservableObject
     public partial bool ShutdownPc { get; set; }
 
     /// <summary>
-    /// Mostra «Orario non valido»: si aggiorna mentre si scrive l'orario e quando «Salva» lo
-    /// rifiuta; all'apertura è spento.
+    /// Shows "Invalid time": it updates while the time is typed and when "Save"
+    /// refuses it; at opening it is off.
     /// </summary>
     [ObservableProperty]
     public partial bool ShowScheduledExitTimeError { get; private set; }
 
-    // ------------------------------------------------------------------ Avanzate
+    // ------------------------------------------------------------------ Advanced
 
     public IReadOnlyList<RtspTemplatePreset> Presets { get; } = RtspTemplatePresets.All;
 
-    /// <summary>Il preset scelto: sceglierlo riempie i modelli di URL. All'apertura nessuno.</summary>
+    /// <summary>The chosen preset: choosing it fills in the URL templates. At opening none.</summary>
     [ObservableProperty]
     public partial RtspTemplatePreset? SelectedPreset { get; set; }
 
@@ -193,9 +193,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial string UrlTemplatePlayback { get; set; }
 
-    // ------------------------------------------------------------------ Caricamento e salvataggio
+    // ------------------------------------------------------------------ Loading and saving
 
-    /// <summary>Copia la configurazione nei campi. La configurazione non viene toccata.</summary>
+    /// <summary>Copies the configuration into the fields. The configuration is not touched.</summary>
     public void Load(AppConfig config)
     {
         _original = config;
@@ -218,7 +218,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         SoundInterval = config.MotionSound.MinIntervalSeconds.ToString(CultureInfo.InvariantCulture);
         SoundMessage = string.Empty;
 
-        // Un valore sconosciuto (o «auto») nel file vale «Come Windows»
+        // An unknown value (or "auto") in the file counts as "Same as Windows"
         var language = AppLanguage.Normalize(config.Language);
         SelectedLanguage = Languages.FirstOrDefault(o => o.Code == language) ?? Languages[0];
         AutostartEnabled = _effects.IsAutostartEnabled();
@@ -232,18 +232,18 @@ public sealed partial class SettingsViewModel : ObservableObject
         ShutdownPc = config.ScheduledExit.ShutdownPc;
         ShowScheduledExitTimeError = false;
 
-        // Non mostrare un preset stantio: l'utente sceglie esplicitamente
+        // Do not show a stale preset: the user chooses explicitly
         SelectedPreset = null;
         PresetNotes = string.Empty;
     }
 
     /// <summary>
-    /// Scrive i campi nella configurazione (chiamata dopo la chiusura con «Salva»). Ritorna true se
-    /// la configurazione NVR (ip/porte/credenziali/canali/template) è cambiata.
+    /// Writes the fields into the configuration (called after closing with "Save"). Returns true if
+    /// the NVR configuration (ip/ports/credentials/channels/templates) has changed.
     /// </summary>
     public bool SaveTo(AppConfig config)
     {
-        // Il confronto va fatto PRIMA di scrivere i valori
+        // The comparison must be made BEFORE writing the values
         var nvrChanged = IsNvrChanged(config);
 
         config.Nvr.Ip = NvrIp.Trim();
@@ -252,14 +252,14 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (SettingsInput.TryParsePort(NvrRtspPort, out var rtspPort)) config.Nvr.Port = rtspPort;
         if (SettingsInput.TryParsePort(NvrHttpPort, out var httpPort)) config.Nvr.HttpPort = httpPort;
 
-        // Template: vuoti restano vuoti, il ripiego lo fa AppConfig.GetRtspUrl
+        // Templates: empty ones stay empty, AppConfig.GetRtspUrl does the fallback
         config.RtspUrlTemplate = UrlTemplateMain.Trim();
         config.RtspUrlTemplateSub = UrlTemplateSub.Trim();
         config.RtspPlaybackTemplate = UrlTemplatePlayback.Trim();
 
         config.MotionDetectionMode = MotionMode == "pixel" ? "pixel" : "metadata";
 
-        // Avviso sonoro (intervallo non valido: resta quello di prima)
+        // Sound alert (invalid interval: the previous one stays)
         config.MotionSound.Enabled = SoundEnabled;
         config.MotionSound.File = SoundFile.Trim();
         config.MotionSound.Volume = (int)Math.Round(SoundVolume);
@@ -268,17 +268,17 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         SaveStartup(config);
 
-        // Telecamere: elenco, opzioni e numero di canali (un riallineamento al registratore può
-        // aver aggiunto o tolto canali anche in mezzo alla numerazione)
+        // Cameras: list, options and number of channels (a resync with the recorder may
+        // have added or removed channels also in the middle of the numbering)
         CameraList.ApplyTo(config);
         return nvrChanged;
     }
 
-    /// <summary>Avvio con Windows, tutto schermo, aspetto dei riquadri e chiusura programmata.</summary>
+    /// <summary>Start with Windows, full screen, look of the tiles and scheduled exit.</summary>
     private void SaveStartup(AppConfig config)
     {
-        // Lingua: si scrive solo se la scelta è cambiata, così un valore che vale già
-        // «Come Windows» («auto», sconosciuto) resta com'è nel file
+        // Language: it is written only if the choice has changed, so a value that already counts as
+        // "Same as Windows" ("auto", unknown) stays as it is in the file
         var language = SelectedLanguage?.Code;
         if (language != AppLanguage.Normalize(config.Language))
             config.Language = language;
@@ -286,7 +286,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (SettingsInput.TryParseInt(AutostartDelay, out var delay))
             config.AutostartDelaySeconds = Math.Clamp(delay, 0, 600);
 
-        // Avvio automatico: collegamento in Esecuzione automatica (indipendente dal tutto schermo)
+        // Start with Windows: shortcut in the Startup folder (independent of full screen)
         if (AutostartEnabled != _effects.IsAutostartEnabled())
         {
             var error = _effects.SetAutostart(AutostartEnabled);
@@ -304,17 +304,17 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
         else
         {
-            // Orario non valido: non si attiva una chiusura a orario ignoto
-            // («Salva» blocca già il salvataggio, questa è una rete di sicurezza)
+            // Invalid time: an exit at an unknown time is not enabled
+            // ("Save" already blocks the save, this is a safety net)
             if (ScheduledExitEnabled)
-                Log.Warning("Settings", $"Orario chiusura programmata non valido «{ScheduledExitTime}»: pianificazione disattivata");
+                Log.Warning("Settings", $"Invalid scheduled exit time \"{ScheduledExitTime}\": schedule disabled");
             config.ScheduledExit.Enabled = false;
         }
     }
 
     /// <summary>
-    /// Vero se i campi del registratore (indirizzo, porte, credenziali, modelli di URL del video,
-    /// canali) sono diversi dalla configurazione data. Il modello di URL della riproduzione non conta.
+    /// True if the recorder fields (address, ports, credentials, video URL templates,
+    /// channels) differ from the given configuration. The playback URL template does not count.
     /// </summary>
     private bool IsNvrChanged(AppConfig config)
     {
@@ -331,7 +331,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         return CameraList.ChannelsDifferFrom(config);
     }
 
-    /// <summary>Il nome di una lingua nella lingua stessa, con l'iniziale maiuscola («English», «Italiano»).</summary>
+    /// <summary>The name of a language in the language itself, with a capital initial ("English", "Italiano").</summary>
     private static string NativeName(string code)
     {
         var culture = CultureInfo.GetCultureInfo(code);
@@ -339,7 +339,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         return name.Length == 0 ? code : culture.TextInfo.ToUpper(name[0]) + name[1..];
     }
 
-    /// <summary>Il registratore come risulta dai campi, per i comandi che ci parlano.</summary>
+    /// <summary>The recorder as the fields describe it, for the commands that talk to it.</summary>
     private AppConfig RecorderTarget() => new()
     {
         Nvr = new NvrConfig
@@ -354,7 +354,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         RtspUrlTemplateSub = UrlTemplateSub.Trim()
     };
 
-    /// <summary>Vero se l'orario è valido oppure se la chiusura programmata è spenta (il campo non si usa).</summary>
+    /// <summary>True if the time is valid or if the scheduled exit is off (the field is not used).</summary>
     private bool IsScheduledTimeValid() =>
         !ScheduledExitEnabled || ScheduledExitConfig.TryParseTime(ScheduledExitTime, out _);
 
@@ -368,21 +368,21 @@ public sealed partial class SettingsViewModel : ObservableObject
         UrlTemplateSub = value.SubTemplate;
         PresetNotes = value.Notes;
 
-        // La porta RTSP cambia solo se il preset ne vuole un'altra (caso Foscam: 88)
+        // The RTSP port changes only if the preset wants another one (Foscam case: 88)
         if (SettingsInput.TryParsePort(NvrRtspPort, out var currentPort) && currentPort != value.DefaultRtspPort)
             NvrRtspPort = value.DefaultRtspPort.ToString(CultureInfo.InvariantCulture);
     }
 
-    // ------------------------------------------------------------------ Comandi
+    // ------------------------------------------------------------------ Commands
 
     /// <summary>
-    /// «Salva e torna al live»: rifiutato se l'orario della chiusura programmata o un IP diretto
-    /// non sono validi (la vista porta al campo); altrimenti chiede la chiusura con salvataggio.
+    /// "Save and return to Live": refused if the scheduled exit time or a direct IP
+    /// is not valid (the view goes to the field); otherwise it asks to close with save.
     /// </summary>
     [RelayCommand]
     private void Save() => RequestSave(stayOpen: false);
 
-    /// <summary>«Salva»: come sopra, ma restando nelle Impostazioni.</summary>
+    /// <summary>"Save": as above, but staying in the Settings.</summary>
     [RelayCommand]
     private void Apply() => RequestSave(stayOpen: true);
 
@@ -401,8 +401,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             return;
         }
 
-        // Qui non si salva (lo fa chi riceve l'evento, con SaveTo): si confrontano solo i campi
-        // con la configurazione ricevuta da Load
+        // No saving here (whoever receives the event does it, with SaveTo): only the fields are compared
+        // with the configuration received by Load
         var nvrChanged = _original != null && IsNvrChanged(_original);
         CloseRequested?.Invoke(this, new SettingsCloseEventArgs(true, nvrChanged, stayOpen));
     }
@@ -419,20 +419,20 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
         catch (Exception ex) when (ExpectedFailures.IsProcessStart(ex))
         {
-            Log.Warning("Settings", $"Impossibile aprire la cartella log: {ex.Message}");
+            Log.Warning("Settings", $"Cannot open the log folder: {ex.Message}");
         }
     }
 
-    /// <summary>«Prova»: il suono indicato nel campo al volume del cursore, anche con l'avviso spento.</summary>
+    /// <summary>"Test": the sound given in the field at the slider volume, even with the alert off.</summary>
     [RelayCommand]
     private void TestSound() =>
         SoundMessage = _effects.PlaySoundPreview(SoundFile, (int)Math.Round(SoundVolume)) ?? string.Empty;
 
-    /// <summary>«Predefinito»: torna al suono incorporato nell'applicazione.</summary>
+    /// <summary>"Default": goes back to the sound built into the application.</summary>
     [RelayCommand]
     private void DefaultSound() => ChooseSoundFile(string.Empty);
 
-    /// <summary>Il file scelto con «Sfoglia…» (la finestra di scelta la apre la vista).</summary>
+    /// <summary>The file chosen with "Browse…" (the view opens the choice window).</summary>
     public void ChooseSoundFile(string path)
     {
         SoundFile = path;

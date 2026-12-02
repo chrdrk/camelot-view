@@ -3,7 +3,7 @@ using CamelotView.Localization;
 namespace CamelotView.Models;
 
 /// <summary>
-/// Preset di template URL RTSP per un produttore/famiglia di dispositivi
+/// RTSP URL template preset for a manufacturer/family of devices
 /// </summary>
 public class RtspTemplatePreset
 {
@@ -27,17 +27,17 @@ public class RtspTemplatePreset
 }
 
 /// <summary>
-/// Preset noti per i principali produttori di NVR e telecamere IP.
-/// Placeholder: {username} {password} {ip} {port} {channel} {channel:D2}.
-/// Nota Hikvision NVR: l'ID stream è canale*100+1/2, che per canali 1-99
-/// equivale alla concatenazione {channel}01 / {channel}02.
-/// Fonti: documentazione ufficiale dei produttori (vedi COMPATIBILITY.md)
+/// Known presets for the main manufacturers of NVRs and IP cameras.
+/// Placeholders: {username} {password} {ip} {port} {channel} {channel:D2}.
+/// Hikvision NVR note: the stream ID is channel*100+1/2, which for channels 1-99
+/// equals the concatenation {channel}01 / {channel}02.
+/// Sources: official documentation of the manufacturers (see COMPATIBILITY.md)
 /// </summary>
 public static class RtspTemplatePresets
 {
     /// <summary>
-    /// I preset, con nomi e note nella lingua dell'interfaccia: un elenco nuovo a ogni lettura
-    /// (chi lo mostra lo legge una volta e tiene quello).
+    /// The presets, with names and notes in the interface language: a new list on every read
+    /// (whoever shows it reads it once and keeps that).
     /// </summary>
     public static IReadOnlyList<RtspTemplatePreset> All => new List<RtspTemplatePreset>
     {
@@ -126,7 +126,7 @@ public static class RtspTemplatePresets
             SettingsText.PresetNoteVivotek),
     };
 
-    /// <summary>Il nome di un preset per una telecamera collegata da sola, senza registratore.</summary>
+    /// <summary>The name of a preset for a camera connected on its own, without a recorder.</summary>
     private static string SingleCamera(string manufacturer) => TextLookup.Format(SettingsText.PresetSingleCamera, manufacturer);
 
     private static string Camera(string manufacturer) => TextLookup.Format(SettingsText.PresetCamera, manufacturer);

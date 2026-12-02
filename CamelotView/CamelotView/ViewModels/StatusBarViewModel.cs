@@ -5,26 +5,26 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CamelotView.ViewModels;
 
-/// <summary>Il pallino della barra di stato: come stanno i flussi delle telecamere a video.</summary>
+/// <summary>The dot of the status bar: how the streams of the cameras on screen are doing.</summary>
 public enum StreamHealth
 {
-    /// <summary>Nessuna telecamera a video.</summary>
+    /// <summary>No camera on screen.</summary>
     Idle,
-    /// <summary>Almeno un flusso in errore.</summary>
+    /// <summary>At least one stream in error.</summary>
     Error,
-    /// <summary>Tutti i flussi a video sono collegati.</summary>
+    /// <summary>All the streams on screen are connected.</summary>
     AllConnected,
-    /// <summary>Qualche flusso non è ancora collegato, nessuno in errore.</summary>
+    /// <summary>Some stream is not connected yet, none in error.</summary>
     Partial,
 }
 
 /// <summary>
-/// La parte destra della barra di stato della finestra principale: a che cosa è collegato il
-/// programma, quanti flussi a video sono collegati, l'ultimo movimento. Tiene l'ultimo stato noto
-/// di ogni canale; quali canali sono a video lo dice la finestra, che ha i riquadri.
+/// The right part of the status bar of the main window: what the program is connected
+/// to, how many streams on screen are connected, the last motion. It keeps the last known state
+/// of each channel; which channels are on screen is told by the window, which has the tiles.
 ///
-/// Si crea e si usa dal thread dell'interfaccia: gli stati dei flussi arrivano da LibVLC e la
-/// finestra li passa di qui dopo averli portati sul suo thread.
+/// Created and used from the UI thread: the stream states come from LibVLC and the
+/// window passes them here after bringing them onto its thread.
 /// </summary>
 public sealed partial class StatusBarViewModel : ObservableObject
 {
@@ -38,46 +38,46 @@ public sealed partial class StatusBarViewModel : ObservableObject
         MotionText = string.Empty;
     }
 
-    /// <summary>Scritta accanto al pallino: la sorgente e, con telecamere a video, «collegati/a video stream».</summary>
+    /// <summary>Caption next to the dot: the source and, with cameras on screen, "connected/on screen streams".</summary>
     [ObservableProperty]
     public partial string ConnectionText { get; private set; }
 
-    /// <summary>Il colore del pallino, come dato: lo traduce la finestra con i pennelli del tema.</summary>
+    /// <summary>The color of the dot, as a datum: the window translates it with the theme brushes.</summary>
     [ObservableProperty]
     public partial StreamHealth Health { get; private set; }
 
-    /// <summary>Ultimo movimento: durante il movimento in evidenza, dopo in grigio.</summary>
+    /// <summary>Last motion: highlighted during the motion, gray afterwards.</summary>
     [ObservableProperty]
     public partial string MotionText { get; private set; }
 
-    /// <summary>Vero finché il movimento dell'ultimo evento è in corso.</summary>
+    /// <summary>True while the motion of the last event is in progress.</summary>
     [ObservableProperty]
     public partial bool IsMotionActive { get; private set; }
 
-    /// <summary>A che cosa è collegato il programma.</summary>
+    /// <summary>What the program is connected to.</summary>
     public string ConnectionLabel =>
         !string.IsNullOrWhiteSpace(_config.Nvr.Ip) ? $"NVR {_config.Nvr.Ip}"
         : _config.IsConfigured ? LiveText.ConnectionDirectCameras
         : LiveText.ConnectionNotConfigured;
 
-    /// <summary>Configurazione cambiata: la scritta torna alla sola sorgente, finché non arriva il conto dei flussi.</summary>
+    /// <summary>Configuration changed: the caption goes back to the source only, until the stream count arrives.</summary>
     public void ResetConnection() => ConnectionText = ConnectionLabel;
 
-    /// <summary>Un flusso ha cambiato stato.</summary>
+    /// <summary>A stream has changed state.</summary>
     public void SetStreamStatus(int channel, CameraStatus status) => _streams[channel] = status;
 
-    /// <summary>Il riquadro del canale è uscito dalla disposizione: il suo stato non conta più.</summary>
+    /// <summary>The tile of the channel has left the layout: its state no longer counts.</summary>
     public void ForgetStream(int channel) => _streams.Remove(channel);
 
-    /// <summary>Tutti i riquadri sono stati chiusi.</summary>
+    /// <summary>All the tiles have been closed.</summary>
     public void ForgetAllStreams() => _streams.Clear();
 
     /// <summary>
-    /// Ricalcola pallino e scritta dai canali a video. Ritorna l'avviso da mettere nella parte
-    /// sinistra della barra quando ci sono flussi in errore e si è sul dal vivo, altrimenti null.
+    /// Recomputes dot and caption from the channels on screen. Returns the warning to put in the left
+    /// part of the bar when there are streams in error and the live view is shown, otherwise null.
     /// </summary>
-    /// <param name="shownChannels">I canali che hanno un riquadro a video.</param>
-    /// <param name="liveVisible">Vero se la vista attiva è il dal vivo.</param>
+    /// <param name="shownChannels">The channels that have a tile on screen.</param>
+    /// <param name="liveVisible">True if the active view is the live view.</param>
     public string? Refresh(IReadOnlyCollection<int> shownChannels, bool liveVisible)
     {
         int connected = shownChannels.Count(c => _streams.TryGetValue(c, out var status) && status == CameraStatus.Connected);
@@ -95,7 +95,7 @@ public sealed partial class StatusBarViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Un evento di movimento, di qualunque canale (anche fuori dalla disposizione a video).
+    /// A motion event, of any channel (also outside the layout on screen).
     /// </summary>
     public void ShowMotion(int channel, bool active, DateTime at)
     {

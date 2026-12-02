@@ -3,22 +3,22 @@ using CamelotView.Models;
 namespace CamelotView.ViewModels;
 
 /// <summary>
-/// Quale intervallo chiedere al registratore: per un intervallo dell'elenco (riproduzione ed
-/// esportazione) e per un'ora scelta sulla barra della giornata.
+/// Which interval to ask the recorder for: for an interval of the list (playback and
+/// export) and for a time chosen on the day timeline.
 /// </summary>
 public static class RecordingRanges
 {
-    /// <summary>Anticipo applicato agli eventi (movimento, allarme): il registratore marca l'intervallo quando il movimento è già in corso.</summary>
+    /// <summary>Pre-roll applied to the events (motion, alarm): the recorder marks the interval when the motion is already in progress.</summary>
     public const int EventPreRollSeconds = 10;
 
-    /// <summary>Coda applicata agli eventi.</summary>
+    /// <summary>Post-roll applied to the events.</summary>
     public const int EventPostRollSeconds = 5;
 
     private static readonly TimeOnly LastSecondOfDay = new(23, 59, 59);
 
     /// <summary>
-    /// L'intervallo da chiedere per un intervallo dell'elenco: agli eventi aggiunge anticipo e
-    /// coda, restando dentro il giorno della registrazione; mai vuoto (almeno un minuto).
+    /// The interval to ask for an interval of the list: to the events it adds pre-roll and
+    /// post-roll, staying inside the day of the recording; never empty (at least one minute).
     /// </summary>
     public static (DateTime Start, DateTime Stop) ForSegment(RecordingSegment s)
     {
@@ -33,10 +33,10 @@ public static class RecordingRanges
     }
 
     /// <summary>
-    /// L'intervallo da chiedere per un'ora scelta sulla barra della giornata: da quell'ora se cade
-    /// in un intervallo registrato, altrimenti dall'inizio dell'intervallo successivo (o da
-    /// quell'ora, se non ce ne sono più), fino a fine giornata. Null se la telecamera non ha
-    /// registrazioni quel giorno.
+    /// The interval to ask for a time chosen on the day timeline: from that time if it falls
+    /// in a recorded interval, otherwise from the start of the next interval (or from
+    /// that time, if there are no more), until the end of the day. Null if the camera has no
+    /// recordings that day.
     /// </summary>
     public static (DateTime Start, DateTime Stop)? FromTimeOfDay(TimelineRow row, TimeSpan time, RecordingSegment? hit)
     {
@@ -46,6 +46,6 @@ public static class RecordingRanges
         return (start, NotEmpty(start, row.Date.ToDateTime(LastSecondOfDay)));
     }
 
-    /// <summary>Un intervallo vuoto o rovesciato diventa un minuto dall'inizio.</summary>
+    /// <summary>An empty or reversed interval becomes one minute from the start.</summary>
     public static DateTime NotEmpty(DateTime start, DateTime stop) => stop <= start ? start.AddMinutes(1) : stop;
 }

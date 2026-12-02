@@ -9,18 +9,18 @@ using CommunityToolkit.Mvvm.Input;
 namespace CamelotView.ViewModels;
 
 /// <summary>
-/// L'elenco delle telecamere nelle Impostazioni (scheda «Telecamere», più il «Numero canali» della
-/// scheda NVR): la copia di lavoro, il riallineamento al registratore e gli «IP diretti». Tutto
-/// resta qui finché non arriva «Salva» (<see cref="ApplyTo"/>): con «Annulla» non cambia niente.
+/// The camera list in the Settings ("Cameras" tab, plus the "Number of channels" of the
+/// NVR tab): the working copy, the resync with the recorder and the "direct IPs". Everything
+/// stays here until "Save" arrives (<see cref="ApplyTo"/>): with "Cancel" nothing changes.
 /// </summary>
 public sealed partial class CameraListViewModel : ObservableObject
 {
-    /// <summary>Nomi dei canali letti dal registratore con l'ultima lettura (canale → nome).</summary>
+    /// <summary>Names of the channels read from the recorder with the last read (channel → name).</summary>
     private readonly Dictionary<int, string> _detectedNames = [];
 
     /// <summary>
-    /// Indirizzi delle telecamere associate ai canali, letti dal registratore con l'ultima lettura
-    /// (canale → IP). Servono a compilare gli «IP diretti».
+    /// Addresses of the cameras assigned to the channels, read from the recorder with the last read
+    /// (channel → IP). They are used to fill in the "direct IPs".
     /// </summary>
     private readonly Dictionary<int, string> _detectedIps = [];
 
@@ -33,22 +33,22 @@ public sealed partial class CameraListViewModel : ObservableObject
 
     public ObservableCollection<CameraSettingsViewModel> Items { get; } = [];
 
-    /// <summary>Il «Numero canali» scritto a mano: testo, letto con tolleranza al salvataggio.</summary>
+    /// <summary>The "Number of channels" typed by hand: text, read tolerantly on save.</summary>
     [ObservableProperty]
     public partial string ChannelCount { get; set; }
 
-    /// <summary>Il messaggio sotto i pulsanti della scheda Telecamere.</summary>
+    /// <summary>The message under the buttons of the Cameras tab.</summary>
     [ObservableProperty]
     public partial string Info { get; private set; }
 
-    /// <summary>L'errore della scheda Telecamere (un IP diretto non valido); vuoto = nessuno.</summary>
+    /// <summary>The error of the Cameras tab (an invalid direct IP); empty = none.</summary>
     [ObservableProperty]
     public partial string Error { get; private set; }
 
-    /// <summary>Il canale più basso in elenco, 1 se l'elenco è vuoto: è quello su cui si prova il video.</summary>
+    /// <summary>The lowest channel in the list, 1 if the list is empty: it is the one the video is tested on.</summary>
     public int FirstChannel => Items.Count > 0 ? Items.Min(c => c.Channel) : 1;
 
-    /// <summary>Copia l'elenco della configurazione, nell'ordine della disposizione.</summary>
+    /// <summary>Copies the list of the configuration, in the order of the layout.</summary>
     public void Load(AppConfig config)
     {
         Items.Clear();
@@ -70,18 +70,18 @@ public sealed partial class CameraListViewModel : ObservableObject
         ChannelCount = config.Cameras.Count.ToString(CultureInfo.InvariantCulture);
         Info = string.Empty;
         Error = string.Empty;
-        // I nomi letti restano (servono ai canali aggiunti dal numero), gli indirizzi no: come prima
+        // The names read stay (they serve the channels added by the number), the addresses do not: as before
         _detectedIps.Clear();
     }
 
-    /// <summary>Mostra un messaggio sotto i pulsanti della scheda.</summary>
+    /// <summary>Shows a message under the buttons of the tab.</summary>
     public void ShowInfo(string text) => Info = text;
 
     public void ClearError() => Error = string.Empty;
 
     /// <summary>
-    /// Vero se tutti gli IP diretti sono vuoti o indirizzi validi. Altrimenti l'errore nomina il
-    /// primo canale sbagliato: finirebbe in un URL RTSP che non si apre mai.
+    /// True if all the direct IPs are empty or valid addresses. Otherwise the error names the
+    /// first wrong channel: it would end up in an RTSP URL that never opens.
     /// </summary>
     public bool ValidateDirectAddresses()
     {
@@ -93,8 +93,8 @@ public sealed partial class CameraListViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Vero se l'elenco dei canali è diverso da quello della configurazione: per numero scritto a
-    /// mano (se valido) o per canali aggiunti e tolti dal riallineamento.
+    /// True if the channel list differs from the one of the configuration: by a number typed by
+    /// hand (if valid) or by channels added and removed by the resync.
     /// </summary>
     public bool ChannelsDifferFrom(AppConfig config)
     {
@@ -102,7 +102,7 @@ public sealed partial class CameraListViewModel : ObservableObject
         return !Items.Select(vm => vm.Channel).ToHashSet().SetEquals(config.Cameras.Select(c => c.Channel));
     }
 
-    /// <summary>«Salva»: elenco, opzioni e numero di canali nella configurazione.</summary>
+    /// <summary>"Save": list, options and number of channels into the configuration.</summary>
     public void ApplyTo(AppConfig config)
     {
         var edits = Items.Select(vm => new CameraEdit(vm.Channel, vm.Name, vm.RecorderName, vm.Enabled,
@@ -111,9 +111,9 @@ public sealed partial class CameraListViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Riallinea l'elenco a quello letto dal registratore: aggiunge le telecamere nuove, toglie i
-    /// canali rimasti senza telecamera, aggiorna i nomi che l'utente non ha cambiato. Ricorda
-    /// nomi e indirizzi letti. Vale da «Salva», con «Annulla» non cambia niente.
+    /// Resyncs the list with the one read from the recorder: adds the new cameras, removes the
+    /// channels left without a camera, updates the names the user has not changed. Remembers
+    /// the names and addresses read. Takes effect from "Save", with "Cancel" nothing changes.
     /// </summary>
     public CameraSyncPlan ApplyRecorderChannels(IReadOnlyList<ChannelInfo> channels, bool bindingsKnown)
     {
@@ -139,7 +139,7 @@ public sealed partial class CameraListViewModel : ObservableObject
             if (plan.RecorderNames.TryGetValue(vm.Channel, out var recorderName)) vm.RecorderName = recorderName;
         }
 
-        // In ordine di canale: una telecamera aggiunta in mezzo alla numerazione non finisce in fondo
+        // In channel order: a camera added in the middle of the numbering does not end up at the bottom
         var sorted = Items.OrderBy(vm => vm.Channel).ToList();
         for (int i = 0; i < sorted.Count; i++)
         {
@@ -148,14 +148,14 @@ public sealed partial class CameraListViewModel : ObservableObject
         }
 
         ChannelCount = Items.Count.ToString(CultureInfo.InvariantCulture);
-        Log.Info("Settings", $"Elenco del registratore: +{plan.ToAdd.Count} -{plan.ToRemove.Count} " +
-                          $"nomi {plan.NewNames.Count}, nomi lasciati {plan.KeptNames.Count}, canali noti {plan.BindingsKnown}");
+        Log.Info("Settings", $"Recorder list: +{plan.ToAdd.Count} -{plan.ToRemove.Count} " +
+                          $"names {plan.NewNames.Count}, names kept {plan.KeptNames.Count}, channels known {plan.BindingsKnown}");
         return plan;
     }
 
     /// <summary>
-    /// «Compila IP diretti dall'NVR»: gli indirizzi che il registratore ha associato ai canali,
-    /// letti dall'ultima lettura (qui non si apre un'altra sessione).
+    /// "Fill direct IPs from NVR": the addresses the recorder has assigned to the channels,
+    /// taken from the last read (no other session is opened here).
     /// </summary>
     [RelayCommand]
     private void FillDirectIps()
@@ -179,7 +179,7 @@ public sealed partial class CameraListViewModel : ObservableObject
         Info = TextLookup.Format(SettingsText.DirectIpsFilled, filled);
     }
 
-    /// <summary>«Tutti via NVR»: tutti i canali tornano allo stream dall'NVR.</summary>
+    /// <summary>"All via NVR": every channel goes back to the stream from the NVR.</summary>
     [RelayCommand]
     private void ClearDirectIps()
     {

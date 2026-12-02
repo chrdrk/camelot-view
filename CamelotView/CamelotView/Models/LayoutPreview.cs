@@ -1,22 +1,22 @@
 namespace CamelotView.Models;
 
-/// <summary>Un rettangolo della miniatura di una disposizione.</summary>
-/// <param name="IsLarge">Posto in evidenza: più grande del più piccolo della disposizione.</param>
-/// <param name="IsEmpty">Posto senza telecamera.</param>
+/// <summary>A rectangle of the thumbnail of a layout.</summary>
+/// <param name="IsLarge">Highlighted slot: larger than the smallest of the layout.</param>
+/// <param name="IsEmpty">Slot without a camera.</param>
 public readonly record struct PreviewCell(int Row, int Column, int RowSpan, int ColumnSpan, bool IsLarge, bool IsEmpty);
 
 /// <summary>
-/// Ciò che serve per disegnare la miniatura di una disposizione: la griglia e i suoi rettangoli. Due
-/// miniature con gli stessi rettangoli sono uguali, così chi le mostra rifà i controlli solo quando
-/// cambiano davvero.
+/// What it takes to draw the thumbnail of a layout: the grid and its rectangles. Two
+/// thumbnails with the same rectangles are equal, so whoever shows them rebuilds the controls only when
+/// they really change.
 /// </summary>
 public sealed record LayoutPreview(int Rows, int Columns, IReadOnlyList<PreviewCell> Cells)
 {
-    /// <summary>La forma del catalogo, con tutti i posti pieni.</summary>
+    /// <summary>The catalog shape, with every slot filled.</summary>
     public static LayoutPreview FromShape(LayoutShape shape) => new(shape.Rows, shape.Columns,
         shape.Slots.Select(s => new PreviewCell(s.Row, s.Column, s.RowSpan, s.ColumnSpan, shape.IsLarge(s), false)).ToList());
 
-    /// <summary>Una disposizione già calcolata: le celle senza telecamera sono vuote.</summary>
+    /// <summary>A layout already computed: the cells without a camera are empty.</summary>
     public static LayoutPreview FromDefinition(LayoutDefinition layout)
     {
         int smallest = layout.Cells.Count == 0 ? 1 : layout.Cells.Min(c => c.RowSpan * c.ColumnSpan);

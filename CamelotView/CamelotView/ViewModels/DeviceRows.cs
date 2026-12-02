@@ -1,9 +1,9 @@
 namespace CamelotView.ViewModels;
 
-// Le righe delle schede della pagina Dispositivo, collegate alle tabelle della vista. Sono
-// fotografie di una lettura: si sostituiscono in blocco, non cambiano dopo.
+// The rows of the tabs of the Device page, bound to the tables of the view. They are
+// snapshots of a read: they are replaced as a whole, they do not change afterwards.
 
-/// <summary>Riga «etichetta: valore» delle schede informative.</summary>
+/// <summary>"label: value" row of the information tabs.</summary>
 public class InfoRow
 {
     public InfoRow(string label, string value)
@@ -22,10 +22,10 @@ public class DiskRow
     public string Detail { get; set; } = string.Empty;
     public string StateText { get; set; } = string.Empty;
 
-    /// <summary>Peso della parte occupata nella barra di occupazione (MB).</summary>
+    /// <summary>Weight of the used part in the usage bar (MB).</summary>
     public long UsedMb { get; set; }
 
-    /// <summary>Peso della parte libera nella barra di occupazione (MB).</summary>
+    /// <summary>Weight of the free part in the usage bar (MB).</summary>
     public long FreeMb { get; set; } = 1;
 }
 

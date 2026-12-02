@@ -3,27 +3,27 @@ using CamelotView.Services;
 
 namespace CamelotView.ViewModels;
 
-/// <summary>Il programma visto dal sistema in un istante: tempo di processore usato dall'avvio e memoria.</summary>
+/// <summary>The program as seen by the system at an instant: processor time used since start-up and memory.</summary>
 public readonly record struct ProcessUsage(TimeSpan ProcessorTime, double WorkingSetMb);
 
 /// <summary>
-/// Ciò che la prova prestazioni legge o fa fuori dal proprio calcolo: carico del PC, scheda video,
-/// appunti, i flussi a video e le sessioni di controllo. La finestra passa le funzioni vere, le
-/// prove funzioni finte: così un test non apre sessioni né tocca gli appunti.
+/// What the performance test reads or does outside its own computation: PC load, graphics card,
+/// clipboard, the streams on screen and the check sessions. The window passes the real functions, the
+/// tests fake ones: so a test opens no sessions and does not touch the clipboard.
 /// </summary>
-/// <param name="ReadProcess">Tempo di processore e memoria di questo programma, letti adesso.</param>
-/// <param name="SystemCpuPercentSinceLastCall">Processore del PC occupato (%) dalla chiamata precedente.</param>
-/// <param name="FreeMemoryPercent">Memoria libera del PC (%).</param>
-/// <param name="ProcessorCount">Processori logici: il tempo del programma si divide per questi.</param>
-/// <param name="DescribeGpu">La scheda video in uso, in una frase.</param>
-/// <param name="CopyToClipboard">Mette il testo negli appunti; false se sono occupati da un altro programma.</param>
-/// <param name="ActiveUrl">L'indirizzo che il riquadro del canale sta riproducendo, o null.</param>
-/// <param name="ActiveQuality">Il flusso (principale o secondario) che il riquadro del canale sta riproducendo, o null.</param>
+/// <param name="ReadProcess">Processor time and memory of this program, read now.</param>
+/// <param name="SystemCpuPercentSinceLastCall">PC processor busy (%) since the previous call.</param>
+/// <param name="FreeMemoryPercent">Free memory of the PC (%).</param>
+/// <param name="ProcessorCount">Logical processors: the program's time is divided by these.</param>
+/// <param name="DescribeGpu">The graphics card in use, in one sentence.</param>
+/// <param name="CopyToClipboard">Puts the text on the clipboard; false if another program holds it.</param>
+/// <param name="ActiveUrl">The address the tile of the channel is playing, or null.</param>
+/// <param name="ActiveQuality">The stream (main or sub) the tile of the channel is playing, or null.</param>
 /// <param name="ProbeStream">
-/// Il controllo di un flusso in arrivo: una sessione RTSP in più per i secondi dati, sempre chiusa;
-/// con l'annullamento si chiude subito. Bloccante: il modello lo esegue su un thread del pool.
+/// The check of an incoming stream: one more RTSP session for the given seconds, always closed;
+/// on cancellation it closes at once. Blocking: the model runs it on a pool thread.
 /// </param>
-/// <param name="Clock">L'orologio della misura.</param>
+/// <param name="Clock">The clock of the measurement.</param>
 public sealed record PerformanceTestEffects(
     Func<ProcessUsage> ReadProcess,
     Func<double> SystemCpuPercentSinceLastCall,

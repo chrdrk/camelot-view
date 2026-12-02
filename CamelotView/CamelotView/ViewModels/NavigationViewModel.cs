@@ -3,7 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CamelotView.ViewModels;
 
-/// <summary>Viste principali dell'applicazione, selezionate dalla barra laterale.</summary>
+/// <summary>Main views of the application, selected from the side bar.</summary>
 public enum AppView
 {
     Live,
@@ -13,27 +13,27 @@ public enum AppView
     Layouts
 }
 
-/// <summary>Un cambio di vista deciso: da quale si esce, in quale si entra.</summary>
+/// <summary>A decided view change: which one is left, which one is entered.</summary>
 public sealed record ViewChange(AppView From, AppView To);
 
 /// <summary>
-/// La vista attiva della finestra principale e le regole per cambiarla. Il cambio vero (fermare
-/// il movimento, chiudere i riquadri, aprire l'altra vista, riaprire il movimento a TEARDOWN
-/// finiti) è una sequenza ordinata e la esegue la finestra; qui si decide quale vista e se si
-/// cambia. Una richiesta per la vista in cui si è già non cambia niente: così la barra laterale,
-/// allineata dal codice, può far scattare i suoi eventi senza effetti.
+/// The active view of the main window and the rules to change it. The actual change (stopping
+/// the motion, closing the tiles, opening the other view, reopening the motion once the TEARDOWNs
+/// are done) is an ordered sequence and the window runs it; here it is decided which view and whether
+/// to change. A request for the view already shown changes nothing: so the side bar,
+/// aligned from code, can fire its events without effects.
 ///
-/// Si crea e si usa dal thread dell'interfaccia.
+/// Created and used from the UI thread.
 /// </summary>
 public sealed partial class NavigationViewModel : ObservableObject
 {
-    /// <summary>La vista a video. All'avvio è il dal vivo.</summary>
+    /// <summary>The view on screen. At start-up it is the live view.</summary>
     [ObservableProperty]
     public partial AppView CurrentView { get; private set; }
 
     /// <summary>
-    /// Chiede di passare a una vista. Ritorna il cambio da eseguire, oppure null se si è già lì;
-    /// da qui in avanti <see cref="CurrentView"/> è la vista nuova.
+    /// Asks to switch to a view. Returns the change to run, or null if already there;
+    /// from here on <see cref="CurrentView"/> is the new view.
     /// </summary>
     public ViewChange? Navigate(AppView target)
     {
@@ -44,12 +44,12 @@ public sealed partial class NavigationViewModel : ObservableObject
     }
 
     /// <summary>
-    /// La vista di un tasto funzione (F1 dal vivo, F2 registrazioni, F3 impostazioni, F4
-    /// dispositivo, F5 disposizioni), o null. A tutto schermo la barra laterale è nascosta e i tasti non cambiano
-    /// vista: l'utente resterebbe senza comandi.
+    /// The view of a function key (F1 live view, F2 recordings, F3 settings, F4
+    /// device, F5 layouts), or null. In full screen the side bar is hidden and the keys do not change
+    /// view: the user would be left without controls.
     /// </summary>
-    /// <param name="number">Il numero del tasto funzione (1 per F1).</param>
-    /// <param name="fullscreen">Vero se la finestra è a tutto schermo.</param>
+    /// <param name="number">The number of the function key (1 for F1).</param>
+    /// <param name="fullscreen">True if the window is in full screen.</param>
     public static AppView? ViewForFunctionKey(int number, bool fullscreen) => fullscreen ? null : number switch
     {
         1 => AppView.Live,
@@ -60,15 +60,15 @@ public sealed partial class NavigationViewModel : ObservableObject
         _ => null
     };
 
-    /// <summary>Entrando a tutto schermo: il tutto schermo ha senso solo sul dal vivo. Null se ci si è già.</summary>
+    /// <summary>Entering full screen: full screen makes sense only on the live view. Null if already there.</summary>
     public AppView? ViewForFullscreen() => CurrentView == AppView.Live ? null : AppView.Live;
 
-    /// <summary>Uscendo dalle Impostazioni, salvando o annullando, si torna al dal vivo.</summary>
+    /// <summary>Leaving the Settings, by saving or cancelling, goes back to the live view.</summary>
     public static AppView ViewAfterSettings => AppView.Live;
 
     /// <summary>
-    /// La scritta della barra di stato entrando in una vista senza video. Per il dal vivo è vuota:
-    /// lì la scrive la disposizione appena applicata.
+    /// The status bar caption when entering a view without video. For the live view it is empty:
+    /// there the layout just applied writes it.
     /// </summary>
     public static string Caption(AppView view) => view switch
     {

@@ -3,8 +3,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace CamelotView.ViewModels;
 
 /// <summary>
-/// Una riga di stato a video: il testo e se segnala un errore. Il colore non sta qui: lo
-/// sceglie la vista con lo stile <c>Text.Status</c> del tema (rosso quando <see cref="IsError"/>).
+/// A status line on screen: the text and whether it reports an error. The color is not here: the
+/// view chooses it with the <c>Text.Status</c> style of the theme (red when <see cref="IsError"/>).
 /// </summary>
 public sealed partial class StatusLine : ObservableObject
 {
@@ -16,7 +16,7 @@ public sealed partial class StatusLine : ObservableObject
     [ObservableProperty]
     public partial bool IsError { get; private set; }
 
-    /// <summary>Mostra un testo; <paramref name="error"/> lo segnala come errore.</summary>
+    /// <summary>Shows a text; <paramref name="error"/> marks it as an error.</summary>
     public void Set(string text, bool error = false)
     {
         Text = text;

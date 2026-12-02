@@ -5,20 +5,20 @@ using CamelotView.Services;
 namespace CamelotView.ViewModels;
 
 /// <summary>
-/// Le esportazioni della vista Registrazioni (elenco CSV e clip): nomi di serie dei file,
-/// domanda prima di una clip lunga, avanzamento ed esito a parole.
+/// The exports of the Recordings view (CSV list and clip): default file names,
+/// question before a long clip, progress and outcome in words.
 /// </summary>
 public static class RecordingExportText
 {
-    /// <summary>Oltre questa durata l'esportazione di una clip chiede conferma.</summary>
+    /// <summary>Beyond this duration the export of a clip asks for confirmation.</summary>
     public const double LongClipMinutes = 30;
 
-    /// <summary>Stima della dimensione del file (misurata: circa 27 MB al minuto sul flusso principale).</summary>
+    /// <summary>Estimate of the file size (measured: about 27 MB per minute on the main stream).</summary>
     public const double EstimatedMbPerMinute = 28;
 
     public static string CsvFileName(DateOnly day) => TextLookup.Format(RecordingsText.CsvFileName, day);
 
-    /// <summary>Nome di serie di una clip: telecamera (ripulita dai caratteri non ammessi) e ora d'inizio.</summary>
+    /// <summary>Default name of a clip: camera (cleaned of the characters not allowed) and start time.</summary>
     public static string ClipFileName(string channelName, int channel, DateTime start)
     {
         var safe = string.Concat(channelName.Split(Path.GetInvalidFileNameChars())).Trim();
@@ -26,8 +26,8 @@ public static class RecordingExportText
         return $"{safe}_{start:yyyyMMdd_HHmmss}.mp4";
     }
 
-    /// <summary>La domanda prima di esportare una clip lunga, o null se è breve e non serve chiedere.</summary>
-    /// <param name="fast">Il registratore offre il formato veloce per quell'intervallo.</param>
+    /// <summary>The question before exporting a long clip, or null if it is short and there is no need to ask.</summary>
+    /// <param name="fast">The recorder offers the fast format for that interval.</param>
     public static string? LongClipQuestion(double durationSeconds, bool fast)
     {
         if (durationSeconds <= LongClipMinutes * 60) return null;
@@ -40,13 +40,13 @@ public static class RecordingExportText
         return TextLookup.Format(RecordingsText.LongClipQuestion, (int)wait.TotalHours, wait.Minutes, timing, size);
     }
 
-    /// <summary>L'avanzamento di un'esportazione in corso.</summary>
+    /// <summary>The progress of a running export.</summary>
     public static string Progress(bool started, double doneSeconds, double totalSeconds, double fraction, long bytes) =>
         started
             ? TextLookup.Format(RecordingsText.ExportProgress, TimeSpan.FromSeconds(doneSeconds), TimeSpan.FromSeconds(totalSeconds), fraction * 100, FormatBytes(bytes))
             : RecordingsText.ConnectingToDevice;
 
-    /// <summary>L'esito di un'esportazione e se va mostrato come errore.</summary>
+    /// <summary>The outcome of an export and whether it is to be shown as an error.</summary>
     public static (string Text, bool Error) Finished(ClipExportResult r)
     {
         var name = Path.GetFileName(r.FilePath);

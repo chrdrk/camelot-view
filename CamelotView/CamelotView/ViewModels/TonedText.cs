@@ -1,9 +1,9 @@
 namespace CamelotView.ViewModels;
 
 /// <summary>
-/// Il tono di un testo a video: un dato, non un colore. Lo traduce in colore lo stile
-/// <c>Text.Tone</c> del tema (Primary = testo in evidenza, Muted = grigio, Success = verde,
-/// Warning = giallo, Danger = rosso).
+/// The tone of a text on screen: a datum, not a color. The <c>Text.Tone</c> style of the theme
+/// turns it into a color (Primary = prominent text, Muted = gray, Success = green,
+/// Warning = yellow, Danger = red).
 /// </summary>
 public enum TextTone
 {
@@ -14,7 +14,7 @@ public enum TextTone
     Danger,
 }
 
-/// <summary>Un testo con il suo tono: la vista lo mostra con lo stile <c>Text.Tone</c>.</summary>
+/// <summary>A text with its tone: the view shows it with the <c>Text.Tone</c> style.</summary>
 public sealed record TonedText(string Text, TextTone Tone)
 {
     public static TonedText Empty { get; } = new(string.Empty, TextTone.Primary);

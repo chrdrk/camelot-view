@@ -8,17 +8,17 @@ using CommunityToolkit.Mvvm.Input;
 namespace CamelotView.ViewModels;
 
 /// <summary>
-/// I tre comandi delle Impostazioni che parlano con il registratore: «Test connessione»,
-/// «Diagnostica NVR» e «Aggiorna dal registratore». Tutti in <b>sola lettura</b>, con i valori
-/// scritti nei campi in quel momento (anche non salvati).
+/// The three Settings commands that talk to the recorder: "Test connection",
+/// "NVR diagnostics" and "Refresh from recorder". All <b>read-only</b>, with the values
+/// typed in the fields at that moment (even unsaved).
 ///
-/// Uno alla volta (<see cref="IsBusy"/> li disattiva tutti): ognuno fa un accesso, e il
-/// registratore accumula gli accessi senza un logout. La sessione si chiude sempre alla fine del
-/// comando. Un comando che finisce dopo che le Impostazioni sono state ricaricate
-/// (<see cref="Reset"/>: «Annulla» e riapertura) non scrive più niente: l'elenco appena caricato
-/// non viene toccato da un test rimasto a metà.
+/// One at a time (<see cref="IsBusy"/> disables them all): each one makes a login, and the
+/// recorder piles up the logins without a logout. The session is always closed at the end of the
+/// command. A command that ends after the Settings have been reloaded
+/// (<see cref="Reset"/>: "Cancel" and reopening) no longer writes anything: the list just loaded
+/// is not touched by a test left half-way.
 ///
-/// Si usa dal thread dell'interfaccia, come <see cref="DeviceViewModel"/>.
+/// Used from the UI thread, like <see cref="DeviceViewModel"/>.
 /// </summary>
 public sealed partial class RecorderCommandsViewModel : ObservableObject
 {
@@ -27,11 +27,11 @@ public sealed partial class RecorderCommandsViewModel : ObservableObject
     private readonly Func<AppConfig> _target;
     private int _visit;
 
-    /// <param name="effects">Sessione con il registratore, verifica del video, rapporto e apertura di file.</param>
-    /// <param name="cameras">L'elenco da riallineare al registratore.</param>
+    /// <param name="effects">Session with the recorder, video check, report and opening of files.</param>
+    /// <param name="cameras">The list to resync with the recorder.</param>
     /// <param name="target">
-    /// Il registratore come risulta dai campi in quel momento: indirizzo, porte (80 e 554 se non
-    /// valide), credenziali e modelli di URL del video.
+    /// The recorder as the fields describe it at that moment: address, ports (80 and 554 if
+    /// invalid), credentials and video URL templates.
     /// </param>
     public RecorderCommandsViewModel(SettingsEffects effects, CameraListViewModel cameras, Func<AppConfig> target)
     {
@@ -40,17 +40,17 @@ public sealed partial class RecorderCommandsViewModel : ObservableObject
         _target = target;
     }
 
-    /// <summary>L'esito di «Test connessione» e «Diagnostica NVR», nella scheda NVR.</summary>
+    /// <summary>The outcome of "Test connection" and "NVR diagnostics", in the NVR tab.</summary>
     public OutcomeLine TestResult { get; } = new();
 
-    /// <summary>Vero mentre uno dei tre comandi è in corso: tutti e tre restano disattivati.</summary>
+    /// <summary>True while one of the three commands is running: all three stay disabled.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(TestConnectionCommand))]
     [NotifyCanExecuteChangedFor(nameof(RunDiagnosticsCommand))]
     [NotifyCanExecuteChangedFor(nameof(SyncFromRecorderCommand))]
     public partial bool IsBusy { get; private set; }
 
-    /// <summary>Le Impostazioni sono state ricaricate: esito vuoto, e un comando ancora in corso non scrive più.</summary>
+    /// <summary>The Settings have been reloaded: empty outcome, and a command still running no longer writes.</summary>
     public void Reset()
     {
         _visit++;
@@ -62,9 +62,9 @@ public sealed partial class RecorderCommandsViewModel : ObservableObject
     private bool IsCurrent(int visit) => visit == _visit;
 
     /// <summary>
-    /// «Test connessione»: accesso, firmware, elenco dei canali (riallinea l'elenco del programma,
-    /// vale da «Salva»), poi la verifica del video sul primo canale, che risponde anche quando
-    /// l'interfaccia web non c'è.
+    /// "Test connection": login, firmware, channel list (it resyncs the program's list,
+    /// taking effect from "Save"), then the video check on the first channel, which answers even when
+    /// there is no web interface.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanRun))]
     private async Task TestConnectionAsync()
@@ -95,7 +95,7 @@ public sealed partial class RecorderCommandsViewModel : ObservableObject
         }
         catch (Exception ex) when (ExpectedFailures.IsDeviceRequest(ex))
         {
-            Log.Warning("Settings", "Prova di connessione non riuscita", ex);
+            Log.Warning("Settings", "Connection test failed", ex);
             if (IsCurrent(visit)) TestResult.Failed(TextLookup.Format(SettingsText.ErrorWithMessage, ex.Message));
         }
         finally
@@ -104,7 +104,7 @@ public sealed partial class RecorderCommandsViewModel : ObservableObject
         }
     }
 
-    /// <summary>Canali letti (nomi reali e telecamere associate) e riallineamento dell'elenco, in coda all'esito del test.</summary>
+    /// <summary>Channels read (real names and assigned cameras) and resync of the list, appended to the outcome of the test.</summary>
     private async Task<string> DescribeChannelsAsync(NvrApiService api, int visit)
     {
         var channels = await api.GetChannelsAsync();
@@ -120,8 +120,8 @@ public sealed partial class RecorderCommandsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// «Diagnostica NVR»: le letture del rapporto (nessuna modifica), il rapporto salvato nella
-    /// cartella dei log e aperto con il programma associato.
+    /// "NVR diagnostics": the reads of the report (no changes), the report saved in the
+    /// log folder and opened with the associated program.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanRun))]
     private async Task RunDiagnosticsAsync()
@@ -143,7 +143,7 @@ public sealed partial class RecorderCommandsViewModel : ObservableObject
                 report = await NvrDiagnostics.RunAsync(api);
 
             var path = await _effects.SaveDiagnosticsReport(report);
-            Log.Info("Settings", $"Report diagnostica salvato: {path}");
+            Log.Info("Settings", $"Diagnostics report saved: {path}");
             if (IsCurrent(visit)) TestResult.Succeeded(TextLookup.Format(SettingsText.ReportSaved, Path.GetFileName(path)));
 
             try
@@ -152,12 +152,12 @@ public sealed partial class RecorderCommandsViewModel : ObservableObject
             }
             catch (Exception ex) when (ExpectedFailures.IsProcessStart(ex))
             {
-                Log.Warning("Settings", $"Apertura report fallita: {ex.Message}");
+                Log.Warning("Settings", $"Opening the report failed: {ex.Message}");
             }
         }
         catch (Exception ex) when (ExpectedFailures.IsDeviceRequest(ex) || ExpectedFailures.IsFileSystem(ex))
         {
-            Log.Error("Settings", "Diagnostica fallita", ex);
+            Log.Error("Settings", "Diagnostics failed", ex);
             if (IsCurrent(visit)) TestResult.Failed(TextLookup.Format(SettingsText.ErrorWithMessage, ex.Message));
         }
         finally
@@ -167,8 +167,8 @@ public sealed partial class RecorderCommandsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// «Aggiorna dal registratore» nella scheda Telecamere: rilegge l'elenco dal registratore
-    /// (un accesso, sola lettura) e lo applica all'elenco delle Impostazioni.
+    /// "Refresh from recorder" in the Cameras tab: rereads the list from the recorder
+    /// (one login, read-only) and applies it to the list of the Settings.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanRun))]
     private async Task SyncFromRecorderAsync()
@@ -192,7 +192,7 @@ public sealed partial class RecorderCommandsViewModel : ObservableObject
         }
         catch (Exception ex) when (ExpectedFailures.IsDeviceRequest(ex))
         {
-            Log.Warning("Settings", $"Lettura dell'elenco dal registratore non riuscita: {ex.Message}");
+            Log.Warning("Settings", $"Reading the list from the recorder failed: {ex.Message}");
             if (IsCurrent(visit)) _cameras.ShowInfo(TextLookup.Format(SettingsText.ReadFailed, ex.Message));
         }
         finally
@@ -201,7 +201,7 @@ public sealed partial class RecorderCommandsViewModel : ObservableObject
         }
     }
 
-    /// <summary>Accesso, elenco dei canali e riallineamento; ritorna la frase per l'utente.</summary>
+    /// <summary>Login, channel list and resync; returns the sentence for the user.</summary>
     private async Task<string> ReadAndApplyAsync(NvrApiService api, int visit)
     {
         if (!await api.LoginAsync())

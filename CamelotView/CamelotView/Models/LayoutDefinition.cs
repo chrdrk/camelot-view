@@ -3,18 +3,18 @@ using CamelotView.Localization;
 namespace CamelotView.Models;
 
 /// <summary>
-/// Tipi di layout disponibili
+/// Available layout types
 /// </summary>
 public enum LayoutType
 {
-    Grid,       // griglia quasi-quadrata, dimensioni dinamiche
-    Wide,       // 2 righe orizzontali, dimensioni dinamiche
-    Focus,      // 1 grande (2x2) + fino a 5 piccole
-    Fullscreen  // 1 sola telecamera a schermo intero
+    Grid,       // near-square grid, dynamic size
+    Wide,       // 2 horizontal rows, dynamic size
+    Focus,      // 1 large (2x2) + up to 5 small
+    Fullscreen  // a single camera on the whole screen
 }
 
 /// <summary>
-/// Definizione di una cella nel layout
+/// Definition of a cell in the layout
 /// </summary>
 public class CellDefinition
 {
@@ -22,8 +22,8 @@ public class CellDefinition
     public int Column { get; set; }
     public int RowSpan { get; set; } = 1;
     public int ColumnSpan { get; set; } = 1;
-    public int? CameraChannel { get; set; } // null = cella vuota
-    public int Position { get; set; } // posizione nella griglia per drag&drop
+    public int? CameraChannel { get; set; } // null = empty cell
+    public int Position { get; set; } // position in the grid for drag&drop
 
     public CellDefinition(int row, int col, int? channel, int position, int rowSpan = 1, int colSpan = 1)
     {
@@ -37,7 +37,7 @@ public class CellDefinition
 }
 
 /// <summary>
-/// Definisce la struttura di un layout
+/// Defines the structure of a layout
 /// </summary>
 public class LayoutDefinition
 {
@@ -48,9 +48,9 @@ public class LayoutDefinition
     public List<CellDefinition> Cells { get; set; } = new();
 
     /// <summary>
-    /// La disposizione di una forma del catalogo con le telecamere date, posto per posto: il
-    /// canale <c>i</c> va nel posto <c>i</c>; un valore nullo, o i posti oltre l'elenco, restano
-    /// caselle vuote.
+    /// The layout of a catalog shape with the given cameras, slot by slot: the
+    /// channel <c>i</c> goes into slot <c>i</c>; a null value, or the slots past the list, stay
+    /// empty cells.
     /// </summary>
     public static LayoutDefinition FromShape(LayoutShape shape, IReadOnlyList<int?> channels) => new()
     {
@@ -64,8 +64,8 @@ public class LayoutDefinition
     };
 
     /// <summary>
-    /// Layout a griglia quasi-quadrata: dimensioni calcolate sul numero di telecamere abilitate.
-    /// Esempio: 4 cam → 2x2, 9 cam → 3x3, 7 cam → 3x3 con 2 celle vuote.
+    /// Near-square grid layout: size computed from the number of enabled cameras.
+    /// Example: 4 cams → 2x2, 9 cams → 3x3, 7 cams → 3x3 with 2 empty cells.
     /// </summary>
     public static LayoutDefinition CreateGrid(List<CameraConfig>? cameras = null)
     {
@@ -77,7 +77,7 @@ public class LayoutDefinition
 
         int n = enabled.Count;
 
-        // Nessuna camera abilitata: griglia 1x1 vuota
+        // No enabled camera: empty 1x1 grid
         if (n == 0)
         {
             return new LayoutDefinition
@@ -116,8 +116,8 @@ public class LayoutDefinition
     }
 
     /// <summary>
-    /// Layout orizzontale su 2 righe: dimensioni calcolate sul numero di telecamere abilitate.
-    /// n &lt;= 3: 1 riga x n colonne; n > 3: 2 righe x ceil(n/2) colonne.
+    /// Horizontal layout on 2 rows: size computed from the number of enabled cameras.
+    /// n &lt;= 3: 1 row x n columns; n > 3: 2 rows x ceil(n/2) columns.
     /// </summary>
     public static LayoutDefinition CreateWide(List<CameraConfig>? cameras = null)
     {
@@ -129,7 +129,7 @@ public class LayoutDefinition
 
         int n = enabled.Count;
 
-        // Nessuna camera abilitata: griglia 1x1 vuota
+        // No enabled camera: empty 1x1 grid
         if (n == 0)
         {
             return new LayoutDefinition
@@ -177,8 +177,8 @@ public class LayoutDefinition
     }
 
     /// <summary>
-    /// Layout Focus: 1 camera grande (2x2) + fino a 5 piccole.
-    /// Se focusChannel non è abilitato viene usata la prima camera abilitata come fallback.
+    /// Focus layout: 1 large camera (2x2) + up to 5 small.
+    /// If focusChannel is not enabled the first enabled camera is used as a fallback.
     /// </summary>
     public static LayoutDefinition CreateFocus(int focusChannel = 1, List<CameraConfig>? cameras = null)
     {
@@ -188,22 +188,22 @@ public class LayoutDefinition
             .ToList()
             ?? new List<CameraConfig>();
 
-        // Fallback: se focusChannel non è tra le abilitate, usa la prima abilitata
+        // Fallback: if focusChannel is not among the enabled ones, use the first enabled
         if (enabled.Count > 0 && !enabled.Any(c => c.Channel == focusChannel))
             focusChannel = enabled[0].Channel;
 
-        // Satelliti: abilitate diverse dal focus, prime 5
+        // Satellites: enabled ones other than the focus, first 5
         var smallChannels = enabled
             .Where(c => c.Channel != focusChannel)
             .Take(5)
             .Select(c => (int?)c.Channel)
             .ToList();
 
-        // Padding a null se ci sono meno di 5 satelliti
+        // Padding with null if there are fewer than 5 satellites
         while (smallChannels.Count < 5)
             smallChannels.Add(null);
 
-        // Se non ci sono camere abilitate, il focus resta il valore ricevuto (può essere null-safe)
+        // If there are no enabled cameras, the focus stays the value received (can be null-safe)
         int? focusChannelValue = enabled.Count > 0 ? focusChannel : (int?)null;
 
         return new LayoutDefinition
@@ -214,12 +214,12 @@ public class LayoutDefinition
             Columns = 3,
             Cells = new List<CellDefinition>
             {
-                // Camera grande 2x2 in alto a sinistra
+                // Large 2x2 camera at the top left
                 new(0, 0, focusChannelValue, 0, rowSpan: 2, colSpan: 2),
-                // 2 piccole a destra
+                // 2 small on the right
                 new(0, 2, smallChannels[0], 1),
                 new(1, 2, smallChannels[1], 2),
-                // 3 piccole in basso
+                // 3 small at the bottom
                 new(2, 0, smallChannels[2], 3),
                 new(2, 1, smallChannels[3], 4),
                 new(2, 2, smallChannels[4], 5)
@@ -228,8 +228,8 @@ public class LayoutDefinition
     }
 
     /// <summary>
-    /// Layout Fullscreen: 1 sola telecamera a schermo intero.
-    /// Se channel non corrisponde a una camera abilitata viene usata la prima abilitata come fallback.
+    /// Fullscreen layout: a single camera on the whole screen.
+    /// If channel does not match an enabled camera the first enabled one is used as a fallback.
     /// </summary>
     public static LayoutDefinition CreateFullscreen(int channel, List<CameraConfig>? cameras = null)
     {
@@ -239,7 +239,7 @@ public class LayoutDefinition
             .ToList()
             ?? new List<CameraConfig>();
 
-        // Fallback: se channel non è abilitato ma esistono camere abilitate, usa la prima
+        // Fallback: if channel is not enabled but enabled cameras exist, use the first
         if (enabled.Count > 0 && !enabled.Any(c => c.Channel == channel))
             channel = enabled[0].Channel;
 

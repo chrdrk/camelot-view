@@ -6,17 +6,17 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CamelotView.ViewModels;
 
-/// <summary>Una voce delle caselle dei posti: una telecamera, o il posto vuoto.</summary>
+/// <summary>An item of the slot boxes: a camera, or the empty slot.</summary>
 public sealed record CameraChoice(int? Channel, string Label)
 {
-    /// <summary>Il posto vuoto: una voce nuova a ogni lettura, uguale per valore alle altre (record).</summary>
+    /// <summary>The empty slot: a new item on every read, equal by value to the others (record).</summary>
     public static CameraChoice Empty => new(null, LayoutsText.EmptySlotChoice);
 
-    /// <summary>Il testo della voce, anche per UI Automation.</summary>
+    /// <summary>The text of the item, also for UI Automation.</summary>
     public override string ToString() => Label;
 }
 
-/// <summary>Una forma della galleria: identificativo, nome e miniatura.</summary>
+/// <summary>A shape of the gallery: id, name and thumbnail.</summary>
 public sealed record ShapeChoice(string Id, string Name, LayoutPreview Preview)
 {
     public static ShapeChoice Of(LayoutShape shape) => new(shape.Id, shape.Name, LayoutPreview.FromShape(shape));
@@ -24,7 +24,7 @@ public sealed record ShapeChoice(string Id, string Name, LayoutPreview Preview)
     public override string ToString() => Name;
 }
 
-/// <summary>Un posto della forma nello schema dell'editor, con la casella della sua telecamera.</summary>
+/// <summary>A slot of the shape in the editor's diagram, with the box of its camera.</summary>
 public sealed partial class SlotViewModel : ObservableObject
 {
     private readonly CustomLayoutEditorViewModel? _owner;
@@ -36,14 +36,14 @@ public sealed partial class SlotViewModel : ObservableObject
         IsLarge = isLarge;
         Choices = choices;
         Choice = choice;
-        _owner = owner;     // dopo la scelta iniziale: quella non è una richiesta dell'utente
+        _owner = owner;     // after the initial choice: that one is not a user request
     }
 
     public int Index { get; }
 
     public LayoutSlot Slot { get; }
 
-    /// <summary>Il numero del posto per chi legge, da 1; il posto 1 è il più in evidenza.</summary>
+    /// <summary>The number of the slot for the reader, from 1; slot 1 is the most prominent.</summary>
     public int Number => Index + 1;
 
     public bool IsLarge { get; }
@@ -59,27 +59,27 @@ public sealed partial class SlotViewModel : ObservableObject
 }
 
 /// <summary>
-/// L'editor di una disposizione personalizzata: nome, forma scelta dalla galleria (due famiglie:
-/// schermi normali e schermi larghi) e la telecamera di ogni posto. Lavora su una copia: la
-/// configurazione la scrive la pagina con «Salva». Scegliere per un posto una telecamera che sta
-/// già in un altro la toglie da quello. Cambiando forma le scelte restano posto per posto, anche
-/// quelle dei posti che la forma nuova non ha (tornano se si torna a una forma più grande).
+/// The editor of a custom layout: name, shape chosen from the gallery (two families:
+/// normal screens and wide screens) and the camera of each slot. It works on a copy: the
+/// page writes the configuration with "Save". Choosing for a slot a camera that is
+/// already in another removes it from that one. Changing shape the choices stay slot by slot, even
+/// those of the slots the new shape does not have (they come back on going back to a larger shape).
 /// </summary>
 public sealed partial class CustomLayoutEditorViewModel : ObservableObject
 {
     private readonly List<int?> _channels;
 
-    /// <param name="key">La chiave della personalizzata che si modifica; null per una nuova.</param>
-    /// <param name="name">Il nome di partenza.</param>
-    /// <param name="shapeId">La forma di partenza (una sconosciuta vale 2×2).</param>
-    /// <param name="channels">Le telecamere di partenza, posto per posto.</param>
-    /// <param name="cameras">Le telecamere che si possono scegliere.</param>
+    /// <param name="key">The key of the custom layout being edited; null for a new one.</param>
+    /// <param name="name">The starting name.</param>
+    /// <param name="shapeId">The starting shape (an unknown one counts as 2×2).</param>
+    /// <param name="channels">The starting cameras, slot by slot.</param>
+    /// <param name="cameras">The cameras that can be chosen.</param>
     public CustomLayoutEditorViewModel(string? key, string name, string shapeId, IEnumerable<int?> channels, IEnumerable<CameraConfig> cameras)
     {
         Key = key;
         Name = name;
         Cameras = [CameraChoice.Empty, .. cameras.OrderBy(c => c.Channel).Select(c => new CameraChoice(c.Channel, $"CH{c.Channel}: {c.Name}"))];
-        // Una telecamera tolta dall'elenco, o ripetuta in un file ritoccato a mano, lascia il posto vuoto
+        // A camera removed from the list, or repeated in a hand-edited file, leaves the slot empty
         var seen = new HashSet<int>();
         _channels = channels.Select(c => c is int channel && Cameras.Any(k => k.Channel == channel) && seen.Add(channel) ? c : null).ToList();
         NormalShapes = LayoutShapes.All.Where(s => !s.Wide).Select(ShapeChoice.Of).ToList();
@@ -92,7 +92,7 @@ public sealed partial class CustomLayoutEditorViewModel : ObservableObject
         UseShape(shape);
     }
 
-    /// <summary>La chiave della personalizzata in configurazione; null finché una nuova non è salvata.</summary>
+    /// <summary>The key of the custom layout in the configuration; null until a new one is saved.</summary>
     public string? Key { get; }
 
     public bool IsNew => Key == null;
@@ -102,28 +102,28 @@ public sealed partial class CustomLayoutEditorViewModel : ObservableObject
     [ObservableProperty]
     public partial string Name { get; set; }
 
-    /// <summary>Errore da correggere prima di salvare (nome vuoto o già usato); vuoto se non ce n'è.</summary>
+    /// <summary>Error to fix before saving (name empty or already used); empty if there is none.</summary>
     [ObservableProperty]
     public partial string Error { get; internal set; } = string.Empty;
 
-    /// <summary>Le voci delle caselle dei posti: «vuoto» e le telecamere, per canale.</summary>
+    /// <summary>The items of the slot boxes: "empty" and the cameras, by channel.</summary>
     public IReadOnlyList<CameraChoice> Cameras { get; }
 
     public IReadOnlyList<ShapeChoice> NormalShapes { get; }
 
     public IReadOnlyList<ShapeChoice> WideShapes { get; }
 
-    /// <summary>La forma scelta fra quelle per schermi normali (null se è scelta una larga).</summary>
+    /// <summary>The shape chosen among those for normal screens (null if a wide one is chosen).</summary>
     [ObservableProperty]
     public partial ShapeChoice? SelectedNormalShape { get; set; }
 
-    /// <summary>La forma scelta fra quelle per schermi larghi (null se è scelta una normale).</summary>
+    /// <summary>The shape chosen among those for wide screens (null if a normal one is chosen).</summary>
     [ObservableProperty]
     public partial ShapeChoice? SelectedWideShape { get; set; }
 
     public LayoutShape Shape { get; private set; }
 
-    /// <summary>I posti della forma, ognuno con la sua telecamera.</summary>
+    /// <summary>The slots of the shape, each with its camera.</summary>
     public ObservableCollection<SlotViewModel> Slots { get; } = new();
 
     [ObservableProperty]
@@ -132,11 +132,11 @@ public sealed partial class CustomLayoutEditorViewModel : ObservableObject
     [ObservableProperty]
     public partial int Columns { get; private set; }
 
-    /// <summary>La miniatura della disposizione come verrà salvata.</summary>
+    /// <summary>The thumbnail of the layout as it will be saved.</summary>
     [ObservableProperty]
     public partial LayoutPreview? Preview { get; private set; }
 
-    /// <summary>Le telecamere dei posti della forma scelta, nell'ordine dei posti: ciò che si salva.</summary>
+    /// <summary>The cameras of the slots of the chosen shape, in slot order: what gets saved.</summary>
     public List<int?> Channels => Enumerable.Range(0, Shape.Slots.Count).Select(i => i < _channels.Count ? _channels[i] : null).ToList();
 
     partial void OnSelectedNormalShapeChanged(ShapeChoice? value)
@@ -169,7 +169,7 @@ public sealed partial class CustomLayoutEditorViewModel : ObservableObject
         UpdatePreview();
     }
 
-    /// <summary>Un posto ha cambiato telecamera: la stessa telecamera esce dagli altri posti.</summary>
+    /// <summary>A slot has changed camera: the same camera leaves the other slots.</summary>
     internal void Assign(SlotViewModel slot, CameraChoice choice)
     {
         while (_channels.Count <= slot.Index) _channels.Add(null);
@@ -188,7 +188,7 @@ public sealed partial class CustomLayoutEditorViewModel : ObservableObject
 
     private void UpdatePreview() => Preview = LayoutPreview.FromDefinition(LayoutDefinition.FromShape(Shape, Channels));
 
-    /// <summary>L'editor di una personalizzata già salvata.</summary>
+    /// <summary>The editor of a custom layout already saved.</summary>
     public static CustomLayoutEditorViewModel For(CustomLayout layout, IEnumerable<CameraConfig> cameras) =>
         new(LayoutCatalog.CustomKey(layout.Id), layout.Name, layout.Shape, layout.Channels, cameras);
 }
