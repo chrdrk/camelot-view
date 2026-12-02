@@ -3,60 +3,60 @@ using LibVLCSharp.Shared;
 
 namespace CamelotView.Services;
 
-/// <summary>Un canale della riproduzione multipla.</summary>
+/// <summary>A channel of the multiple playback.</summary>
 public sealed class MultiPlaybackSlot
 {
     public int Channel { get; init; }
     public string Name { get; init; } = string.Empty;
 
-    /// <summary>True se il canale sta usando la registrazione del flusso principale.</summary>
+    /// <summary>True if the channel is using the recording of the main stream.</summary>
     public bool IsMainStream { get; internal set; }
 
-    /// <summary>False se il registratore non ha avviato questo canale (per esempio troppe sessioni).</summary>
+    /// <summary>False if the recorder did not start this channel (for example too many sessions).</summary>
     public bool Started { get; internal set; }
 
-    /// <summary>Messaggio dell'ultimo errore del canale, se c'è stato.</summary>
+    /// <summary>Message of the channel's last error, if there was one.</summary>
     public string? Error { get; internal set; }
 
-    /// <summary>Posizione del canale, in secondi dall'inizio dell'intervallo.</summary>
+    /// <summary>Position of the channel, in seconds from the start of the range.</summary>
     public double PositionSeconds => Service.PositionSeconds;
 
     internal PlaybackService Service { get; init; } = null!;
     internal bool Held { get; set; }
 
-    /// <summary>Player da agganciare al VideoView del riquadro, prima di avviare.</summary>
+    /// <summary>Player to attach to the tile's VideoView, before starting.</summary>
     public MediaPlayer Player => Service.EnsurePlayer();
 }
 
 /// <summary>
-/// Riproduzione di più canali insieme, allineati sull'ora di registrazione.
+/// Playback of several channels together, aligned on the recording time.
 ///
-/// Ogni canale ha il suo <see cref="PlaybackService"/> sul path veloce (anche a x1: è
-/// l'unico che dà l'ora esatta di ogni fotogramma) e quindi la sua sessione RTSP sul
-/// registratore. Regole, pensate per non caricarlo:
-///  - al massimo <see cref="MaxChannels"/> canali;
-///  - con uno o due canali si usa il flusso principale, da tre in su il secondario
-///    (640×360), tranne un solo canale «promosso» al principale;
-///  - se il registratore rifiuta un canale, gli altri proseguono.
+/// Each channel has its own <see cref="PlaybackService"/> on the fast path (even at x1: it is
+/// the only one that gives the exact time of every frame) and therefore its own RTSP session on the
+/// recorder. Rules, designed not to overload it:
+///  - at most <see cref="MaxChannels"/> channels;
+///  - with one or two channels the main stream is used, from three upwards the sub stream
+///    (640×360), except a single channel "promoted" to the main one;
+///  - if the recorder refuses a channel, the others go on.
 ///
-/// Sincronia: chi è più avanti del canale più indietro viene trattenuto finché non
-/// viene raggiunto. Le sessioni partono con ritardi diversi e ognuna ha il suo
-/// orologio: senza questa correzione i riquadri si sfaserebbero.
+/// Synchronization: whoever is ahead of the channel furthest behind is held until it
+/// is caught up. The sessions start with different delays and each one has its own
+/// clock: without this correction the tiles would drift out of phase.
 /// </summary>
 public sealed class MultiPlaybackService : IDisposable
 {
-    /// <summary>Tetto dei canali contemporanei (il registratore ne regge 8, ma è condiviso con altri client).</summary>
+    /// <summary>Ceiling of simultaneous channels (the recorder handles 8, but it is shared with other clients).</summary>
     public const int MaxChannels = 4;
 
-    /// <summary>Fino a quanti canali si usa il flusso principale per tutti.</summary>
+    /// <summary>Up to how many channels the main stream is used for all.</summary>
     public const int MainStreamUpTo = 2;
 
-    // Soglie della sincronia, in secondi di orologio (lo scarto in secondi di registrazione
-    // va diviso per la velocità): oltre la prima si trattiene, sotto la seconda si rilascia
+    // Synchronization thresholds, in clock seconds (the gap in recording seconds
+    // must be divided by the speed): above the first one a channel is held, below the second it is released
     private const double HoldAboveSeconds = 0.30;
     private const double ReleaseBelowSeconds = 0.10;
     private const int SyncPeriodMs = 200;
-    private const int SessionReleaseMs = 200;  // tempo lasciato al registratore per liberare le sessioni chiuse
+    private const int SessionReleaseMs = 200;  // time left to the recorder to free the closed sessions
     private const int RetryDelayMs = 700;
 
     private readonly object _lock = new();
@@ -71,7 +71,7 @@ public sealed class MultiPlaybackService : IDisposable
     private int? _promoted;
     private bool _paused;
 
-    /// <summary>Canali della riproduzione in corso (vuoto se non c'è).</summary>
+    /// <summary>Channels of the playback in progress (empty if there is none).</summary>
     public IReadOnlyList<MultiPlaybackSlot> Slots
     {
         get { lock (_lock) return _slots.ToList(); }
@@ -86,10 +86,10 @@ public sealed class MultiPlaybackService : IDisposable
     public int Rate { get; private set; } = 1;
     public double DurationSeconds { get; private set; }
 
-    /// <summary>Canale promosso al flusso principale, se la griglia è sul secondario.</summary>
+    /// <summary>Channel promoted to the main stream, if the grid is on the sub stream.</summary>
     public int? PromotedChannel => _promoted;
 
-    /// <summary>Posizione comune: quella del canale più indietro fra quelli in riproduzione.</summary>
+    /// <summary>Common position: that of the channel furthest behind among those playing.</summary>
     public double PositionSeconds
     {
         get
@@ -104,7 +104,7 @@ public sealed class MultiPlaybackService : IDisposable
         }
     }
 
-    /// <summary>True quando tutti i canali partiti sono arrivati in fondo.</summary>
+    /// <summary>True when all the started channels have reached the end.</summary>
     public bool HasEnded
     {
         get
@@ -118,11 +118,11 @@ public sealed class MultiPlaybackService : IDisposable
     }
 
     /// <summary>
-    /// Prepara i canali (uno per riquadro) senza ancora avviarli: chi chiama aggancia
-    /// ogni <see cref="MultiPlaybackSlot.Player"/> al suo VideoView e poi chiama <see cref="Start"/>.
+    /// Prepares the channels (one per tile) without starting them yet: the caller attaches
+    /// each <see cref="MultiPlaybackSlot.Player"/> to its VideoView and then calls <see cref="Start"/>.
     /// </summary>
-    /// <param name="channels">Canali da riprodurre, al massimo <see cref="MaxChannels"/> (gli altri sono ignorati).</param>
-    /// <param name="urlFactory">URL veloce per (canale, flusso secondario, inizio, fine); null se non disponibile.</param>
+    /// <param name="channels">Channels to play, at most <see cref="MaxChannels"/> (the others are ignored).</param>
+    /// <param name="urlFactory">Fast URL for (channel, sub stream, start, end); null if not available.</param>
     public IReadOnlyList<MultiPlaybackSlot> Prepare(IEnumerable<(int Channel, string Name)> channels,
         DateTime start, DateTime stop, Func<int, bool, DateTime, DateTime, string?> urlFactory)
     {
@@ -148,7 +148,7 @@ public sealed class MultiPlaybackService : IDisposable
         }
     }
 
-    /// <summary>Avvia tutti i canali preparati. Ritorna quanti sono partiti.</summary>
+    /// <summary>Starts all the prepared channels. Returns how many started.</summary>
     public int Start()
     {
         lock (_lock)
@@ -157,7 +157,7 @@ public sealed class MultiPlaybackService : IDisposable
                 slot.IsMainStream = _slots.Count <= MainStreamUpTo;
             StartSlots(_slots, 0);
             int started = _slots.Count(s => s.Started);
-            Log.Info("MultiPlayback", $"Avviati {started} canali su {_slots.Count}");
+            Log.Info("MultiPlayback", $"Started {started} channels of {_slots.Count}");
             _syncTimer?.Dispose();
             _syncTimer = new Timer(_ => Sync(), null, SyncPeriodMs, SyncPeriodMs);
             return started;
@@ -165,8 +165,8 @@ public sealed class MultiPlaybackService : IDisposable
     }
 
     /// <summary>
-    /// Porta un canale al flusso principale (e riporta al secondario quello promosso prima).
-    /// Con uno o due canali non fa nulla: sono già tutti sul principale. Passare null toglie la promozione.
+    /// Moves a channel to the main stream (and moves the one promoted before back to the sub stream).
+    /// With one or two channels it does nothing: they are all on the main stream already. Passing null removes the promotion.
     /// </summary>
     public void Promote(int? channel)
     {
@@ -177,9 +177,9 @@ public sealed class MultiPlaybackService : IDisposable
             var changed = _slots.Where(s => s.Started && s.IsMainStream != (s.Channel == channel)).ToList();
             foreach (var slot in changed)
                 slot.IsMainStream = slot.Channel == channel;
-            StartSlots(changed, position);                    // nuova sessione dall'altro flusso, stesso punto
+            StartSlots(changed, position);                    // new session from the other stream, same point
             _promoted = channel;
-            Log.Info("MultiPlayback", $"Flusso principale su {(channel == null ? "nessun canale" : $"CH{channel}")}");
+            Log.Info("MultiPlayback", $"Main stream on {(channel == null ? "no channel" : $"CH{channel}")}");
         }
     }
 
@@ -216,7 +216,7 @@ public sealed class MultiPlaybackService : IDisposable
         }
     }
 
-    /// <summary>Sposta tutti i canali allo stesso punto (una nuova sessione per ciascuno).</summary>
+    /// <summary>Moves all the channels to the same point (a new session for each).</summary>
     public void Seek(double seconds)
     {
         lock (_lock)
@@ -226,7 +226,7 @@ public sealed class MultiPlaybackService : IDisposable
         }
     }
 
-    /// <summary>Ferma tutto e chiude le sessioni (TEARDOWN per ciascuna).</summary>
+    /// <summary>Stops everything and closes the sessions (TEARDOWN for each).</summary>
     public void Stop()
     {
         List<MultiPlaybackSlot> old;
@@ -241,8 +241,8 @@ public sealed class MultiPlaybackService : IDisposable
             Rate = 1;
         }
         if (old.Count == 0) return;
-        Log.Info("MultiPlayback", $"Stop ({old.Count} canali)");
-        // In parallelo: ogni chiusura aspetta che il registratore smetta di inviare
+        Log.Info("MultiPlayback", $"Stop ({old.Count} channels)");
+        // In parallel: each close waits for the recorder to stop sending
         Parallel.ForEach(old, slot => slot.Service.Dispose());
     }
 
@@ -256,14 +256,14 @@ public sealed class MultiPlaybackService : IDisposable
     }
 
     /// <summary>
-    /// Avvia (o riavvia da un altro punto) più canali in parallelo: ognuno apre la sua sessione,
-    /// e farlo in fila moltiplicherebbe l'attesa per il numero di canali.
+    /// Starts (or restarts from another point) several channels in parallel: each one opens its own session,
+    /// and doing it in a row would multiply the wait by the number of channels.
     /// </summary>
     private void StartSlots(IReadOnlyCollection<MultiPlaybackSlot> slots, double offsetSeconds)
     {
-        // Prima si chiudono TUTTE le sessioni in corso di questi canali, poi si aprono le nuove:
-        // il registratore ha un tetto di sessioni e impiega un attimo a liberarle. Aprendo le
-        // nuove mentre le vecchie sono ancora contate, alcune verrebbero rifiutate.
+        // First ALL the sessions in progress of these channels are closed, then the new ones are opened:
+        // the recorder has a ceiling of sessions and takes a moment to free them. Opening the
+        // new ones while the old ones are still counted, some would be refused.
         if (slots.Any(s => s.Started))
         {
             Parallel.ForEach(slots, slot => slot.Service.Stop());
@@ -272,7 +272,7 @@ public sealed class MultiPlaybackService : IDisposable
 
         Parallel.ForEach(slots, slot => slot.Started = StartSlot(slot, offsetSeconds));
 
-        // Un rifiuto può essere solo questione di tempi: un secondo tentativo, uno alla volta
+        // A refusal can be just a matter of timing: a second attempt, one at a time
         foreach (var slot in slots.Where(s => !s.Started))
         {
             Thread.Sleep(RetryDelayMs);
@@ -291,7 +291,7 @@ public sealed class MultiPlaybackService : IDisposable
         var factory = _urlFactory!;
         bool sub = !slot.IsMainStream;
         slot.Error = null;
-        // Il modo normale non serve mai qui: se il path veloce non parte il canale resta fermo
+        // The normal mode is never needed here: if the fast path does not start the channel stays still
         bool ok = slot.Service.Play(_start, _stop,
             (a, b) => factory(slot.Channel, sub, a, b) ?? string.Empty,
             (a, b) => factory(slot.Channel, sub, a, b),
@@ -299,15 +299,15 @@ public sealed class MultiPlaybackService : IDisposable
         if (!ok)
         {
             slot.Error ??= RecordingsText.RecorderDidNotStartPlayback;
-            Log.Warning("MultiPlayback", $"CH{slot.Channel} non partito: {slot.Error}");
+            Log.Warning("MultiPlayback", $"CH{slot.Channel} not started: {slot.Error}");
         }
         return ok;
     }
 
-    /// <summary>Trattiene chi è avanti rispetto al canale più indietro, rilascia chi è stato raggiunto.</summary>
+    /// <summary>Holds whoever is ahead of the channel furthest behind, releases whoever has been caught up.</summary>
     private void Sync()
     {
-        if (!Monitor.TryEnter(_lock)) return;       // un comando è in corso: si riallinea al giro dopo
+        if (!Monitor.TryEnter(_lock)) return;       // a command is in progress: it realigns at the next round
         try
         {
             if (_paused || _disposed) return;

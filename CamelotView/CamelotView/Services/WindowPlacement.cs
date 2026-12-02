@@ -6,9 +6,9 @@ using CamelotView.Models;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Ricorda dove stava la finestra principale (schermo, posizione, dimensioni) e ce la
-/// rimette all'avvio. Usa le funzioni di Windows invece di Left/Top di WPF: lavorano in
-/// pixel reali e reggono schermi con scala diversa.
+/// Remembers where the main window was (screen, position, size) and puts it back
+/// there at startup. Uses the Windows functions instead of WPF's Left/Top: they work in
+/// real pixels and cope with screens with a different scale.
 /// </summary>
 public static class WindowPlacement
 {
@@ -19,9 +19,9 @@ public static class WindowPlacement
     private const uint MonitorDefaultToNearest = 2;
 
     /// <summary>
-    /// Fotografa la posizione della finestra. <paramref name="maximizedOverride"/> serve nel
-    /// tutto schermo, dove lo stato da ricordare è quello che la finestra aveva prima.
-    /// Ritorna null se Windows non risponde.
+    /// Takes a snapshot of the window position. <paramref name="maximizedOverride"/> serves in
+    /// full screen, where the state to remember is the one the window had before.
+    /// Returns null if Windows does not answer.
     /// </summary>
     public static WindowPlacementConfig? Capture(Window window, bool? maximizedOverride = null)
     {
@@ -35,8 +35,8 @@ public static class WindowPlacement
         int width = rect.Right - rect.Left, height = rect.Bottom - rect.Top;
         if (width <= 0 || height <= 0) return null;
 
-        // La posizione «normale» può essere rimasta su uno schermo diverso da quello su cui
-        // la finestra è davvero (ingrandita): conta lo schermo che l'utente vede
+        // The "normal" position may have stayed on a screen different from the one on which
+        // the window really is (maximized): what counts is the screen the user sees
         var windowMonitor = MonitorFromWindow(handle, MonitorDefaultToNearest);
         if (windowMonitor != IntPtr.Zero && MonitorFromRect(ref rect, MonitorDefaultToNearest) != windowMonitor)
         {
@@ -58,9 +58,9 @@ public static class WindowPlacement
     }
 
     /// <summary>
-    /// Rimette la finestra nella posizione salvata e la mostra, normale o ingrandita. Va
-    /// chiamata appena la finestra esiste e prima che WPF la mostri. Ritorna false, senza
-    /// toccare nulla, se quella posizione non cade più su nessuno schermo collegato.
+    /// Puts the window back in the saved position and shows it, normal or maximized. It must
+    /// be called as soon as the window exists and before WPF shows it. Returns false, without
+    /// touching anything, if that position no longer falls on any connected screen.
     /// </summary>
     public static bool Apply(Window window, WindowPlacementConfig saved)
     {
@@ -73,12 +73,12 @@ public static class WindowPlacement
         var placement = new WINDOWPLACEMENT { length = Marshal.SizeOf<WINDOWPLACEMENT>() };
         if (!GetWindowPlacement(handle, ref placement)) return false;
 
-        // In tre passi, perché WPF crea la finestra già ingrandita sullo schermo principale:
-        // 1. la si porta, non ingrandita, sul rettangolo salvato (cambiando solo la posizione
-        //    «di riposo» di una finestra ingrandita, resterebbe sullo schermo principale);
-        // 2. si ripete: se lo schermo di arrivo ha una scala diversa, al primo passaggio WPF
-        //    ridimensiona la finestra per la nuova scala e le dimensioni salvate si perdono;
-        // 3. se era ingrandita la si ingrandisce ora, che è già sullo schermo giusto.
+        // In three steps, because WPF creates the window already maximized on the primary screen:
+        // 1. it is moved, not maximized, onto the saved rectangle (changing only the "restore"
+        //    position of a maximized window, it would stay on the primary screen);
+        // 2. it is repeated: if the destination screen has a different scale, at the first pass WPF
+        //    resizes the window for the new scale and the saved size is lost;
+        // 3. if it was maximized it is maximized now, when it is already on the right screen.
         placement.flags = 0;
         placement.showCmd = SwShowNormal;
         placement.rcNormalPosition = rect;
@@ -94,7 +94,7 @@ public static class WindowPlacement
     }
 
     /// <summary>
-    /// Porta un rettangolo dentro un'area: lo rimpicciolisce se è più grande e lo centra.
+    /// Brings a rectangle inside an area: shrinks it if it is larger and centers it.
     /// </summary>
     public static (int Left, int Top, int Width, int Height) FitInto(
         int left, int top, int width, int height, int areaLeft, int areaTop, int areaRight, int areaBottom)

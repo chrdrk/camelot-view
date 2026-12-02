@@ -7,20 +7,20 @@ using CamelotView.Models;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Il rapporto di diagnostica del registratore: una serie di letture (dispositivo, canali, dischi,
-/// sessioni, rilevamento del movimento) messe in un testo da allegare a una segnalazione. Solo
-/// letture: non modifica niente sul dispositivo.
+/// The recorder's diagnostics report: a series of reads (device, channels, disks,
+/// sessions, motion detection) put into a text to attach to a report. Only
+/// reads: it changes nothing on the device.
 /// </summary>
 public static class NvrDiagnostics
 {
-    // Cultura invariante: il rapporto finisce in un file che si allega alle segnalazioni,
-    // deve avere lo stesso formato su qualunque Windows
+    // Invariant culture: the report ends up in a file attached to the reports,
+    // it must have the same format on any Windows
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-    /// <summary>Larghezza delle etichette della sezione «Dispositivo»: i valori partono tutti dalla stessa colonna.</summary>
+    /// <summary>Width of the labels of the "Device" section: the values all start from the same column.</summary>
     private const int Label = 17;
 
-    /// <summary>Un testo del rapporto con i suoi valori, nella cultura invariante.</summary>
+    /// <summary>A text of the report with its values, in the invariant culture.</summary>
     private static string F(string format, params object?[] args) => string.Format(Inv, format, args);
 
     public static async Task<string> RunAsync(NvrApiService api)

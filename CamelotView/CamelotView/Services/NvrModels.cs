@@ -5,11 +5,11 @@ using CamelotView.Models;
 
 namespace CamelotView.Services;
 
-// Ciò che il registratore dichiara di sé attraverso la sua interfaccia web: i tipi in cui
-// NvrApiService e NvrDeviceReader traducono le risposte.
+// What the recorder declares about itself through its web interface: the types into which
+// NvrApiService and NvrDeviceReader translate the responses.
 
 /// <summary>
-/// Informazioni sul dispositivo NVR (dalla risposta di frmUserLogin)
+/// Information about the NVR device (from the frmUserLogin response)
 /// </summary>
 public class NvrDeviceInfo
 {
@@ -29,7 +29,7 @@ public class NvrDeviceInfo
     public List<string> NvrIps { get; set; } = new();
     public string RawResponse { get; set; } = string.Empty;
 
-    /// <summary>Costruisce le info dal JSON di login (<c>{Result, Data:{...}}</c>).</summary>
+    /// <summary>Builds the info from the login JSON (<c>{Result, Data:{...}}</c>).</summary>
     public static NvrDeviceInfo FromLoginResponse(JsonElement root, string raw)
     {
         var info = new NvrDeviceInfo { RawResponse = raw };
@@ -65,7 +65,7 @@ public class NvrDeviceInfo
 }
 
 /// <summary>
-/// Sessione registrata sull'NVR (frmUserOnline)
+/// Session registered on the NVR (frmUserOnline)
 /// </summary>
 public class OnlineUserInfo
 {
@@ -76,20 +76,20 @@ public class OnlineUserInfo
 }
 
 /// <summary>
-/// Parametri motion detection di un canale (frmMotionDetPara)
+/// Motion detection parameters of a channel (frmMotionDetPara)
 /// </summary>
 public class MotionDetectionParams
 {
     public int Channel { get; set; }
     public bool Enabled { get; set; }
-    /// <summary>Sensibilità come la espone il firmware (scala 0..6 osservata).</summary>
+    /// <summary>Sensitivity as the firmware exposes it (0..6 scale observed).</summary>
     public int Sensitivity { get; set; }
-    /// <summary>Griglia [riga][colonna] delle celle monitorate (osservata 18x22).</summary>
+    /// <summary>Grid [row][column] of the monitored cells (18x22 observed).</summary>
     public bool[][] Grid { get; set; } = Array.Empty<bool[]>();
 }
 
 /// <summary>
-/// Disco dell'NVR (frmGetHDInfo)
+/// Disk of the NVR (frmGetHDInfo)
 /// </summary>
 public class DiskInfo
 {
@@ -97,13 +97,13 @@ public class DiskInfo
     public bool Present { get; set; }
     public int CapacityMb { get; set; }
     public int FreeMb { get; set; }
-    /// <summary>Stato come lo codifica il firmware (6 osservato = normale in uso).</summary>
+    /// <summary>State as the firmware encodes it (6 observed = normal, in use).</summary>
     public int Status { get; set; }
     public bool Recording { get; set; }
 }
 
 /// <summary>
-/// Evento di motion detection
+/// Motion detection event
 /// </summary>
 public class MotionEvent
 {
@@ -114,19 +114,19 @@ public class MotionEvent
 }
 
 /// <summary>
-/// Piano di registrazione di un canale (frmVideoPlanPara, sola lettura).
+/// Recording plan of a channel (frmVideoPlanPara, read only).
 /// </summary>
 public class RecordPlanInfo
 {
     public int Channel { get; set; }
 
-    /// <summary>0 = nessuna, 1 = programmata, 2 = su allarme, 3 = programmata + allarme.</summary>
+    /// <summary>0 = none, 1 = scheduled, 2 = on alarm, 3 = scheduled + alarm.</summary>
     public int RecordMode { get; set; }
 
     public int PreRecordTime { get; set; }
     public int PostRecordTime { get; set; }
 
-    /// <summary>7 giorni (0 = lunedì) × fino a 8 fasce <c>[hhInizio, mmInizio, hhFine, mmFine]</c>.</summary>
+    /// <summary>7 days (0 = Monday) × up to 8 slots <c>[hhStart, mmStart, hhEnd, mmEnd]</c>.</summary>
     public int[][][] Schedule { get; set; } = Array.Empty<int[][]>();
 
     public string ModeName => RecordMode switch
@@ -140,8 +140,8 @@ public class RecordPlanInfo
 }
 
 /// <summary>
-/// Parametri di rete dell'NVR (frmNetSetting_multi + frmNetDDNSPara + frmEmailSetting).
-/// Le password non vengono mai riportate.
+/// Network parameters of the NVR (frmNetSetting_multi + frmNetDDNSPara + frmEmailSetting).
+/// The passwords are never reported.
 /// </summary>
 public class NvrNetworkInfo
 {
@@ -179,7 +179,7 @@ public class NvrNetworkInfo
 }
 
 /// <summary>
-/// Ora del dispositivo, NTP, fuso orario e ora legale (sola lettura).
+/// Device time, NTP, time zone and daylight saving time (read only).
 /// </summary>
 public class NvrTimeInfo
 {
@@ -197,13 +197,13 @@ public class NvrTimeInfo
 }
 
 /// <summary>
-/// Account configurato sull'NVR (frmUserManage). Nessuna password.
+/// Account configured on the NVR (frmUserManage). No password.
 /// </summary>
 public class NvrUserAccount
 {
     public string UserName { get; set; } = string.Empty;
 
-    /// <summary>0 = amministratore, 1 = predefinito, 2 = operatore, 3 = utente normale, 4 = nessuno.</summary>
+    /// <summary>0 = administrator, 1 = default, 2 = operator, 3 = normal user, 4 = none.</summary>
     public int Priority { get; set; }
 
     public string RoleName => Priority switch
@@ -218,7 +218,7 @@ public class NvrUserAccount
 }
 
 /// <summary>
-/// Informazioni di sistema (GetFactoryInfo + frmDevicePara).
+/// System information (GetFactoryInfo + frmDevicePara).
 /// </summary>
 public class NvrSystemInfo
 {
@@ -230,31 +230,31 @@ public class NvrSystemInfo
     public int DiskCount { get; set; }
     public string LocalResolution { get; set; } = string.Empty;
 
-    /// <summary>Ingressi allarme secondo <c>frmDevicePara</c> (più attendibile del login).</summary>
+    /// <summary>Alarm inputs according to <c>frmDevicePara</c> (more reliable than the login).</summary>
     public int AlarmInCount { get; set; }
 
-    /// <summary>Uscite allarme secondo <c>frmDevicePara</c>.</summary>
+    /// <summary>Alarm outputs according to <c>frmDevicePara</c>.</summary>
     public int AlarmOutCount { get; set; }
 }
 
-/// <summary>Perché l'accesso all'interfaccia web del registratore non è riuscito.</summary>
+/// <summary>Why the login to the recorder's web interface failed.</summary>
 public enum NvrLoginFailure
 {
     None,
 
-    /// <summary>Nessuna risposta: indirizzo o porta sbagliati, registratore spento o fuori rete.</summary>
+    /// <summary>No response: wrong address or port, recorder turned off or off the network.</summary>
     Unreachable,
 
-    /// <summary>Risponde, ma non ha l'interfaccia web che il programma conosce.</summary>
+    /// <summary>It answers, but does not have the web interface the program knows.</summary>
     NotSupported,
 
-    /// <summary>Ha l'interfaccia, ma rifiuta nome utente o password.</summary>
+    /// <summary>It has the interface, but rejects the user name or password.</summary>
     WrongCredentials
 }
 
 /// <summary>
-/// L'interfaccia web del registratore non è utilizzabile. Il messaggio è già scritto per
-/// l'utente.
+/// The recorder's web interface is not usable. The message is already written for
+/// the user.
 /// </summary>
 public sealed class NvrUnavailableException : Exception
 {

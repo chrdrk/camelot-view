@@ -3,21 +3,21 @@ using CamelotView.Models;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Quanto è largo davvero, in pixel dello schermo, il video dentro un riquadro: serve alla qualità
-/// «Auto» per scegliere fra flusso principale e secondario. Solo geometria, niente interfaccia.
+/// How wide the video inside a tile really is, in screen pixels: the "Auto" quality
+/// needs it to choose between main and sub stream. Only geometry, no interface.
 /// </summary>
 public static class TileGeometry
 {
     private const double DefaultAspect = 16.0 / 9.0;
 
-    /// <param name="areaWidth">Larghezza dell'area dei riquadri, in unità indipendenti dallo schermo.</param>
-    /// <param name="areaHeight">Altezza dell'area dei riquadri.</param>
-    /// <param name="dpiScale">Scala dello schermo (1,5 = 150%).</param>
-    /// <param name="columns">Colonne della disposizione.</param>
-    /// <param name="rows">Righe della disposizione.</param>
-    /// <param name="columnSpan">Colonne occupate dal riquadro.</param>
-    /// <param name="rowSpan">Righe occupate dal riquadro.</param>
-    /// <param name="videoAspect">Rapporto larghezza/altezza del video; 0 o meno = 16:9.</param>
+    /// <param name="areaWidth">Width of the tiles area, in device-independent units.</param>
+    /// <param name="areaHeight">Height of the tiles area.</param>
+    /// <param name="dpiScale">Screen scale (1.5 = 150%).</param>
+    /// <param name="columns">Columns of the layout.</param>
+    /// <param name="rows">Rows of the layout.</param>
+    /// <param name="columnSpan">Columns taken by the tile.</param>
+    /// <param name="rowSpan">Rows taken by the tile.</param>
+    /// <param name="videoAspect">Width/height ratio of the video; 0 or less = 16:9.</param>
     public static int EffectiveVideoWidthPx(double areaWidth, double areaHeight, double dpiScale,
         int columns, int rows, int columnSpan, int rowSpan, double videoAspect)
     {
@@ -25,19 +25,19 @@ public static class TileGeometry
         double cellHeight = areaHeight * dpiScale * rowSpan / Math.Max(1, rows);
         double aspect = videoAspect > 0 ? videoAspect : DefaultAspect;
 
-        // Se il riquadro è più «largo» del video, ai lati restano bande nere: comanda l'altezza
+        // If the tile is "wider" than the video, black bars remain at the sides: the height rules
         return (int)Math.Min(cellWidth, cellHeight * aspect);
     }
 
     /// <summary>
-    /// Cambiando disposizione, un flusso già aperto va riavviato solo per salire di qualità: il
-    /// riquadro è cresciuto e il flusso secondario non basta più. Per scendere non si interrompe
-    /// niente: il principale in un riquadro piccolo costa un po' di decodifica in più e basta.
+    /// When the layout changes, a stream already open is restarted only to go up in quality: the
+    /// tile has grown and the sub stream is no longer enough. To go down nothing is
+    /// interrupted: the main stream in a small tile costs a bit more decoding and that is all.
     /// </summary>
     public static bool NeedsBetterStream(StreamQuality open, StreamQuality wanted) =>
         open == StreamQuality.SubStream && wanted == StreamQuality.MainStream;
 
-    /// <summary>Il rapporto larghezza/altezza dei flussi rilevati di una telecamera, o 0 se non sono noti.</summary>
+    /// <summary>The width/height ratio of a camera's detected streams, or 0 if they are not known.</summary>
     public static double VideoAspect(CameraConfig camera)
     {
         var stream = camera.DetectedStreams.FirstOrDefault(s => s.Height > 0);

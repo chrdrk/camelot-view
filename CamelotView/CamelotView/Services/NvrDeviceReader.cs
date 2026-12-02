@@ -6,9 +6,9 @@ using static CamelotView.Services.NvrJson;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Le letture dello stato e della configurazione del registratore che servono alla pagina
-/// Dispositivo: piani di registrazione, rete, ora, utenti, versione. Tutte in sola lettura,
-/// attraverso la sessione di <see cref="NvrApiService"/>.
+/// The reads of the recorder's state and configuration that the Device page
+/// needs: recording plans, network, time, users, version. All read only,
+/// through the session of <see cref="NvrApiService"/>.
 /// </summary>
 public sealed class NvrDeviceReader
 {
@@ -19,8 +19,8 @@ public sealed class NvrDeviceReader
     private static void Trace(string message) => Log.Info("NvrApi", message);
 
     /// <summary>
-    /// Piano di registrazione di un canale (<c>frmVideoPlanPara</c>, <c>Ch</c> 1-based, sola lettura).
-    /// La risposta non ha il campo <c>Result</c>: si valuta la sola presenza di <c>Data</c>.
+    /// Recording plan of a channel (<c>frmVideoPlanPara</c>, <c>Ch</c> 1-based, read only).
+    /// The response has no <c>Result</c> field: only the presence of <c>Data</c> is evaluated.
     /// </summary>
     public async Task<RecordPlanInfo?> GetRecordPlanAsync(int channel)
     {
@@ -57,14 +57,14 @@ public sealed class NvrDeviceReader
     }
 
     /// <summary>
-    /// Parametri di rete dell'NVR (<c>frmNetWorkCap</c> per il nome dell'interfaccia,
-    /// poi <c>frmNetSetting_multi</c>), più DDNS (<c>frmNetDDNSPara</c>) ed e-mail
-    /// (<c>frmEmailSetting</c>). Nessuna password viene riportata.
+    /// Network parameters of the NVR (<c>frmNetWorkCap</c> for the interface name,
+    /// then <c>frmNetSetting_multi</c>), plus DDNS (<c>frmNetDDNSPara</c>) and e-mail
+    /// (<c>frmEmailSetting</c>). No password is reported.
     /// </summary>
     public async Task<NvrNetworkInfo?> GetNetworkInfoAsync()
     {
-        // Il nome dell'interfaccia è obbligatorio: con un indice numerico il firmware
-        // risponde Result=-1 "get local eth cfg fail !"
+        // The interface name is mandatory: with a numeric index the firmware
+        // answers Result=-1 "get local eth cfg fail !"
         string iface;
         using (var cap = await _api.PostJsonAsync("frmNetWorkCap"))
             iface = TryGetData(cap, out var capData) ? InterfaceName(capData) : DefaultInterface;
@@ -92,7 +92,7 @@ public sealed class NvrDeviceReader
 
     private const string DefaultInterface = "eth0";
 
-    /// <summary>Il nome della prima scheda di rete: <c>NetInterfaceCap = [[indice, nome, …], …]</c>.</summary>
+    /// <summary>The name of the first network card: <c>NetInterfaceCap = [[index, name, …], …]</c>.</summary>
     public static string InterfaceName(JsonElement data)
     {
         if (!data.TryGetProperty("NetInterfaceCap", out var list) || list.ValueKind != JsonValueKind.Array || list.GetArrayLength() == 0)
@@ -103,7 +103,7 @@ public sealed class NvrDeviceReader
         return named ? first[1].GetString() ?? DefaultInterface : DefaultInterface;
     }
 
-    /// <summary>I parametri di rete da una risposta di <c>frmNetSetting_multi</c>.</summary>
+    /// <summary>The network parameters from a <c>frmNetSetting_multi</c> response.</summary>
     public static NvrNetworkInfo ReadNetwork(JsonElement d, string iface) => new()
     {
         Interface = iface,
@@ -125,7 +125,7 @@ public sealed class NvrDeviceReader
         PppoeEnabled = Flag(d, "EnablePPPOE")
     };
 
-    /// <summary>Il servizio DDNS da una risposta di <c>frmNetDDNSPara</c>. La password non viene letta.</summary>
+    /// <summary>The DDNS service from a <c>frmNetDDNSPara</c> response. The password is not read.</summary>
     public static void ApplyDdns(NvrNetworkInfo net, JsonElement d)
     {
         net.DdnsRead = true;
@@ -135,7 +135,7 @@ public sealed class NvrDeviceReader
         net.DdnsUser = Str(d, "UserName");
     }
 
-    /// <summary>L'invio delle e-mail da una risposta di <c>frmEmailSetting</c>. La password non viene letta.</summary>
+    /// <summary>The sending of e-mails from a <c>frmEmailSetting</c> response. The password is not read.</summary>
     public static void ApplyEmail(NvrNetworkInfo net, JsonElement d)
     {
         net.EmailRead = true;
@@ -143,7 +143,7 @@ public sealed class NvrDeviceReader
         net.SmtpServer = Str(d, "SmtpServer");
         net.SmtpPort = Num(d, "SmtpPort");
         net.EmailSsl = Flag(d, "EnableSSL");
-        // Il firmware non espone un flag «abilitato»: lo si deduce dal server SMTP
+        // The firmware does not expose an "enabled" flag: it is deduced from the SMTP server
         net.EmailEnabled = !string.IsNullOrWhiteSpace(net.SmtpServer);
 
         if (!d.TryGetProperty("RecvArray", out var recipients) || recipients.ValueKind != JsonValueKind.Array) return;
@@ -155,7 +155,7 @@ public sealed class NvrDeviceReader
     }
 
     /// <summary>
-    /// Ora del dispositivo e configurazione NTP/fuso orario
+    /// Device time and NTP/time zone configuration
     /// (<c>frmDeviceTimeCtrl</c>, <c>frmNetNtpPara</c>, <c>frmGetTimeZoneCap</c>, <c>frmDDSTPara</c>).
     /// </summary>
     public async Task<NvrTimeInfo?> GetTimeInfoAsync()
@@ -176,7 +176,7 @@ public sealed class NvrDeviceReader
                 }
                 catch (ArgumentOutOfRangeException)
                 {
-                    Trace("frmDeviceTimeCtrl: data/ora fuori intervallo, ignorata");
+                    Trace("frmDeviceTimeCtrl: date/time out of range, ignored");
                 }
             }
         }
@@ -226,8 +226,8 @@ public sealed class NvrDeviceReader
     }
 
     /// <summary>
-    /// Elenco degli account configurati sull'NVR (<c>frmUserManage</c> Type 0, sola lettura).
-    /// Il firmware non restituisce le password.
+    /// List of the accounts configured on the NVR (<c>frmUserManage</c> Type 0, read only).
+    /// The firmware does not return the passwords.
     /// </summary>
     public async Task<List<NvrUserAccount>?> GetUserAccountsAsync()
     {
@@ -249,8 +249,8 @@ public sealed class NvrDeviceReader
     }
 
     /// <summary>
-    /// Informazioni di sistema: versione firmware (<c>GetFactoryInfo</c>) e
-    /// parametri generali del dispositivo (<c>frmDevicePara</c>).
+    /// System information: firmware version (<c>GetFactoryInfo</c>) and
+    /// general parameters of the device (<c>frmDevicePara</c>).
     /// </summary>
     public async Task<NvrSystemInfo?> GetSystemInfoAsync()
     {
@@ -276,8 +276,8 @@ public sealed class NvrDeviceReader
                 info.DeviceId = Num(d, "DVRID");
                 info.DiskCount = Num(d, "DiskNum");
                 info.LocalResolution = Str(d, "CurLocalRes");
-                // Più attendibili di quelli del login: frmUserLogin riporta
-                // AlarmInPortNum=29 sull'IPNVR116D, frmDevicePara 4 (quanti ne ha davvero)
+                // More reliable than those of the login: frmUserLogin reports
+                // AlarmInPortNum=29 on the IPNVR116D, frmDevicePara 4 (how many it really has)
                 info.AlarmInCount = Num(d, "AlarmInPortNum");
                 info.AlarmOutCount = Num(d, "AlarmOutPortNum");
                 any = true;

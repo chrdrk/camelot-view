@@ -4,22 +4,22 @@ using CamelotView.Models;
 
 namespace CamelotView.Services;
 
-/// <summary>Cosa fare a un controllo della chiusura programmata.</summary>
+/// <summary>What to do at a check of the scheduled exit.</summary>
 public enum ScheduledExitAction
 {
     None,
 
-    /// <summary>Mancano cinque minuti o meno: avvisare, una volta sola.</summary>
+    /// <summary>Five minutes or less to go: warn, only once.</summary>
     Warn,
 
-    /// <summary>È l'ora: chiudere il programma.</summary>
+    /// <summary>It is time: close the program.</summary>
     Exit
 }
 
 /// <summary>
-/// Decide quando scatta la chiusura giornaliera programmata. Conta solo il passaggio dell'orario
-/// mentre il programma è in esecuzione: avviato dopo l'orario previsto, non si chiude subito ma
-/// il giorno dopo. Solo calcolo sull'ora che gli viene passata, niente orologio né interfaccia.
+/// Decides when the daily scheduled exit triggers. Only the passing of the time counts
+/// while the program is running: started after the planned time, it does not close right away but
+/// the next day. Only computation on the time it is passed, no clock and no interface.
 /// </summary>
 public sealed class ScheduledExitClock
 {
@@ -29,10 +29,10 @@ public sealed class ScheduledExitClock
     private DateTime? _warnedFor;
     private DateTime? _lastExitDate;
 
-    /// <param name="startedAt">Quando è partito il programma.</param>
+    /// <param name="startedAt">When the program started.</param>
     public ScheduledExitClock(DateTime startedAt) => _startedAt = startedAt;
 
-    /// <summary>Dopo un cambio delle impostazioni: l'avviso vale di nuovo.</summary>
+    /// <summary>After a change of the settings: the warning applies again.</summary>
     public void Reset() => _warnedFor = null;
 
     public ScheduledExitAction Check(ScheduledExitConfig config, DateTime now)
@@ -42,7 +42,7 @@ public sealed class ScheduledExitClock
 
         var target = now.Date + time;
 
-        // Un orario già passato quando il programma è partito vale dal giorno dopo
+        // A time already past when the program started applies from the next day
         if (_startedAt >= target) return ScheduledExitAction.None;
 
         if (now < target)
@@ -58,12 +58,12 @@ public sealed class ScheduledExitClock
     }
 }
 
-/// <summary>Lo spegnimento del PC chiesto dalla chiusura programmata.</summary>
+/// <summary>The PC shutdown requested by the scheduled exit.</summary>
 public static class PcShutdown
 {
     /// <summary>
-    /// Avvia lo spegnimento con 20 secondi di preavviso (annullabile con <c>shutdown /a</c>). Va
-    /// chiamato solo dopo aver chiuso le sessioni con i dispositivi.
+    /// Starts the shutdown with 20 seconds of notice (can be cancelled with <c>shutdown /a</c>). It must
+    /// be called only after closing the sessions with the devices.
     /// </summary>
     public static void Launch()
     {
@@ -76,7 +76,7 @@ public static class PcShutdown
                 UseShellExecute = false,
                 CreateNoWindow = true
             });
-            Log.Info("Chiusura", "Comando di spegnimento avviato (annullabile con: shutdown /a)");
+            Log.Info("Chiusura", "Shutdown command started (can be cancelled with: shutdown /a)");
         }
         catch (Exception ex) when (ExpectedFailures.IsProcessStart(ex))
         {

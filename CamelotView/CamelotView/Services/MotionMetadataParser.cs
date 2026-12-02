@@ -4,33 +4,33 @@ using System.Text.RegularExpressions;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Lettura degli eventi di movimento dal flusso di una sessione RTSP sulla traccia metadata
-/// ONVIF: sullo stesso socket si alternano pacchetti RTP (prefisso «$», trasporto interleaved) e
-/// risposte RTSP; dentro i pacchetti RTP viaggiano documenti XML <c>tt:MetadataStream</c>, che
-/// possono essere spezzati su più pacchetti. Formato in docs/PROTOCOL.md §4.
+/// Reading of the motion events from the stream of an RTSP session on the ONVIF metadata
+/// track: on the same socket RTP packets ("$" prefix, interleaved transport) and RTSP
+/// responses alternate; inside the RTP packets travel XML documents <c>tt:MetadataStream</c>, which
+/// can be split across several packets. Format in docs/PROTOCOL.md §4.
 ///
-/// Solo interpretazione dei byte, niente rete: la sessione la tiene <see cref="MetadataMotionSource"/>.
+/// Only interpretation of the bytes, no network: the session is held by <see cref="MetadataMotionSource"/>.
 /// </summary>
 public static class MotionMetadataParser
 {
-    /// <summary>Oltre questa dimensione un accumulo senza un messaggio completo viene scartato.</summary>
+    /// <summary>Beyond this size an accumulation without a complete message is discarded.</summary>
     public const int MaxBuffer = 64 * 1024;
 
     /// <summary>
-    /// Consuma dal buffer i messaggi completi (pacchetti interleaved o risposte RTSP) e aggiunge a
-    /// <paramref name="states"/> gli stati di movimento trovati, nell'ordine di arrivo. Ciò che
-    /// è incompleto resta nel buffer per la prossima chiamata.
+    /// Consumes the complete messages (interleaved packets or RTSP responses) from the buffer and adds to
+    /// <paramref name="states"/> the motion states found, in order of arrival. What
+    /// is incomplete stays in the buffer for the next call.
     /// </summary>
-    /// <param name="buffer">I byte letti dal socket e non ancora interpretati.</param>
-    /// <param name="xml">Il testo XML accumulato fra un pacchetto e l'altro.</param>
-    /// <param name="states">Vero = movimento, falso = fine movimento dichiarata dal dispositivo.</param>
+    /// <param name="buffer">The bytes read from the socket and not yet interpreted.</param>
+    /// <param name="xml">The XML text accumulated from one packet to the next.</param>
+    /// <param name="states">True = motion, false = end of motion declared by the device.</param>
     public static void Drain(List<byte> buffer, StringBuilder xml, List<bool> states)
     {
         while (buffer.Count > 0)
         {
             if (buffer[0] == (byte)'$')
             {
-                // Pacchetto interleaved: '$' + canale(1) + lunghezza(2 big-endian) + contenuto
+                // Interleaved packet: '$' + channel(1) + length(2 big-endian) + content
                 if (buffer.Count < 4) return;
                 int interleavedChannel = buffer[1];
                 int len = (buffer[2] << 8) | buffer[3];
@@ -39,38 +39,38 @@ public static class MotionMetadataParser
                 var payload = buffer.GetRange(4, len).ToArray();
                 buffer.RemoveRange(0, 4 + len);
 
-                // Canale 0 = dati RTP della traccia metadata
+                // Channel 0 = RTP data of the metadata track
                 if (interleavedChannel == 0)
                     AppendRtpPacket(payload, xml, states);
             }
             else
             {
-                // Risposta RTSP (es. alla richiesta che tiene viva la sessione): intestazioni + corpo
+                // RTSP response (e.g. to the request that keeps the session alive): headers + body
                 int headerEnd = IndexOfCrlfCrlf(buffer);
                 if (headerEnd < 0)
                 {
-                    // Intestazione incompleta; protezione contro byte estranei senza «$»
+                    // Incomplete header; protection against stray bytes without "$"
                     if (buffer.Count > MaxBuffer) buffer.Clear();
                     return;
                 }
                 var header = Encoding.ASCII.GetString(buffer.GetRange(0, headerEnd).ToArray());
                 int contentLength = ParseContentLength(header);
                 long total = (long)headerEnd + 4 + contentLength;
-                if (buffer.Count < total) return; // corpo non ancora completo
+                if (buffer.Count < total) return; // body not yet complete
                 buffer.RemoveRange(0, (int)total);
             }
         }
     }
 
     /// <summary>
-    /// Aggiunge il contenuto XML di un pacchetto RTP a quello accumulato ed estrae gli eventi dei
-    /// documenti <c>tt:MetadataStream</c> diventati completi.
+    /// Appends the XML content of an RTP packet to what has been accumulated and extracts the events of
+    /// the <c>tt:MetadataStream</c> documents that have become complete.
     /// </summary>
     public static void AppendRtpPacket(byte[] packet, StringBuilder xml, List<bool> states)
     {
         if (packet.Length < 12) return;
 
-        // Lunghezza dell'intestazione RTP: 12 di base + 4*CSRC + (estensione ? 4 + 4*parole : 0)
+        // Length of the RTP header: 12 base + 4*CSRC + (extension ? 4 + 4*words : 0)
         int csrc = packet[0] & 0x0F;
         bool hasExt = (packet[0] & 0x10) != 0;
         int headerLen = 12 + 4 * csrc;
@@ -84,7 +84,7 @@ public static class MotionMetadataParser
 
         xml.Append(Encoding.UTF8.GetString(packet, headerLen, packet.Length - headerLen));
 
-        // Tutti i blocchi <tt:MetadataStream>...</tt:MetadataStream> completi
+        // All the complete <tt:MetadataStream>...</tt:MetadataStream> blocks
         while (true)
         {
             var s = xml.ToString();
@@ -97,7 +97,7 @@ public static class MotionMetadataParser
             int endTag = s.IndexOf("</tt:MetadataStream>", start, StringComparison.Ordinal);
             if (endTag < 0)
             {
-                // Documento non ancora completo; via ciò che precede il suo inizio
+                // Document not yet complete; drop what precedes its start
                 if (start > 0) xml.Remove(0, start);
                 if (xml.Length > MaxBuffer) xml.Clear();
                 break;
@@ -111,15 +111,15 @@ public static class MotionMetadataParser
     }
 
     /// <summary>
-    /// Lo stato di movimento dichiarato da un documento metadata, o null se il documento non è
-    /// un evento di movimento. Riconosce le due forme previste da ONVIF:
+    /// The motion state declared by a metadata document, or null if the document is not
+    /// a motion event. Recognizes the two forms provided for by ONVIF:
     /// <list type="bullet">
-    /// <item><c>tns1:VideoSource/MotionAlarm</c> con il campo <c>State</c>: quella dei dispositivi
-    /// provati;</item>
-    /// <item><c>tns1:RuleEngine/CellMotionDetector/Motion</c> con il campo <c>IsMotion</c>: letta
-    /// come la descrive lo standard, mai vista su un apparecchio.</item>
+    /// <item><c>tns1:VideoSource/MotionAlarm</c> with the field <c>State</c>: the one of the devices
+    /// tested;</item>
+    /// <item><c>tns1:RuleEngine/CellMotionDetector/Motion</c> with the field <c>IsMotion</c>: read
+    /// as the standard describes it, never seen on a device.</item>
     /// </list>
-    /// Gli attributi del campo possono stare in un ordine o nell'altro.
+    /// The field's attributes can be in either order.
     /// </summary>
     public static bool? ReadMotionState(string document)
     {
@@ -131,7 +131,7 @@ public static class MotionMetadataParser
         return value?.Equals("true", StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>Il valore del campo con quel nome (<c>SimpleItem Name="…" Value="…"</c>), o null.</summary>
+    /// <summary>The value of the field with that name (<c>SimpleItem Name="…" Value="…"</c>), or null.</summary>
     private static string? ReadItem(string document, string name)
     {
         var item = Regex.Match(document, $@"Name=""{name}""\s+Value=""([^""]+)""");
@@ -141,8 +141,8 @@ public static class MotionMetadataParser
     }
 
     /// <summary>
-    /// La lunghezza del corpo dichiarata da un'intestazione RTSP. Un valore assurdo o non
-    /// numerico (flusso fuori sincronia) vale 0 invece di far saltare la lettura.
+    /// The body length declared by an RTSP header. An absurd or non-numeric
+    /// value (stream out of sync) counts as 0 instead of breaking the reading.
     /// </summary>
     public static int ParseContentLength(string header)
     {
@@ -152,7 +152,7 @@ public static class MotionMetadataParser
         return 0;
     }
 
-    /// <summary>Posizione della riga vuota che chiude le intestazioni, o -1.</summary>
+    /// <summary>Position of the empty line that closes the headers, or -1.</summary>
     public static int IndexOfCrlfCrlf(List<byte> b)
     {
         for (int i = 0; i + 3 < b.Count; i++)

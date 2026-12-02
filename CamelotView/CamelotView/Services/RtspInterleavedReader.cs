@@ -8,23 +8,23 @@ using CamelotView.Localization;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Lettura di una sessione RTSP su TCP: sullo stesso collegamento arrivano mescolati risposte
-/// testuali e pacchetti RTP incapsulati («$», canale, lunghezza a 16 bit, pacchetto). Chi apre la
-/// sessione scrive le richieste per conto suo e legge da qui risposte e pacchetti.
+/// Reading of an RTSP session over TCP: on the same connection text responses and
+/// encapsulated RTP packets ("$", channel, 16-bit length, packet) arrive mixed. Whoever opens the
+/// session writes the requests on its own and reads responses and packets from here.
 ///
-/// Usato dalla riproduzione veloce e dal controllo dei flussi in arrivo. Lavora su un flusso
-/// qualunque, così si prova senza rete.
+/// Used by fast playback and by the check of the incoming streams. It works on any
+/// stream, so it is tested without network.
 /// </summary>
 public sealed class RtspInterleavedReader
 {
-    /// <summary>Oltre questa quantità di byte che non sono né un pacchetto né una risposta, il flusso non è RTSP.</summary>
+    /// <summary>Beyond this amount of bytes that are neither a packet nor a response, the stream is not RTSP.</summary>
     private const int MaxUnrecognized = 8192;
 
     private readonly byte[] _buf = new byte[256 * 1024];
     private int _start;
     private int _end;
 
-    /// <summary>Il flusso da cui si legge (per regolarne i tempi di attesa).</summary>
+    /// <summary>The stream being read from (to adjust its timeouts).</summary>
     public Stream Stream { get; }
 
     public RtspInterleavedReader(Stream stream) => Stream = stream;
@@ -46,8 +46,8 @@ public sealed class RtspInterleavedReader
     }
 
     /// <summary>
-    /// Legge una risposta RTSP completa (intestazioni e corpo), saltando i pacchetti che la
-    /// precedono. Se il collegamento si chiude prima, lancia <see cref="IOException"/>.
+    /// Reads a complete RTSP response (headers and body), skipping the packets that
+    /// precede it. If the connection closes before, it throws <see cref="IOException"/>.
     /// </summary>
     public string ReadResponse()
     {
@@ -76,8 +76,8 @@ public sealed class RtspInterleavedReader
     }
 
     /// <summary>
-    /// Legge il prossimo pacchetto incapsulato; le risposte RTSP che arrivano in mezzo (per
-    /// esempio a quella che tiene viva la sessione) vengono scartate. Null = collegamento chiuso.
+    /// Reads the next encapsulated packet; the RTSP responses that arrive in between (for
+    /// example to the request that keeps the session alive) are discarded. Null = connection closed.
     /// </summary>
     public byte[]? ReadPacket(out int channel)
     {
@@ -100,7 +100,7 @@ public sealed class RtspInterleavedReader
                 int headerEnd = IndexOfHeaderEnd();
                 if (headerEnd >= 0)
                 {
-                    _start = headerEnd + 4;        // risposta senza corpo in mezzo ai pacchetti
+                    _start = headerEnd + 4;        // response without body in the middle of the packets
                     continue;
                 }
                 if (_end - _start > MaxUnrecognized)
@@ -118,10 +118,10 @@ public sealed class RtspInterleavedReader
     }
 }
 
-/// <summary>Piccole operazioni sul testo di RTSP comuni a chi apre una sessione a mano.</summary>
+/// <summary>Small operations on the RTSP text, common to whoever opens a session by hand.</summary>
 public static class RtspText
 {
-    /// <summary>La prima riga di una risposta («RTSP/1.0 404 Not Found»), per i messaggi d'errore.</summary>
+    /// <summary>The first line of a response ("RTSP/1.0 404 Not Found"), for the error messages.</summary>
     public static string FirstLine(string response)
     {
         int nl = response.IndexOf('\r', StringComparison.Ordinal);
@@ -129,8 +129,8 @@ public static class RtspText
     }
 
     /// <summary>
-    /// Toglie le credenziali dall'indirizzo (rtsp://utente:password@host/…): nella richiesta
-    /// viaggiano nell'intestazione Authorization, non nell'indirizzo. Una «@» nel percorso resta.
+    /// Removes the credentials from the address (rtsp://user:password@host/…): in the request
+    /// they travel in the Authorization header, not in the address. An "@" in the path stays.
     /// </summary>
     public static string StripCredentials(string url)
     {

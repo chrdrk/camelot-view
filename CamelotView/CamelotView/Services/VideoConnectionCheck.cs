@@ -7,42 +7,42 @@ using CamelotView.Models;
 
 namespace CamelotView.Services;
 
-/// <summary>Com'è andata la richiesta di descrizione di un flusso video.</summary>
+/// <summary>How the request for the description of a video stream went.</summary>
 public enum VideoCheckOutcome
 {
-    /// <summary>Il dispositivo descrive un flusso video a quell'indirizzo.</summary>
+    /// <summary>The device describes a video stream at that address.</summary>
     Ok,
 
-    /// <summary>La porta RTSP non risponde.</summary>
+    /// <summary>The RTSP port does not answer.</summary>
     Unreachable,
 
-    /// <summary>Nome utente o password rifiutati.</summary>
+    /// <summary>User name or password rejected.</summary>
     WrongCredentials,
 
-    /// <summary>Il dispositivo non ha niente a quell'indirizzo: il modello di indirizzo non è il suo.</summary>
+    /// <summary>The device has nothing at that address: the address template is not its own.</summary>
     WrongAddress,
 
-    /// <summary>Chiede un tipo di accesso che questa prova non usa (il lettore video invece sì).</summary>
+    /// <summary>It asks for a type of authentication that this test does not use (the video player instead does).</summary>
     OtherAuthentication,
 
-    /// <summary>Risposta che non si sa interpretare.</summary>
+    /// <summary>A response that cannot be interpreted.</summary>
     Unexpected
 }
 
-/// <summary>Cosa dichiara il dispositivo per un indirizzo video.</summary>
+/// <summary>What the device declares for a video address.</summary>
 public sealed record VideoCheck(VideoCheckOutcome Outcome, string Codec = "", bool HasAudio = false, bool HasMotionEvents = false, string Detail = "")
 {
     public bool Answers => Outcome == VideoCheckOutcome.Ok;
 }
 
 /// <summary>
-/// Verifica del collegamento video prima di usarlo: chiede al dispositivo la descrizione del
-/// flusso (RTSP DESCRIBE) e dice se l'indirizzo è giusto e che tracce ci sono. Serve alle prove
-/// di connessione, così chi configura sa subito se il modello di indirizzo scelto è quello del
-/// suo dispositivo, invece di scoprirlo dai riquadri neri.
+/// Check of the video connection before using it: asks the device for the description of the
+/// stream (RTSP DESCRIBE) and says whether the address is right and which tracks there are. It serves the
+/// connection tests, so whoever configures knows right away whether the chosen address template is that of
+/// their device, instead of finding it out from the black tiles.
 ///
-/// È una richiesta sola e non apre una sessione sul dispositivo (la sessione nasce con SETUP):
-/// non c'è niente da chiudere e non occupa uno dei pochi posti disponibili.
+/// It is a single request and does not open a session on the device (the session is born with SETUP):
+/// there is nothing to close and it does not take one of the few available slots.
 /// </summary>
 public static partial class VideoConnectionCheck
 {
@@ -51,7 +51,7 @@ public static partial class VideoConnectionCheck
     [GeneratedRegex(@"^m=video[^\n]*\n(?:(?!m=)[^\n]*\n)*?a=rtpmap:\d+\s+([A-Za-z0-9.\-]+)/", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
     private static partial Regex VideoCodecPattern();
 
-    /// <summary>Interpreta la risposta del dispositivo a un DESCRIBE. Solo testo, nessuna rete.</summary>
+    /// <summary>Interprets the device's response to a DESCRIBE. Only text, no network.</summary>
     public static VideoCheck ParseDescribeResponse(string response)
     {
         var firstLine = response.Split('\n')[0].Trim();
@@ -85,7 +85,7 @@ public static partial class VideoConnectionCheck
         }
     }
 
-    /// <summary>Chiede al dispositivo la descrizione del flusso a quell'indirizzo (rtsp://utente:password@host…).</summary>
+    /// <summary>Asks the device for the description of the stream at that address (rtsp://user:password@host…).</summary>
     public static VideoCheck Describe(string url, CancellationToken token)
     {
         Uri uri;
@@ -118,7 +118,7 @@ public static partial class VideoConnectionCheck
         }
     }
 
-    /// <summary>Intestazioni più corpo, se dichiarato. Si ferma a 64 kB: una descrizione è molto più corta.</summary>
+    /// <summary>Headers plus body, if declared. It stops at 64 kB: a description is much shorter.</summary>
     private static string ReadResponse(NetworkStream stream)
     {
         var buffer = new byte[65536];
@@ -143,7 +143,7 @@ public static partial class VideoConnectionCheck
         return Encoding.ASCII.GetString(buffer, 0, length);
     }
 
-    /// <summary>La frase per l'utente, dai due esiti (flusso principale e secondario) di un canale.</summary>
+    /// <summary>The sentence for the user, from the two outcomes (main and sub stream) of a channel.</summary>
     public static string Summarize(int channel, VideoCheck main, VideoCheck sub)
     {
         if (!main.Answers)
@@ -168,18 +168,18 @@ public static partial class VideoConnectionCheck
     };
 
     /// <summary>
-    /// Verifica i due flussi di un canale con le impostazioni date (indirizzo, porta, credenziali
-    /// e modelli di indirizzo) e ritorna la frase per l'utente.
+    /// Checks the two streams of a channel with the given settings (address, port, credentials
+    /// and address templates) and returns the sentence for the user.
     /// </summary>
     public static Task<string> CheckAsync(AppConfig settings, int channel, CancellationToken token) => Task.Run(() =>
     {
         var main = Describe(settings.GetRtspUrl(channel, StreamQuality.MainStream), token);
-        // Se il principale non risponde per rete o credenziali, il secondario direbbe lo stesso
+        // If the main stream does not answer because of network or credentials, the sub stream would say the same
         var sub = main.Outcome is VideoCheckOutcome.Unreachable or VideoCheckOutcome.WrongCredentials
             ? main
             : Describe(settings.GetRtspUrl(channel, StreamQuality.SubStream), token);
-        Log.Info("VideoCheck", $"CH{channel}: principale {main.Outcome} {main.Codec}, secondario {sub.Outcome}, " +
-                          $"movimento {main.HasMotionEvents}, audio {main.HasAudio}");
+        Log.Info("VideoCheck", $"CH{channel}: main {main.Outcome} {main.Codec}, sub {sub.Outcome}, " +
+                          $"motion {main.HasMotionEvents}, audio {main.HasAudio}");
         return Summarize(channel, main, sub);
     }, token);
 }

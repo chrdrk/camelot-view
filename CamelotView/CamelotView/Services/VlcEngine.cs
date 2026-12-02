@@ -3,22 +3,22 @@ using LibVLCSharp.Shared;
 namespace CamelotView.Services;
 
 /// <summary>
-/// L'unico punto del programma che conosce i dettagli di LibVLC destinati a cambiare con la
-/// versione 4: come si creano le istanze e i media, i nomi delle opzioni, come si ferma un
-/// player e si aspetta che abbia finito, in che unità è il tempo, come si leggono contatori
-/// e tracce. Il resto del codice chiede «un media dal vivo senza audio» o «ferma e aspetta»
-/// e non nomina le opzioni.
+/// The only place in the program that knows the details of LibVLC bound to change with
+/// version 4: how instances and media are created, the names of the options, how a player
+/// is stopped and waited for until it has finished, in which unit the time is, how counters
+/// and tracks are read. The rest of the code asks for "a live media without audio" or "stop
+/// and wait" and does not name the options.
 ///
-/// Non cambia nessun comportamento rispetto a prima: raccoglie codice che era sparso in
-/// cinque servizi. Cosa andrà riscritto qui il giorno della migrazione è elencato in
-/// <c>docs/LIBVLC4-MIGRATION.md</c>.
+/// It changes no behaviour compared to before: it gathers code that was scattered across
+/// five services. What will have to be rewritten here on the day of the migration is listed
+/// in <c>docs/LIBVLC4-MIGRATION.md</c>.
 /// </summary>
 public static class VlcEngine
 {
     private static readonly object InitLock = new();
     private static bool _initialized;
 
-    /// <summary>Carica le librerie native. Si può chiamare più volte.</summary>
+    /// <summary>Loads the native libraries. It can be called more than once.</summary>
     public static void Initialize()
     {
         lock (InitLock)
@@ -29,35 +29,35 @@ public static class VlcEngine
         }
     }
 
-    // ------------------------------------------------------------------ istanze
+    // ------------------------------------------------------------------ instances
     //
-    // Più istanze con opzioni globali diverse, non una sola: con LibVLC 3 «--vout=dummy»,
-    // «--aout=dummy» e «--no-audio» valgono per l'intera istanza.
+    // Several instances with different global options, not a single one: with LibVLC 3
+    // "--vout=dummy", "--aout=dummy" and "--no-audio" apply to the whole instance.
 
     /// <summary>
-    /// Istanza per i flussi dal vivo. <paramref name="extraOptions"/> sono le opzioni di prova
-    /// della variabile CAMELOTVIEW_VLC_ARGS.
+    /// Instance for the live streams. <paramref name="extraOptions"/> are the test options
+    /// of the CAMELOTVIEW_VLC_ARGS variable.
     /// </summary>
     public static LibVLC CreateLiveInstance(IEnumerable<string>? extraOptions = null)
     {
         Initialize();
         var options = new List<string>
         {
-            "--rtsp-tcp",                       // RTSP su TCP invece che UDP
-            "--network-caching=1000",           // attesa di rete di 1 s, per stabilità
-            "--rtsp-frame-buffer-size=1000000", // fotogrammi fino a 1 MB (di serie 250 kB)
+            "--rtsp-tcp",                       // RTSP over TCP instead of UDP
+            "--network-caching=1000",           // network wait of 1 s, for stability
+            "--rtsp-frame-buffer-size=1000000", // frames up to 1 MB (default 250 kB)
             "--quiet",
-            // Di serie il decodificatore apre un thread per core PER OGNI flusso, ognuno con
-            // le sue copie dei fotogrammi: con la scheda video che decodifica non servono, e
-            // senza bastano (un flusso Full HD costa il 5% di un core veloce). Misurato con 6
-            // flussi principali: 1,88 GB -> 1,64 GB di RAM, sempre 25 fotogrammi/s senza persi
+            // By default the decoder opens one thread per core FOR EACH stream, each one with
+            // its own copies of the frames: with the graphics card decoding they are not needed,
+            // and without it two are enough (a Full HD stream costs 5% of a fast core). Measured with 6
+            // main streams: 1.88 GB -> 1.64 GB of RAM, still 25 frames/s with none lost
             "--avcodec-threads=2"
         };
         if (extraOptions != null) options.AddRange(extraOptions);
         return new LibVLC(options.ToArray());
     }
 
-    /// <summary>Istanza per riprodurre le registrazioni (un canale o più canali insieme).</summary>
+    /// <summary>Instance to play the recordings (one channel or several channels together).</summary>
     public static LibVLC CreatePlaybackInstance()
     {
         Initialize();
@@ -69,8 +69,8 @@ public static class VlcEngine
     }
 
     /// <summary>
-    /// Istanza per esportare una clip: nessuna uscita video né audio (rete di sicurezza: la
-    /// catena di esportazione non ne crea comunque).
+    /// Instance to export a clip: no video or audio output (safety net: the
+    /// export chain does not create any anyway).
     /// </summary>
     public static LibVLC CreateExportInstance()
     {
@@ -84,7 +84,7 @@ public static class VlcEngine
             "--aout=dummy");
     }
 
-    /// <summary>Istanza per la cattura dei fotogrammi in memoria (rilevamento del movimento sui pixel).</summary>
+    /// <summary>Instance for the capture of frames in memory (motion detection on the pixels).</summary>
     public static LibVLC CreateCaptureInstance()
     {
         Initialize();
@@ -99,8 +99,8 @@ public static class VlcEngine
     // ------------------------------------------------------------------ media
 
     /// <summary>
-    /// Media di un flusso dal vivo. L'audio si decide all'apertura; anche spento, LibVLC elenca
-    /// la traccia audio del flusso (è così che si sa se una telecamera ce l'ha).
+    /// Media of a live stream. The audio is decided at opening; even when off, LibVLC lists
+    /// the audio track of the stream (that is how one knows whether a camera has it).
     /// </summary>
     public static Media CreateLiveMedia(LibVLC libVlc, string url, bool audio, bool hardwareDecoding)
     {
@@ -111,17 +111,17 @@ public static class VlcEngine
         return media;
     }
 
-    /// <summary>Media per leggere brevemente un flusso senza mostrarlo (misura della risoluzione).</summary>
+    /// <summary>Media to read a stream briefly without showing it (resolution measurement).</summary>
     public static Media CreateProbeMedia(LibVLC libVlc, string url)
     {
         var media = new Media(libVlc, new Uri(url));
         media.AddOption(":rtsp-tcp");
         media.AddOption(":no-audio");
-        media.AddOption(":avcodec-hw=none"); // l'uscita è in memoria: niente superfici della scheda video
+        media.AddOption(":avcodec-hw=none"); // the output is in memory: no graphics card surfaces
         return media;
     }
 
-    /// <summary>Media per la cattura dei fotogrammi in memoria: senza audio, decodifica con il processore.</summary>
+    /// <summary>Media for the capture of frames in memory: without audio, decoding on the processor.</summary>
     public static Media CreateCaptureMedia(LibVLC libVlc, string url)
     {
         var media = new Media(libVlc, new Uri(url));
@@ -131,7 +131,7 @@ public static class VlcEngine
         return media;
     }
 
-    /// <summary>Media di una registrazione riprodotta a tempo reale dal registratore.</summary>
+    /// <summary>Media of a recording played in real time from the recorder.</summary>
     public static Media CreateRecordingMedia(LibVLC libVlc, string url)
     {
         var media = new Media(libVlc, new Uri(url));
@@ -140,9 +140,9 @@ public static class VlcEngine
     }
 
     /// <summary>
-    /// Media di una registrazione scaricata dall'app e passata a LibVLC come MPEG-TS con i tempi
-    /// veri dei fotogrammi. La lettura anticipata va tenuta corta: di serie LibVLC si prenderebbe
-    /// 16 MB, cioè minuti di flusso secondario scaricati dal registratore senza motivo.
+    /// Media of a recording downloaded by the app and passed to LibVLC as MPEG-TS with the true
+    /// times of the frames. The read-ahead must be kept short: by default LibVLC would take
+    /// 16 MB, that is minutes of sub stream downloaded from the recorder for no reason.
     /// </summary>
     public static Media CreateFastRecordingMedia(LibVLC libVlc, MediaInput input) =>
         new(libVlc, input,
@@ -153,9 +153,9 @@ public static class VlcEngine
             ":prefetch-read-size=32768");
 
     /// <summary>
-    /// Media per esportare una clip senza ricodifica: «#std» rimuxa e basta, e senza «display»
-    /// nella catena non viene creata nessuna finestra video. La sorgente è l'indirizzo RTSP
-    /// oppure, per il path veloce, la sorgente alimentata dall'app.
+    /// Media to export a clip without re-encoding: "#std" only remuxes, and without "display"
+    /// in the chain no video window is created. The source is the RTSP address
+    /// or, for the fast path, the source fed by the app.
     /// </summary>
     public static Media CreateExportMedia(LibVLC libVlc, string url, MediaInput? fastInput, string mux, string outputPath)
     {
@@ -173,18 +173,18 @@ public static class VlcEngine
         return media;
     }
 
-    // ------------------------------------------------------------------ arresto
+    // ------------------------------------------------------------------ stop
 
     /// <summary>
-    /// Ferma il player e ritorna a sessione chiusa (TEARDOWN inviato).
+    /// Stops the player and returns with the session closed (TEARDOWN sent).
     ///
-    /// Lo Stop nativo non va mai eseguito sul thread dell'interfaccia: se il flusso sta creando
-    /// la sua uscita video, Stop aspetta l'uscita video e l'uscita video aspetta la finestra,
-    /// cioè chi sta chiamando, e l'app si blocca per sempre. Da quel thread lo esegue quindi
-    /// un thread del pool e qui si aspetta: l'ordine dei comandi resta lo stesso e questa
-    /// attesa lascia passare i messaggi fra finestre (provato: cinque cambi di vista durante
-    /// l'avvio dei flussi senza blocchi, contro il blocco al secondo con lo Stop diretto).
-    /// Da un thread in background si ferma direttamente.
+    /// The native Stop must never run on the UI thread: if the stream is creating its video
+    /// output, Stop waits for the video output and the video output waits for the window,
+    /// that is for the caller, and the app hangs forever. From that thread a pool thread
+    /// therefore runs it and the wait happens here: the order of the commands stays the same
+    /// and this wait lets cross-window messages through (tested: five view changes during
+    /// the start of the streams without hangs, against the hang at the second with the direct
+    /// Stop). From a background thread it stops directly.
     /// </summary>
     public static void StopAndWait(MediaPlayer player)
     {
@@ -194,19 +194,19 @@ public static class VlcEngine
             player.Stop();
     }
 
-    // ------------------------------------------------------------------ tempo
+    // ------------------------------------------------------------------ time
 
-    /// <summary>Posizione del player in millisecondi, o -1 se non disponibile.</summary>
+    /// <summary>Position of the player in milliseconds, or -1 if not available.</summary>
     public static long GetTimeMs(MediaPlayer player) => player.Time;
 
-    /// <summary>Salta alla posizione indicata, in millisecondi.</summary>
+    /// <summary>Seeks to the given position, in milliseconds.</summary>
     public static void SeekMs(MediaPlayer player, long milliseconds) => player.Time = milliseconds;
 
-    // ------------------------------------------------------------------ contatori e tracce
+    // ------------------------------------------------------------------ counters and tracks
 
     /// <summary>
-    /// Contatori del flusso: fotogrammi mostrati e persi, errori, byte arrivati. I byte sono
-    /// quelli del demux: con RTSP il contatore «ReadBytes» resta a zero.
+    /// Counters of the stream: frames shown and lost, errors, bytes arrived. The bytes are
+    /// those of the demux: with RTSP the "ReadBytes" counter stays at zero.
     /// </summary>
     public static StreamCounters ReadCounters(Media media)
     {
@@ -215,12 +215,12 @@ public static class VlcEngine
     }
 
     /// <summary>
-    /// True se il flusso in riproduzione contiene una traccia audio. Conta ciò che c'è davvero
-    /// nel flusso, anche quando l'audio è spento con «:no-audio».
+    /// True if the stream being played contains an audio track. What counts is what is really
+    /// in the stream, even when the audio is turned off with ":no-audio".
     /// </summary>
     public static bool HasAudioTrack(MediaPlayer player) => player.AudioTrackDescription.Any(d => d.Id >= 0);
 
-    /// <summary>Dimensioni del video lette dalle tracce del media (popolate dopo l'avvio), o null.</summary>
+    /// <summary>Video size read from the media's tracks (populated after the start), or null.</summary>
     public static (int Width, int Height)? VideoSizeFromTracks(Media media)
     {
         var videoTrack = media.Tracks.FirstOrDefault(t => t.TrackType == TrackType.Video);
@@ -231,11 +231,11 @@ public static class VlcEngine
 }
 
 /// <summary>
-/// Uscita video in memoria per un player che deve leggere un flusso senza mostrarlo. Un player
-/// lasciato senza una finestra e senza questa uscita ne apre una sua sul desktop
-/// («VLC (Direct3D11 output)»). La usa la rilevazione delle risoluzioni, che gira al primo
-/// avvio. I fotogrammi finiscono in un riquadro piccolissimo e vengono buttati.
-/// Va creata prima del Play e rilasciata dopo che il player è fermo.
+/// In-memory video output for a player that must read a stream without showing it. A player
+/// left without a window and without this output opens one of its own on the desktop
+/// ("VLC (Direct3D11 output)"). It is used by the resolution detection, which runs at the first
+/// start. The frames end up in a very small picture and are thrown away.
+/// It must be created before Play and released after the player has stopped.
 /// </summary>
 public sealed class VlcDiscardOutput : IDisposable
 {

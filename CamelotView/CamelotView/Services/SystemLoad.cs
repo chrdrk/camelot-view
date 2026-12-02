@@ -3,8 +3,8 @@ using System.Runtime.InteropServices;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Carico del PC nel suo insieme (processore e memoria), letto da Windows. Serve alla prova
-/// prestazioni per capire se a mancare sono le risorse o se il problema è altrove.
+/// Load of the PC as a whole (processor and memory), read from Windows. The performance
+/// test uses it to understand whether the resources are lacking or the problem is elsewhere.
 /// </summary>
 public sealed class SystemLoad
 {
@@ -12,13 +12,13 @@ public sealed class SystemLoad
     private bool _hasPrevious;
 
     /// <summary>
-    /// Percentuale di processore usata da tutto il PC dall'ultima chiamata (0 alla prima).
+    /// Percentage of processor used by the whole PC since the last call (0 at the first).
     /// </summary>
     public double CpuPercentSinceLastCall()
     {
         if (!GetSystemTimes(out var idleTime, out var kernelTime, out var userTime)) return 0;
 
-        // Il tempo «kernel» comprende già quello inattivo
+        // The "kernel" time already includes the idle one
         ulong idle = idleTime.Value, total = kernelTime.Value + userTime.Value;
         double percent = 0;
         if (_hasPrevious && total > _total)
@@ -29,7 +29,7 @@ public sealed class SystemLoad
         return Math.Clamp(percent, 0, 100);
     }
 
-    /// <summary>Percentuale di memoria fisica ancora libera (100 se Windows non risponde).</summary>
+    /// <summary>Percentage of physical memory still free (100 if Windows does not answer).</summary>
     public static double FreeMemoryPercent()
     {
         var status = new MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<MEMORYSTATUSEX>() };

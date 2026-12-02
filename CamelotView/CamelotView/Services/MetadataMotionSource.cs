@@ -8,21 +8,21 @@ using CamelotView.Models;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Sorgente movimento basata sugli eventi nativi dell'NVR.
+/// Motion source based on the NVR's native events.
 ///
-/// Ogni stream RTSP dell'NVR espone, oltre al video, una traccia
-/// "application/vnd.onvif.metadata" su cui il motore di motion detection della
-/// telecamera pubblica gli eventi (topic ONVIF tns1:VideoSource/MotionAlarm).
-/// Questa sorgente apre, per ogni canale, una sessione RTSP che richiede SOLO la
-/// traccia metadata (nessun video → footprint minimo, zero decodifica) e traduce
-/// gli eventi in <see cref="IMotionSource.MotionStateChanged"/>.
+/// Every RTSP stream of the NVR exposes, besides the video, an
+/// "application/vnd.onvif.metadata" track on which the camera's motion detection
+/// engine publishes the events (ONVIF topic tns1:VideoSource/MotionAlarm).
+/// For each channel this source opens an RTSP session that requests ONLY the
+/// metadata track (no video → minimal footprint, zero decoding) and translates
+/// the events into <see cref="IMotionSource.MotionStateChanged"/>.
 ///
-/// Dettagli del protocollo (verificati sull'hardware):
-///   - autenticazione RTSP Basic (NON Digest), realm vuoto
-///   - control della traccia metadata: "?ctype=app106"
-///   - trasporto RTP/AVP/TCP interleaved (dati sul canale 0)
-///   - timeout sessione 60s → serve keep-alive periodico (GET_PARAMETER)
-///   - la traccia trasmette SOLO sulle transizioni di stato (silenzio a riposo)
+/// Protocol details (verified on the hardware):
+///   - RTSP Basic authentication (NOT Digest), empty realm
+///   - control of the metadata track: "?ctype=app106"
+///   - RTP/AVP/TCP interleaved transport (data on channel 0)
+///   - session timeout 60s → a periodic keep-alive (GET_PARAMETER) is needed
+///   - the track transmits ONLY on state transitions (silence at rest)
 /// </summary>
 public sealed class MetadataMotionSource : IMotionSource
 {
@@ -31,18 +31,18 @@ public sealed class MetadataMotionSource : IMotionSource
     private readonly Dictionary<int, Worker> _workers = new();
     private volatile bool _running;
 
-    // L'NVR/telecamera segnala il movimento con eventi MotionAlarm State=true ripetuti
-    // mentre il movimento è attivo, ma NON invia mai un esplicito State=false a fine
-    // movimento (verificato sull'hardware). Quindi spegniamo noi per timeout: se non
-    // arriva un nuovo "true" entro MotionCooldownMs, consideriamo il movimento finito.
+    // The NVR/camera signals motion with repeated MotionAlarm State=true events
+    // while the motion is active, but NEVER sends an explicit State=false at the end
+    // of the motion (verified on the hardware). So we turn it off by timeout: if no new
+    // "true" arrives within MotionCooldownMs, we consider the motion over.
     private const int MotionCooldownMs = 4_000;
-    private readonly Dictionary<int, long> _lastMotionTick = new(); // ultimo "true" per canale
+    private readonly Dictionary<int, long> _lastMotionTick = new(); // last "true" per channel
     private System.Threading.Timer? _cooldownTimer;
 
-    // Letti per ogni read del socket: tengono i worker reattivi alla cancellazione
-    // e permettono il keep-alive senza bloccare indefinitamente sul silenzio
+    // Used for every read of the socket: they keep the workers responsive to cancellation
+    // and allow the keep-alive without blocking indefinitely on silence
     private const int ReadTimeoutMs = 500;
-    private const int KeepAliveIntervalMs = 25_000;   // < timeout sessione (60s)
+    private const int KeepAliveIntervalMs = 25_000;   // < session timeout (60s)
     private const int TeardownTimeoutMs = 1_000;
     private const int StopJoinTimeoutMs = 4_000;
 
@@ -59,14 +59,14 @@ public sealed class MetadataMotionSource : IMotionSource
         {
             if (_running)
             {
-                Log.Info("MetadataMotion", "Start ignorato: già in esecuzione");
+                Log.Info("MetadataMotion", "Start ignored: already running");
                 return;
             }
 
             var list = channels.Distinct().ToArray();
             if (list.Length == 0)
             {
-                Log.Info("MetadataMotion", "Nessun canale da monitorare");
+                Log.Info("MetadataMotion", "No channel to monitor");
                 return;
             }
 
@@ -78,10 +78,10 @@ public sealed class MetadataMotionSource : IMotionSource
                 _workers[ch] = worker;
             }
 
-            // Timer di auto-reset: ogni secondo spegne i canali senza nuovi "true" recenti
+            // Auto-reset timer: every second it turns off the channels without recent new "true"s
             _cooldownTimer = new System.Threading.Timer(OnCooldownTick, null, 1000, 1000);
 
-            Log.Info("MetadataMotion", $"Avviato monitoraggio metadata per {list.Length} canali");
+            Log.Info("MetadataMotion", $"Metadata monitoring started for {list.Length} channels");
         }
     }
 
@@ -100,31 +100,31 @@ public sealed class MetadataMotionSource : IMotionSource
         _cooldownTimer?.Dispose();
         _cooldownTimer = null;
 
-        // Segnala la cancellazione: i worker escono dalla read entro ReadTimeoutMs,
-        // inviano il TEARDOWN (libera lo slot di connessione sul dispositivo) e terminano.
+        // Signals the cancellation: the workers leave the read within ReadTimeoutMs,
+        // send the TEARDOWN (frees the connection slot on the device) and terminate.
         foreach (var w in workers)
             w.Cts.Cancel();
 
-        // Attesa limitata: garantisce che le vecchie sessioni siano chiuse prima di
-        // un'eventuale nuova Start (evita di raddoppiare le connessioni sull'NVR).
+        // Bounded wait: guarantees that the old sessions are closed before
+        // a possible new Start (avoids doubling the connections on the NVR).
         try
         {
             Task.WaitAll(workers.Where(w => w.Task != null).Select(w => w.Task!).ToArray(), StopJoinTimeoutMs);
         }
         catch (AggregateException)
         {
-            // Le eccezioni dei worker (socket chiusi, cancellazione) sono attese
+            // The workers' exceptions (closed sockets, cancellation) are expected
         }
 
         foreach (var w in workers)
             w.Dispose();
 
-        Log.Info("MetadataMotion", "Monitoraggio fermato");
+        Log.Info("MetadataMotion", "Monitoring stopped");
     }
 
     /// <summary>
-    /// No-op: con la sorgente metadata la sensibilità/zona vive sulla telecamera
-    /// (configurabile via ONVIF), non lato applicazione.
+    /// No-op: with the metadata source the sensitivity/zone lives on the camera
+    /// (configurable via ONVIF), not on the application side.
     /// </summary>
     public void SetChannelSensitivity(int channel, double sensitivity) { }
 
@@ -133,7 +133,7 @@ public sealed class MetadataMotionSource : IMotionSource
         Stop();
     }
 
-    // ---- Worker per-canale ---------------------------------------------------
+    // ---- Per-channel worker ---------------------------------------------------
 
     private sealed class Worker : IDisposable
     {
@@ -145,8 +145,8 @@ public sealed class MetadataMotionSource : IMotionSource
     }
 
     /// <summary>
-    /// Ciclo di vita della sessione metadata di un canale, con riconnessione
-    /// a backoff progressivo finché non viene richiesta la cancellazione.
+    /// Life cycle of a channel's metadata session, with reconnection
+    /// at progressive backoff until cancellation is requested.
     /// </summary>
     private void ChannelLoop(int channel, Worker worker)
     {
@@ -158,7 +158,7 @@ public sealed class MetadataMotionSource : IMotionSource
             try
             {
                 RunSession(channel, token);
-                attempt = 0; // sessione terminata normalmente (cancellazione)
+                attempt = 0; // session ended normally (cancellation)
             }
             catch (OperationCanceledException)
             {
@@ -169,8 +169,8 @@ public sealed class MetadataMotionSource : IMotionSource
                 if (token.IsCancellationRequested) break;
                 attempt++;
                 int delay = attempt switch { 1 => 5, 2 => 15, 3 => 30, _ => 60 };
-                Log.Warning("MetadataMotion", $"CH{channel}: sessione caduta ({ex.GetType().Name}), " +
-                                  $"riconnessione tra {delay}s (tentativo {attempt})");
+                Log.Warning("MetadataMotion", $"CH{channel}: session dropped ({ex.GetType().Name}), " +
+                                  $"reconnecting in {delay}s (attempt {attempt})");
                 WaitCancelable(delay * 1000, token);
             }
         }
@@ -182,8 +182,8 @@ public sealed class MetadataMotionSource : IMotionSource
     }
 
     /// <summary>
-    /// Apre la sessione (DESCRIBE/SETUP/PLAY), legge la traccia metadata fino a
-    /// cancellazione o errore, e in ogni caso invia il TEARDOWN.
+    /// Opens the session (DESCRIBE/SETUP/PLAY), reads the metadata track until
+    /// cancellation or error, and in any case sends the TEARDOWN.
     /// </summary>
     private void RunSession(int channel, CancellationToken token)
     {
@@ -192,24 +192,24 @@ public sealed class MetadataMotionSource : IMotionSource
         var authHeader = "Authorization: Basic " +
             Convert.ToBase64String(Encoding.UTF8.GetBytes($"{_config.Nvr.Username}:{_config.Nvr.Password}"));
 
-        // NVR, oppure la telecamera stessa se il canale ha il collegamento diretto
+        // NVR, or the camera itself if the channel has the direct connection
         var source = _config.ResolveSource(channel);
         var host = source.Host;
         var port = source.Port;
 
         using var client = new TcpClient();
         if (!TcpConnect.TryOpen(client, host, port, 5000, token))
-            throw new TimeoutException("Connessione RTSP non riuscita");
+            throw new TimeoutException("RTSP connection failed");
 
         using var stream = client.GetStream();
         stream.ReadTimeout = ReadTimeoutMs;
         int cseq = 0;
         string? session = null;
 
-        // Buffer condiviso per l'intera sessione: ReadRtspResponse consuma dal fronte
-        // solo la risposta RTSP e lascia eventuali byte già letti (es. i primi frame
-        // interleaved arrivati nello stesso segmento TCP del 200 OK del PLAY), che
-        // ReadLoop continuerà a processare → nessun evento perso al confine
+        // Buffer shared by the whole session: ReadRtspResponse consumes from the front
+        // only the RTSP response and leaves any bytes already read (e.g. the first interleaved
+        // frames arrived in the same TCP segment as the PLAY's 200 OK), which
+        // ReadLoop will go on processing → no event lost at the boundary
         var sessionBuffer = new List<byte>(8192);
 
         void Send(string method, string url, string extra = "")
@@ -220,20 +220,20 @@ public sealed class MetadataMotionSource : IMotionSource
             stream.Write(bytes, 0, bytes.Length);
         }
 
-        // --- DESCRIBE: alcuni server lo esigono prima del SETUP ---
+        // --- DESCRIBE: some servers require it before the SETUP ---
         Send("DESCRIBE", baseUrl, "Accept: application/sdp\r\n");
         var describe = ReadRtspResponse(stream, sessionBuffer, token);
         if (!describe.StartsWith("RTSP/1.0 200", StringComparison.Ordinal))
             throw new InvalidOperationException($"DESCRIBE: {RtspText.FirstLine(describe)}");
 
-        // --- SETUP della sola traccia metadata, interleaved sul canale 0/1 ---
+        // --- SETUP of the metadata track only, interleaved on channel 0/1 ---
         Send("SETUP", setupUrl, "Transport: RTP/AVP/TCP;unicast;interleaved=0-1\r\n");
         var setup = ReadRtspResponse(stream, sessionBuffer, token);
         if (!setup.StartsWith("RTSP/1.0 200", StringComparison.Ordinal))
             throw new InvalidOperationException($"SETUP: {RtspText.FirstLine(setup)}");
         var sm = Regex.Match(setup, @"Session:\s*([^\r\n;]+)");
         if (!sm.Success)
-            throw new InvalidOperationException("SETUP senza Session header");
+            throw new InvalidOperationException("SETUP without Session header");
         session = sm.Groups[1].Value.Trim();
 
         // --- PLAY ---
@@ -250,7 +250,7 @@ public sealed class MetadataMotionSource : IMotionSource
         }
         finally
         {
-            // TEARDOWN best-effort: libera subito lo slot di connessione sul dispositivo
+            // Best-effort TEARDOWN: frees the connection slot on the device immediately
             if (session != null)
             {
                 try
@@ -258,21 +258,21 @@ public sealed class MetadataMotionSource : IMotionSource
                     stream.WriteTimeout = TeardownTimeoutMs;
                     Send("TEARDOWN", baseUrl, $"Session: {session}\r\n");
                 }
-                catch (Exception ex) when (ExpectedFailures.IsNetwork(ex)) { /* il socket potrebbe già essere caduto */ }
+                catch (Exception ex) when (ExpectedFailures.IsNetwork(ex)) { /* the socket may already have dropped */ }
             }
-            // Se questo canale era segnato "in movimento", lo azzeriamo: la
-            // chiusura della sessione non deve lasciare il bordo rosso bloccato.
+            // If this channel was marked "in motion", we reset it: closing
+            // the session must not leave the red border stuck.
             RaiseIfChanged(channel, false);
         }
     }
 
-    // ---- Lettura e demux RTSP/RTP-interleaved --------------------------------
+    // ---- RTSP/RTP-interleaved reading and demux --------------------------------
 
     private readonly Dictionary<int, bool> _lastState = new();
 
     /// <summary>
-    /// Legge dal socket il flusso misto di frame RTP interleaved (prefisso '$')
-    /// e risposte RTSP (alle keep-alive), estraendo gli eventi di movimento.
+    /// Reads from the socket the mixed stream of interleaved RTP frames ('$' prefix)
+    /// and RTSP responses (to the keep-alives), extracting the motion events.
     /// </summary>
     private void ReadLoop(int channel, NetworkStream stream, List<byte> buffer, Action sendKeepAlive, CancellationToken token)
     {
@@ -280,12 +280,12 @@ public sealed class MetadataMotionSource : IMotionSource
         var xml = new StringBuilder();
         var lastKeepAlive = Environment.TickCount64;
 
-        // Processa subito eventuali frame già nel buffer (arrivati col 200 OK del PLAY)
+        // Processes right away any frames already in the buffer (arrived with the PLAY's 200 OK)
         DrainBuffer(channel, buffer, xml);
 
         while (!token.IsCancellationRequested)
         {
-            // Keep-alive periodico (la sessione scade dopo 60s di silenzio)
+            // Periodic keep-alive (the session expires after 60s of silence)
             if (Environment.TickCount64 - lastKeepAlive >= KeepAliveIntervalMs)
             {
                 sendKeepAlive();
@@ -299,11 +299,11 @@ public sealed class MetadataMotionSource : IMotionSource
             }
             catch (IOException)
             {
-                // Timeout di lettura: nessun dato (normale a riposo) → continua il ciclo
+                // Read timeout: no data (normal at rest) → continue the loop
                 continue;
             }
             if (read == 0)
-                throw new IOException("Connessione chiusa dal server");
+                throw new IOException("Connection closed by the server");
 
             for (int i = 0; i < read; i++) buffer.Add(tmp[i]);
             DrainBuffer(channel, buffer, xml);
@@ -313,9 +313,9 @@ public sealed class MetadataMotionSource : IMotionSource
     }
 
     /// <summary>
-    /// Passa i byte arrivati a <see cref="MotionMetadataParser"/> e applica gli eventi trovati.
-    /// L'evento è attribuito al canale della SESSIONE, non al VideoSourceToken contenuto nel
-    /// documento, perché la sessione RTSP è già specifica del canale.
+    /// Passes the bytes that arrived to <see cref="MotionMetadataParser"/> and applies the events found.
+    /// The event is attributed to the channel of the SESSION, not to the VideoSourceToken contained in
+    /// the document, because the RTSP session is already specific to the channel.
     /// </summary>
     private void DrainBuffer(int channel, List<byte> buffer, StringBuilder xml)
     {
@@ -324,8 +324,8 @@ public sealed class MetadataMotionSource : IMotionSource
 
         foreach (var isMotion in states)
         {
-            // Ogni "true" rinnova il movimento; il timer di cooldown lo spegnerà quando
-            // gli eventi smettono di arrivare (l'NVR non manda un "false" esplicito)
+            // Every "true" renews the motion; the cooldown timer will turn it off when
+            // the events stop arriving (the NVR does not send an explicit "false")
             if (isMotion)
             {
                 lock (_lock) { _lastMotionTick[channel] = Environment.TickCount64; }
@@ -336,8 +336,8 @@ public sealed class MetadataMotionSource : IMotionSource
     }
 
     /// <summary>
-    /// Spegne i canali per cui non arrivano nuovi eventi "true" da più di
-    /// MotionCooldownMs: è il nostro "fine movimento", dato che l'NVR non lo segnala.
+    /// Turns off the channels for which no new "true" events have arrived for more than
+    /// MotionCooldownMs: it is our "end of motion", since the NVR does not signal it.
     /// </summary>
     private void OnCooldownTick(object? state)
     {
@@ -354,14 +354,14 @@ public sealed class MetadataMotionSource : IMotionSource
             }
         }
 
-        // Notifica fuori dal lock (RaiseIfChanged riprende il lock internamente)
+        // Notifies outside the lock (RaiseIfChanged takes the lock again internally)
         foreach (var ch in toClear)
             RaiseIfChanged(ch, false);
     }
 
     /// <summary>
-    /// Solleva MotionStateChanged solo se lo stato del canale è cambiato davvero,
-    /// e solo se la sorgente è ancora attiva (evita eventi dopo Stop()).
+    /// Raises MotionStateChanged only if the channel's state has really changed,
+    /// and only if the source is still active (avoids events after Stop()).
     /// </summary>
     private void RaiseIfChanged(int channel, bool isMotion)
     {
@@ -372,18 +372,18 @@ public sealed class MetadataMotionSource : IMotionSource
             _lastState[channel] = isMotion;
         }
 
-        if (!_running && isMotion) return; // non riaccendere il motion dopo lo stop
+        if (!_running && isMotion) return; // do not turn motion back on after the stop
 
         Log.Info("MetadataMotion", $"CH{channel}: motion={(isMotion ? "ON" : "OFF")}");
         MotionStateChanged?.Invoke(this, new MotionEventArgs(channel, isMotion));
     }
 
-    // ---- Helper di rete/parsing ----------------------------------------------
+    // ---- Network/parsing helpers ----------------------------------------------
 
     /// <summary>
-    /// Legge una risposta RTSP completa (headers + eventuale body) prima dell'inizio
-    /// del flusso interleaved. Consuma dal fronte del buffer condiviso SOLO la risposta,
-    /// lasciando eventuali byte successivi (frame interleaved) per ReadLoop.
+    /// Reads a complete RTSP response (headers + optional body) before the start
+    /// of the interleaved stream. Consumes from the front of the shared buffer ONLY the response,
+    /// leaving any following bytes (interleaved frames) for ReadLoop.
     /// </summary>
     private static string ReadRtspResponse(NetworkStream stream, List<byte> buffer, CancellationToken token)
     {
@@ -394,7 +394,7 @@ public sealed class MetadataMotionSource : IMotionSource
         {
             token.ThrowIfCancellationRequested();
 
-            // Prova a estrarre una risposta completa da quanto già presente nel buffer
+            // Tries to extract a complete response from what is already in the buffer
             int headerEnd = MotionMetadataParser.IndexOfCrlfCrlf(buffer);
             if (headerEnd >= 0)
             {
@@ -411,12 +411,12 @@ public sealed class MetadataMotionSource : IMotionSource
 
             int read;
             try { read = stream.Read(tmp, 0, tmp.Length); }
-            catch (IOException) { continue; } // timeout breve: riprova entro la deadline
+            catch (IOException) { continue; } // short timeout: retry within the deadline
             if (read == 0) break;
             for (int i = 0; i < read; i++) buffer.Add(tmp[i]);
         }
 
-        // Deadline scaduta: ritorna quanto raccolto (il chiamante fallirà il check 200 e riconnetterà)
+        // Deadline expired: returns what was collected (the caller will fail the 200 check and reconnect)
         return Encoding.ASCII.GetString(buffer.ToArray());
     }
 }

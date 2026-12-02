@@ -6,12 +6,12 @@ using CamelotView.Models;
 namespace CamelotView.Services;
 
 /// <summary>
-/// L'elenco delle registrazioni come testo CSV, nella forma che Excel in italiano apre
-/// direttamente: campi separati da punto e virgola, una riga per intervallo.
+/// The list of the recordings as CSV text, in the form that Excel in Italian opens
+/// directly: fields separated by semicolons, one row per range.
 /// </summary>
 public static class RecordingsCsv
 {
-    /// <summary>La riga dei nomi dei campi, nella lingua dell'interfaccia.</summary>
+    /// <summary>The row of the field names, in the language of the interface.</summary>
     public static string Header => RecordingsText.CsvHeader;
 
     public static string Build(IEnumerable<RecordingSegment> segments)
@@ -26,7 +26,7 @@ public static class RecordingsCsv
         return sb.ToString();
     }
 
-    /// <summary>Un campo di testo: tra virgolette se contiene il separatore, virgolette o un a capo.</summary>
+    /// <summary>A text field: in quotes if it contains the separator, quotes or a line break.</summary>
     public static string Field(string value) =>
         value.AsSpan().IndexOfAny(";\"\r\n") >= 0 ? $"\"{value.Replace("\"", "\"\"", StringComparison.Ordinal)}\"" : value;
 }

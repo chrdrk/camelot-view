@@ -7,27 +7,27 @@ using CamelotView.Models;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Avviso sonoro all'inizio di un movimento.
+/// Sound alert at the start of a motion.
 ///
-/// Il suono predefinito è sintetizzato dall'applicazione (nessun file audio
-/// distribuito, quindi nessuna licenza di terzi); in alternativa l'utente
-/// indica un proprio file WAV nelle impostazioni.
+/// The default sound is synthesized by the application (no audio file
+/// distributed, hence no third-party license); alternatively the user
+/// points to a WAV file of their own in the settings.
 ///
-/// Si riproduce sempre da file e mai da memoria: <see cref="SoundPlayer"/> con
-/// uno stream usa PlaySound(SND_MEMORY | SND_ASYNC) su un array gestito, che il
-/// GC può spostare o liberare mentre il suono è ancora in riproduzione.
+/// It is always played from a file and never from memory: <see cref="SoundPlayer"/> with
+/// a stream uses PlaySound(SND_MEMORY | SND_ASYNC) on a managed array, which the
+/// GC can move or free while the sound is still playing.
 ///
-/// <see cref="SoundPlayer"/> non ha un volume: il volume si applica ai campioni,
-/// scrivendo nella cartella dati una copia attenuata del suono.
+/// <see cref="SoundPlayer"/> has no volume: the volume is applied to the samples,
+/// writing an attenuated copy of the sound into the data folder.
 /// </summary>
 public sealed class MotionSoundService
 {
-    /// <summary>Volume massimo (percento): il suono esce così com'è.</summary>
+    /// <summary>Maximum volume (percent): the sound comes out as it is.</summary>
     public const int MaxVolume = 100;
 
     private const int MaxIntervalSeconds = 3600;
 
-    /// <summary>Oltre questa dimensione un WAV dell'utente non viene copiato per attenuarlo.</summary>
+    /// <summary>Beyond this size a user's WAV is not copied to attenuate it.</summary>
     private const long MaxScalableBytes = 32 * 1024 * 1024;
 
     private const int WaveFormatPcm = 1;
@@ -35,9 +35,9 @@ public sealed class MotionSoundService
     private const int WaveFormatExtensible = 0xFFFE;
 
     /// <summary>
-    /// Note del suono predefinito: istante di attacco (s) e frequenza (Hz).
-    /// Arpeggio di La maggiore che sale (La5 Do#6 Mi6 La6) e, dopo una pausa,
-    /// ribatte le due note alte (Mi6 La6).
+    /// Notes of the default sound: attack time (s) and frequency (Hz).
+    /// A rising A major arpeggio (A5 C#6 E6 A6) and, after a pause,
+    /// the two high notes struck again (E6 A6).
     /// </summary>
     private static readonly (double Start, double Freq)[] DefaultNotes =
     {
@@ -45,7 +45,7 @@ public sealed class MotionSoundService
         (0.75, 1318.51), (0.90, 1760.00)
     };
 
-    /// <summary>Durata del suono predefinito: l'ultima nota più la sua coda.</summary>
+    /// <summary>Duration of the default sound: the last note plus its tail.</summary>
     private const double DefaultDurationSeconds = 1.9;
 
     private readonly object _lock = new();
@@ -57,28 +57,28 @@ public sealed class MotionSoundService
     private static string DataFolder => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CamelotView");
 
-    /// <summary>Suono dell'avviso al volume configurato (predefinito, o copia attenuata del file dell'utente).</summary>
+    /// <summary>Alert sound at the configured volume (default, or attenuated copy of the user's file).</summary>
     private static string AlertSoundPath => Path.Combine(DataFolder, "motion-alert.wav");
 
     /// <summary>
-    /// File separato per il pulsante «Prova»: provare un volume non ancora
-    /// salvato non deve cambiare il suono dell'avviso in uso.
+    /// Separate file for the "Test" button: trying a volume not yet
+    /// saved must not change the alert sound in use.
     /// </summary>
     private static string PreviewSoundPath => Path.Combine(DataFolder, "motion-preview.wav");
 
-    /// <summary>Suono pronto da riprodurre e, se serve, cosa non è andato nel prepararlo.</summary>
-    /// <param name="Path">File da riprodurre.</param>
-    /// <param name="Warning">Avviso per l'utente, o null.</param>
-    /// <param name="IsFallback">True se il file dell'utente non è utilizzabile e <paramref name="Path"/> è il predefinito.</param>
+    /// <summary>Sound ready to play and, if needed, what went wrong in preparing it.</summary>
+    /// <param name="Path">File to play.</param>
+    /// <param name="Warning">Warning for the user, or null.</param>
+    /// <param name="IsFallback">True if the user's file is not usable and <paramref name="Path"/> is the default.</param>
     private readonly record struct PreparedSound(string Path, string? Warning, bool IsFallback);
 
-    /// <summary>Applica la configurazione (all'avvio e a ogni salvataggio delle impostazioni).</summary>
+    /// <summary>Applies the configuration (at startup and at every save of the settings).</summary>
     public void Configure(MotionSoundConfig config)
     {
         var volume = Math.Clamp(config.Volume, 0, MaxVolume);
         var sound = PrepareSound(config.File, volume, AlertSoundPath);
         if (sound.Warning != null)
-            Log.Warning("MotionSound", $"{sound.Warning}{(sound.IsFallback ? ": uso il suono predefinito" : string.Empty)}");
+            Log.Warning("MotionSound", $"{sound.Warning}{(sound.IsFallback ? ": using the default sound" : string.Empty)}");
 
         lock (_lock)
         {
@@ -86,13 +86,13 @@ public sealed class MotionSoundService
             _soundPath = sound.Path;
             _minIntervalMs = Math.Clamp(config.MinIntervalSeconds, 0, MaxIntervalSeconds) * 1000L;
         }
-        Log.Info("MotionSound", $"Avviso sonoro {(config.Enabled ? "attivo" : "spento")}, volume {volume}%, intervallo minimo {config.MinIntervalSeconds} s");
+        Log.Info("MotionSound", $"Sound alert {(config.Enabled ? "on" : "off")}, volume {volume}%, minimum interval {config.MinIntervalSeconds} s");
     }
 
     /// <summary>
-    /// Da chiamare a ogni inizio movimento, da qualunque thread. Riproduce il
-    /// suono se l'avviso è attivo e dall'ultimo è passato l'intervallo minimo
-    /// (più telecamere che scattano insieme producono un solo avviso).
+    /// To be called at every motion start, from any thread. Plays the
+    /// sound if the alert is on and the minimum interval has passed since the last one
+    /// (several cameras that trigger together produce a single alert).
     /// </summary>
     public void NotifyMotion()
     {
@@ -107,15 +107,15 @@ public sealed class MotionSoundService
         }
 
         var error = Play(path);
-        if (error == null) Log.Debug("MotionSound", "Avviso riprodotto");
-        else Log.Warning("MotionSound", $"Riproduzione non riuscita: {error}");
+        if (error == null) Log.Debug("MotionSound", "Alert played");
+        else Log.Warning("MotionSound", $"Playback failed: {error}");
     }
 
     /// <summary>
-    /// Riproduce subito il suono indicato al volume indicato (pulsante «Prova»
-    /// delle impostazioni). Ritorna null se è andato tutto bene, altrimenti il
-    /// messaggio per l'utente. A differenza di <see cref="NotifyMotion"/> non
-    /// ripiega sul predefinito: l'utente deve sapere che il file scelto non va.
+    /// Plays the given sound right away at the given volume ("Test" button
+    /// of the settings). Returns null if everything went well, otherwise the
+    /// message for the user. Unlike <see cref="NotifyMotion"/> it does not
+    /// fall back on the default: the user must know that the chosen file does not work.
     /// </summary>
     public static string? PlayPreview(string? customFile, int volume)
     {
@@ -126,9 +126,9 @@ public sealed class MotionSoundService
     }
 
     /// <summary>
-    /// Prepara il file da riprodurre: quello dell'utente se esiste ed è un WAV
-    /// (attenuato in <paramref name="targetPath"/> se il volume non è il massimo),
-    /// altrimenti il predefinito sintetizzato al volume richiesto.
+    /// Prepares the file to play: the user's one if it exists and is a WAV
+    /// (attenuated in <paramref name="targetPath"/> if the volume is not the maximum),
+    /// otherwise the default synthesized at the requested volume.
     /// </summary>
     private static PreparedSound PrepareSound(string? customFile, int volume, string targetPath)
     {
@@ -160,8 +160,8 @@ public sealed class MotionSoundService
     }
 
     /// <summary>
-    /// Da percento a fattore sui campioni. Quadratico perché l'orecchio non è
-    /// lineare: con un fattore proporzionale il 50% suonerebbe quasi come il 100%.
+    /// From percent to a factor on the samples. Quadratic because the ear is not
+    /// linear: with a proportional factor 50% would sound almost like 100%.
     /// </summary>
     private static double VolumeToGain(int volume)
     {
@@ -169,7 +169,7 @@ public sealed class MotionSoundService
         return v * v;
     }
 
-    /// <summary>Controlla l'intestazione RIFF/WAVE (l'estensione non basta).</summary>
+    /// <summary>Checks the RIFF/WAVE header (the extension is not enough).</summary>
     private static bool IsWavFile(string path)
     {
         try
@@ -190,22 +190,22 @@ public sealed class MotionSoundService
     {
         try
         {
-            // Play() è asincrono (PlaySound con SND_ASYNC): non blocca il chiamante
-            // e il suono prosegue anche dopo il Dispose del SoundPlayer.
+            // Play() is asynchronous (PlaySound with SND_ASYNC): it does not block the caller
+            // and the sound goes on even after the SoundPlayer's Dispose.
             using var player = new SoundPlayer(path);
             player.Play();
             return null;
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException or TimeoutException or UriFormatException)
         {
-            // Un avviso sonoro non deve mai far cadere l'applicazione
+            // A sound alert must never bring the application down
             return ex.Message;
         }
     }
 
     /// <summary>
-    /// Scrive il file nella cartella dati se manca o se il contenuto è diverso.
-    /// Se la scrittura fallisce, l'errore emerge alla riproduzione.
+    /// Writes the file into the data folder if it is missing or if the content is different.
+    /// If the write fails, the error surfaces at playback.
     /// </summary>
     private static void WriteIfDifferent(string path, byte[] content)
     {
@@ -219,13 +219,13 @@ public sealed class MotionSoundService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Log.Warning("MotionSound", $"Impossibile scrivere {path}: {ex.Message}");
+            Log.Warning("MotionSound", $"Cannot write {path}: {ex.Message}");
         }
     }
 
     /// <summary>
-    /// Legge il WAV dell'utente e ne ritorna una copia attenuata, oppure null
-    /// con il motivo in <paramref name="reason"/>.
+    /// Reads the user's WAV and returns an attenuated copy of it, or null
+    /// with the reason in <paramref name="reason"/>.
     /// </summary>
     private static byte[]? TryScaleFile(string file, double gain, out string reason)
     {
@@ -250,9 +250,9 @@ public sealed class MotionSoundService
     }
 
     /// <summary>
-    /// Copia di un WAV con i campioni moltiplicati per <paramref name="gain"/>
-    /// (0-1). Ritorna null se il formato non è PCM lineare (8/16/24/32 bit) o
-    /// float a 32 bit, cioè se i campioni non si possono scalare uno a uno.
+    /// Copy of a WAV with the samples multiplied by <paramref name="gain"/>
+    /// (0-1). Returns null if the format is not linear PCM (8/16/24/32 bit) or
+    /// 32-bit float, that is if the samples cannot be scaled one by one.
     /// </summary>
     internal static byte[]? ScaleWav(byte[] wav, double gain)
     {
@@ -261,20 +261,20 @@ public sealed class MotionSoundService
         var bits = 0;
         var scaled = false;
 
-        long pos = 12; // dopo "RIFF" + dimensione + "WAVE"
+        long pos = 12; // after "RIFF" + size + "WAVE"
         while (pos + 8 <= result.Length)
         {
             var header = result.AsSpan((int)pos, 8);
             long size = BinaryPrimitives.ReadUInt32LittleEndian(header[4..]);
             var body = (int)pos + 8;
-            // Un blocco dichiarato più lungo del file si tronca alla fine del file
+            // A chunk declared longer than the file is truncated at the end of the file
             var chunk = result.AsSpan(body, (int)Math.Min(size, result.Length - body));
 
             if (header[..4].SequenceEqual("fmt "u8) && chunk.Length >= 16)
             {
                 format = BinaryPrimitives.ReadUInt16LittleEndian(chunk);
                 bits = BinaryPrimitives.ReadUInt16LittleEndian(chunk[14..]);
-                // WAVE_FORMAT_EXTENSIBLE: il formato vero sono i primi 2 byte del SubFormat
+                // WAVE_FORMAT_EXTENSIBLE: the real format is the first 2 bytes of the SubFormat
                 if (format == WaveFormatExtensible && chunk.Length >= 26)
                     format = BinaryPrimitives.ReadUInt16LittleEndian(chunk[24..]);
             }
@@ -285,7 +285,7 @@ public sealed class MotionSoundService
                 scaled = true;
             }
 
-            pos = body + size + (size & 1); // i blocchi sono allineati a 2 byte
+            pos = body + size + (size & 1); // chunks are aligned to 2 bytes
         }
 
         return scaled ? result : null;
@@ -296,7 +296,7 @@ public sealed class MotionSoundService
         switch (format, bits)
         {
             case (WaveFormatPcm, 8):
-                // Unico formato senza segno: lo zero è a 128
+                // The only unsigned format: zero is at 128
                 for (var i = 0; i < data.Length; i++)
                     data[i] = (byte)Math.Round(128 + (data[i] - 128) * gain);
                 return true;
@@ -345,10 +345,10 @@ public sealed class MotionSoundService
     }
 
     /// <summary>
-    /// Sintetizza il suono predefinito: sei note con decadimento esponenziale
-    /// (timbro da campanello, non da cicalino), WAV PCM 16 bit mono.
+    /// Synthesizes the default sound: six notes with exponential decay
+    /// (doorbell timbre, not buzzer), 16-bit mono PCM WAV.
     /// </summary>
-    /// <param name="gain">Fattore sui campioni, da 0 (muto) a 1 (volume pieno).</param>
+    /// <param name="gain">Factor on the samples, from 0 (mute) to 1 (full volume).</param>
     internal static byte[] BuildDefaultWav(double gain = 1.0)
     {
         const int rate = 44100;
@@ -362,13 +362,13 @@ public sealed class MotionSoundService
         w.Write(36 + dataBytes);
         w.Write("WAVE"u8);
         w.Write("fmt "u8);
-        w.Write(16);            // dimensione del blocco fmt
+        w.Write(16);            // size of the fmt chunk
         w.Write((short)1);      // PCM
         w.Write((short)1);      // mono
         w.Write(rate);
-        w.Write(rate * 2);      // byte al secondo
-        w.Write((short)2);      // byte per campione
-        w.Write((short)16);     // bit per campione
+        w.Write(rate * 2);      // bytes per second
+        w.Write((short)2);      // bytes per sample
+        w.Write((short)16);     // bits per sample
         w.Write("data"u8);
         w.Write(dataBytes);
 
@@ -380,12 +380,12 @@ public sealed class MotionSoundService
             {
                 var nt = t - start;
                 if (nt < 0) continue;
-                // Attacco di 4 ms (niente click) e decadimento esponenziale
+                // 4 ms attack (no click) and exponential decay
                 var envelope = Math.Min(1.0, nt / 0.004) * Math.Exp(-nt * 5.5);
-                // 0.36 per nota: con le code delle precedenti sovrapposte il picco resta sotto 1
+                // 0.36 per note: with the tails of the previous ones overlapping the peak stays below 1
                 value += 0.36 * envelope * Math.Sin(2 * Math.PI * freq * nt);
             }
-            // Dissolvenza finale di 30 ms per chiudere a zero
+            // Final 30 ms fade-out to close at zero
             var tail = Math.Min(1.0, (duration - t) / 0.03);
             w.Write((short)(value * gain * tail * short.MaxValue));
         }

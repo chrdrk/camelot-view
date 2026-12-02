@@ -14,20 +14,20 @@ using static CamelotView.Services.NvrJson;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Client per l'API HTTP/JSON dell'NVR Comelit/antsvision (la stessa usata dalla
-/// web UI del dispositivo, che non richiede il plugin video).
+/// Client for the HTTP/JSON API of the Comelit/antsvision NVR (the same one used by the
+/// device's web UI, which does not require the video plugin).
 ///
-/// Protocollo (osservato dai JS della web UI, vedi docs/PROTOCOL.md):
-///  - POST <c>/digest/frmXxx</c> con body JSON <c>{Type, Ch, Data}</c>
-///  - autenticazione HTTP Digest (MD5, qop=auth) su ogni richiesta
-///  - dopo il login l'NVR restituisce gli header S-HASH / X-HASH / C-HASH, da
-///    rimandare su tutte le richieste successive
-///  - risposta JSON <c>{Result: 0|-1, ErrorString?, Data?}</c>
+/// Protocol (observed in the web UI's JS, see docs/PROTOCOL.md):
+///  - POST <c>/digest/frmXxx</c> with JSON body <c>{Type, Ch, Data}</c>
+///  - HTTP Digest authentication (MD5, qop=auth) on every request
+///  - after the login the NVR returns the S-HASH / X-HASH / C-HASH headers, to be
+///    sent back on all the following requests
+///  - JSON response <c>{Result: 0|-1, ErrorString?, Data?}</c>
 ///
-/// ATTENZIONE: ogni login crea una voce nella lista "utenti online" dell'NVR e
-/// non esiste un endpoint di logout funzionante (formLogoutCtrl → 404). Si fa
-/// quindi UN solo login per istanza e si riusa la sessione; l'istanza va sempre
-/// dismessa (Dispose) per chiudere il socket HTTP keep-alive.
+/// WARNING: every login creates an entry in the NVR's "online users" list and
+/// there is no working logout endpoint (formLogoutCtrl → 404). So ONE single
+/// login per instance is done and the session is reused; the instance must always
+/// be disposed (Dispose) to close the HTTP keep-alive socket.
 /// </summary>
 public sealed class NvrApiService : IDisposable
 {
@@ -50,27 +50,27 @@ public sealed class NvrApiService : IDisposable
 
     private readonly HttpDigest _digest = new();
 
-    // Cache per non ripetere chiamate nella stessa sessione
+    // Cache so as not to repeat calls in the same session
     private NvrDeviceInfo? _deviceInfo;
     private List<ChannelInfo>? _channels;
 
-    /// <summary>Informazioni sul dispositivo ottenute al login (null se non loggati).</summary>
+    /// <summary>Information about the device obtained at login (null if not logged in).</summary>
     public NvrDeviceInfo? DeviceInfo => _deviceInfo;
 
-    /// <summary>L'indirizzo dell'interfaccia web, nella forma http://indirizzo:porta.</summary>
+    /// <summary>The address of the web interface, in the form http://address:port.</summary>
     public string BaseUrl => _baseUrl;
 
-    /// <summary>Vero se questa istanza ha già fatto l'accesso (e riusa la sessione).</summary>
+    /// <summary>True if this instance has already logged in (and reuses the session).</summary>
     public bool IsLoggedIn => _isLoggedIn;
 
     /// <summary>
-    /// Perché l'ultimo accesso non è riuscito (None se è riuscito o non è stato tentato). Serve a
-    /// dire all'utente la cosa giusta: registratore spento, credenziali sbagliate o registratore
-    /// che non ha questa interfaccia sono tre problemi diversi, con tre rimedi diversi.
+    /// Why the last login failed (None if it succeeded or was not attempted). It serves to
+    /// tell the user the right thing: recorder turned off, wrong credentials or a recorder
+    /// that does not have this interface are three different problems, with three different remedies.
     /// </summary>
     public NvrLoginFailure LastLoginFailure { get; private set; }
 
-    /// <summary>Il motivo dell'ultimo accesso fallito, in parole per l'utente.</summary>
+    /// <summary>The reason for the last failed login, in words for the user.</summary>
     public string DescribeLoginFailure() => LastLoginFailure switch
     {
         NvrLoginFailure.Unreachable => TextLookup.Format(RecorderText.LoginUnreachable, HostAndPort()),
@@ -83,8 +83,8 @@ public sealed class NvrApiService : IDisposable
         Uri.TryCreate(_baseUrl, UriKind.Absolute, out var uri) ? uri.Authority : _baseUrl;
 
     /// <summary>
-    /// Inizializza la connessione all'NVR. <paramref name="handler"/> serve ai test, che
-    /// rispondono al posto del registratore; di norma è null.
+    /// Initializes the connection to the NVR. <paramref name="handler"/> serves the tests, which
+    /// answer in place of the recorder; normally it is null.
     /// </summary>
     public void Initialize(string ip, int httpPort, string username, string password, HttpMessageHandler? handler = null)
     {
@@ -117,8 +117,8 @@ public sealed class NvrApiService : IDisposable
     #region Login
 
     /// <summary>
-    /// Esegue il login all'NVR ottenendo la sessione
-    /// Implementa HTTP Digest auth manualmente per gestire POST con body
+    /// Logs in to the NVR obtaining the session
+    /// Implements HTTP Digest auth by hand to handle POST with a body
     /// </summary>
     public async Task<bool> LoginAsync()
     {
@@ -130,11 +130,11 @@ public sealed class NvrApiService : IDisposable
             var loginUri = "/digest/frmUserLogin";
             var loginUrl = _baseUrl + loginUri;
 
-            // JSON body con password base64 encoded
+            // JSON body with base64-encoded password
             var pwdBase64 = string.IsNullOrEmpty(_password) ? "" : Convert.ToBase64String(Encoding.UTF8.GetBytes(_password));
             var loginJson = $"{{\"ip\":\"{new Uri(_baseUrl).Host}\",\"username\":\"{_username}\",\"pwd\":\"{pwdBase64}\"}}";
 
-            // Step 1: Richiesta iniziale per ottenere challenge Digest
+            // Step 1: Initial request to obtain the Digest challenge
             var request1 = new HttpRequestMessage(HttpMethod.Post, loginUrl)
             {
                 Content = new StringContent(loginJson, Encoding.UTF8, "application/json")
@@ -144,14 +144,14 @@ public sealed class NvrApiService : IDisposable
 
             if (response1.StatusCode == HttpStatusCode.Unauthorized)
             {
-                // Estrai WWW-Authenticate header
+                // Extract the WWW-Authenticate header
                 if (response1.Headers.WwwAuthenticate.Count > 0)
                 {
                     var authHeader = response1.Headers.WwwAuthenticate.First().ToString();
                     Trace($"Digest challenge: {Truncate(authHeader, 80)}");
                     _digest.ReadChallenge(authHeader);
 
-                    // Step 2: Richiesta con Authorization
+                    // Step 2: Request with Authorization
                     var authHeaderValue = _digest.BuildHeader(_username, _password, "POST", loginUri);
                     var request2 = new HttpRequestMessage(HttpMethod.Post, loginUrl)
                     {
@@ -170,23 +170,23 @@ public sealed class NvrApiService : IDisposable
                         LastLoginFailure = response2.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
                             ? NvrLoginFailure.WrongCredentials
                             : NvrLoginFailure.NotSupported;
-                        Trace($"Login HTTP {(int)response2.StatusCode} dopo auth ({sw.ElapsedMilliseconds} ms)");
+                        Trace($"Login HTTP {(int)response2.StatusCode} after auth ({sw.ElapsedMilliseconds} ms)");
                     }
                 }
                 else
                 {
                     LastLoginFailure = NvrLoginFailure.NotSupported;
-                    Trace("Login: 401 senza WWW-Authenticate (firmware non riconosciuto?)");
+                    Trace("Login: 401 without WWW-Authenticate (firmware not recognized?)");
                 }
             }
             else if (response1.IsSuccessStatusCode)
             {
-                // Nessuna auth richiesta
+                // No auth required
                 return await ProcessLoginResponse(response1, sw);
             }
             else
             {
-                // Risponde, ma non a questo indirizzo: non è l'interfaccia che conosciamo
+                // It answers, but not at this address: it is not the interface we know
                 LastLoginFailure = NvrLoginFailure.NotSupported;
                 Trace($"Login HTTP {(int)response1.StatusCode} ({sw.ElapsedMilliseconds} ms)");
             }
@@ -194,21 +194,21 @@ public sealed class NvrApiService : IDisposable
         catch (Exception ex) when (ExpectedFailures.IsNetwork(ex) || ex is UriFormatException)
         {
             LastLoginFailure = NvrLoginFailure.Unreachable;
-            Trace($"Login exception dopo {sw.ElapsedMilliseconds} ms: {ex.GetType().Name}: {ex.Message}");
+            Trace($"Login exception after {sw.ElapsedMilliseconds} ms: {ex.GetType().Name}: {ex.Message}");
         }
 
         return false;
     }
 
     /// <summary>
-    /// Processa la risposta di login
+    /// Processes the login response
     /// </summary>
     private async Task<bool> ProcessLoginResponse(HttpResponseMessage response, Stopwatch sw)
     {
         var responseText = await response.Content.ReadAsStringAsync();
         Trace($"Login response ({sw.ElapsedMilliseconds} ms): {Truncate(responseText)}");
 
-        // Estrai hash headers dalla risposta
+        // Extract the hash headers from the response
         if (response.Headers.TryGetValues("S-HASH", out var sHashValues))
             _sHash = sHashValues.FirstOrDefault();
         if (response.Headers.TryGetValues("C-HASH", out var cHashValues))
@@ -220,8 +220,8 @@ public sealed class NvrApiService : IDisposable
         {
             using var doc = JsonDocument.Parse(responseText);
             var root = doc.RootElement;
-            // Non ci si fida della forma: una risposta che non è un oggetto, o con «Result» di
-            // un altro tipo, è un accesso non riuscito, non un errore del programma
+            // The shape is not trusted: a response that is not an object, or with a "Result" of
+            // another type, is a failed login, not an error of the program
             if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("Result", out var result)
                 && result.ValueKind == JsonValueKind.Number && result.TryGetInt32(out var code) && code == 0)
             {
@@ -231,19 +231,19 @@ public sealed class NvrApiService : IDisposable
                 if (_deviceInfo.ChannelCount > 0)
                     _channelCount = _deviceInfo.ChannelCount;
 
-                Trace($"Login riuscito: {_deviceInfo.DeviceType} SN={_deviceInfo.SerialNumber} " +
-                      $"canali={_channelCount} rtsp={_deviceInfo.RtspPort} hash={(_sHash != null ? "ok" : "assenti")}");
+                Trace($"Login succeeded: {_deviceInfo.DeviceType} SN={_deviceInfo.SerialNumber} " +
+                      $"channels={_channelCount} rtsp={_deviceInfo.RtspPort} hash={(_sHash != null ? "ok" : "missing")}");
                 return true;
             }
 
             var err = root.TryGetProperty("ErrorString", out var e) ? e.GetString() : null;
             LastLoginFailure = NvrLoginFailure.WrongCredentials;
-            Trace($"Login fallito: Result={(root.TryGetProperty("Result", out var r) ? r.ToString() : "?")} {err}");
+            Trace($"Login failed: Result={(root.TryGetProperty("Result", out var r) ? r.ToString() : "?")} {err}");
         }
         catch (JsonException ex)
         {
             LastLoginFailure = NvrLoginFailure.NotSupported;
-            Trace($"Login: risposta non JSON ({ex.Message})");
+            Trace($"Login: non-JSON response ({ex.Message})");
         }
 
         return false;
@@ -251,16 +251,16 @@ public sealed class NvrApiService : IDisposable
 
     #endregion
 
-    #region Richieste generiche
+    #region Generic requests
 
     /// <summary>
-    /// Esegue una richiesta autenticata con Digest auth e hash headers
+    /// Performs a request authenticated with Digest auth and hash headers
     /// </summary>
     private async Task<HttpResponseMessage?> AuthenticatedRequestAsync(HttpMethod method, string endpoint, string? jsonBody = null, bool isRetry = false)
     {
         if (_httpClient == null) return null;
 
-        // Se non loggati, prova login
+        // If not logged in, try the login
         if (!_isLoggedIn)
         {
             if (!await LoginAsync())
@@ -273,14 +273,14 @@ public sealed class NvrApiService : IDisposable
         if (jsonBody != null)
             request.Content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
 
-        // Aggiungi Authorization Digest se abbiamo i dati
+        // Add Digest Authorization if we have the data
         if (_digest.HasChallenge)
         {
             var authHeader = _digest.BuildHeader(_username, _password, method.Method, endpoint);
             request.Headers.TryAddWithoutValidation("Authorization", authHeader);
         }
 
-        // Aggiungi hash headers se disponibili
+        // Add the hash headers if available
         if (_sHash != null)
             request.Headers.TryAddWithoutValidation("S-HASH", _sHash);
         if (_cHash != null)
@@ -290,14 +290,14 @@ public sealed class NvrApiService : IDisposable
 
         var response = await _httpClient.SendAsync(request);
 
-        // Se 401, sessione scaduta - riprova login UNA sola volta per evitare loop infinito
+        // If 401, session expired - retry the login ONCE only to avoid an infinite loop
         if (response.StatusCode == HttpStatusCode.Unauthorized && !isRetry)
         {
             _isLoggedIn = false;
-            Trace($"{endpoint}: 401, sessione scaduta → nuovo login");
+            Trace($"{endpoint}: 401, session expired → new login");
             if (await LoginAsync())
             {
-                // Riprova la richiesta una sola volta (isRetry: true)
+                // Retry the request once only (isRetry: true)
                 return await AuthenticatedRequestAsync(method, endpoint, jsonBody, isRetry: true);
             }
         }
@@ -306,17 +306,17 @@ public sealed class NvrApiService : IDisposable
     }
 
     /// <summary>
-    /// Chiamata generica a un endpoint <c>/digest/frmXxx</c> con body <c>{Type, Ch, Data}</c>.
-    /// Ogni chiamata viene tracciata nel log (endpoint, durata, Result, ErrorString).
-    /// Ritorna il documento JSON della risposta, o null in caso di errore di rete/HTTP.
-    /// Il chiamante deve fare Dispose del documento.
+    /// Generic call to a <c>/digest/frmXxx</c> endpoint with body <c>{Type, Ch, Data}</c>.
+    /// Every call is traced in the log (endpoint, duration, Result, ErrorString).
+    /// Returns the JSON document of the response, or null in case of a network/HTTP error.
+    /// The caller must Dispose the document.
     /// </summary>
     public Task<JsonDocument?> PostJsonAsync(string endpoint, int type = 0, int ch = 0, object? data = null)
         => PostJsonAsync(endpoint, new { Type = type, Ch = ch, Data = data ?? new { } }, $"Type={type} Ch={ch}");
 
     /// <summary>
-    /// Variante con body arbitrario, per gli endpoint che non usano lo schema
-    /// <c>{Type, Ch, Data}</c> (es. <c>frmFlashVideoQuery</c>).
+    /// Variant with an arbitrary body, for the endpoints that do not use the
+    /// <c>{Type, Ch, Data}</c> schema (e.g. <c>frmFlashVideoQuery</c>).
     /// </summary>
     public async Task<JsonDocument?> PostJsonAsync(string endpoint, object body, string? logLabel = null)
     {
@@ -330,7 +330,7 @@ public sealed class NvrApiService : IDisposable
             var response = await AuthenticatedRequestAsync(HttpMethod.Post, uri, json);
             if (response == null)
             {
-                Trace($"{endpoint} {label}: nessuna risposta (login fallito?)");
+                Trace($"{endpoint} {label}: no response (login failed?)");
                 return null;
             }
 
@@ -348,12 +348,12 @@ public sealed class NvrApiService : IDisposable
             }
             catch (JsonException ex)
             {
-                Trace($"{endpoint} {label}: risposta non JSON ({ex.Message}): {Truncate(text)}");
+                Trace($"{endpoint} {label}: non-JSON response ({ex.Message}): {Truncate(text)}");
                 return null;
             }
 
             var root = doc.RootElement;
-            // Il firmware usa "Result" quasi ovunque ma "result" nella ricerca registrazioni
+            // The firmware uses "Result" almost everywhere but "result" in the recordings search
             var result = root.TryGetProperty("Result", out var r) || root.TryGetProperty("result", out r) ? r.ToString() : "?";
             var err = root.TryGetProperty("ErrorString", out var e) ? $" ErrorString={e.GetString()}" : "";
             Trace($"{endpoint} {label}: Result={result}{err} ({sw.ElapsedMilliseconds} ms, {text.Length} char)");
@@ -361,17 +361,17 @@ public sealed class NvrApiService : IDisposable
         }
         catch (Exception ex) when (ExpectedFailures.IsNetwork(ex))
         {
-            Trace($"{endpoint} {label}: eccezione dopo {sw.ElapsedMilliseconds} ms: {ex.GetType().Name}: {ex.Message}");
+            Trace($"{endpoint} {label}: exception after {sw.ElapsedMilliseconds} ms: {ex.GetType().Name}: {ex.Message}");
             return null;
         }
     }
 
     #endregion
 
-    #region API pubblica
+    #region Public API
 
     /// <summary>
-    /// Testa la connessione all'NVR
+    /// Tests the connection to the NVR
     /// </summary>
     public async Task<(bool Success, string Message)> TestConnectionAsync()
     {
@@ -383,8 +383,8 @@ public sealed class NvrApiService : IDisposable
             var info = _deviceInfo;
             var desc = info != null ? $"{info.DeviceType}, SN {info.SerialNumber}" : RecorderText.GenericDevice;
 
-            // Stessa sessione, nessun accesso in più: la versione del firmware decide
-            // quale interfaccia c'è, e l'utente deve sapere se è fra quelle provate
+            // Same session, no extra login: the firmware version decides
+            // which interface there is, and the user must know whether it is among the tested ones
             var verdict = await GetFirmwareVerdictAsync();
             return (true, TextLookup.Format(RecorderText.Connected, desc, verdict.Message));
         }
@@ -393,19 +393,19 @@ public sealed class NvrApiService : IDisposable
     }
 
     /// <summary>
-    /// Il giudizio sul firmware del registratore collegato (vedi <see cref="FirmwareCompatibility"/>).
-    /// Lo scrive anche nel registro, con la stringa così come la dichiara il dispositivo.
+    /// The verdict on the firmware of the connected recorder (see <see cref="FirmwareCompatibility"/>).
+    /// It also writes it to the log, with the string exactly as the device declares it.
     /// </summary>
     public async Task<FirmwareVerdict> GetFirmwareVerdictAsync()
     {
         var system = await new NvrDeviceReader(this).GetSystemInfoAsync();
         var verdict = FirmwareCompatibility.ForRecorder(system?.SoftwareVersion);
-        Trace($"Firmware dichiarato «{system?.SoftwareVersion}» «{system?.VersionDescription}» → {verdict.Level}");
+        Trace($"Declared firmware «{system?.SoftwareVersion}» «{system?.VersionDescription}» → {verdict.Level}");
         return verdict;
     }
 
     /// <summary>
-    /// Ottiene informazioni sul dispositivo NVR (dal login)
+    /// Gets information about the NVR device (from the login)
     /// </summary>
     public async Task<NvrDeviceInfo?> GetDeviceInfoAsync()
     {
@@ -415,13 +415,13 @@ public sealed class NvrApiService : IDisposable
     }
 
     /// <summary>
-    /// Ottiene la lista dei canali dall'NVR con nome reale (frmGetPreviewInfo) e
-    /// telecamera associata (frmNetDevCFG). Se le API di dettaglio falliscono,
-    /// ritorna comunque i canali numerati in base al ChanNum del login.
+    /// Gets the list of channels from the NVR with the real name (frmGetPreviewInfo) and
+    /// the associated camera (frmNetDevCFG). If the detail APIs fail,
+    /// it returns the channels numbered according to the login's ChanNum anyway.
     /// </summary>
     /// <summary>
-    /// Vero se l'ultima <see cref="GetChannelsAsync"/> ha saputo quali canali hanno una
-    /// telecamera associata. Falso = il registratore non lo dice e i canali risultano tutti usati.
+    /// True if the last <see cref="GetChannelsAsync"/> knew which channels have an associated
+    /// camera. False = the recorder does not say so and the channels all appear as used.
     /// </summary>
     public bool ChannelBindingsKnown { get; private set; }
 
@@ -453,20 +453,20 @@ public sealed class NvrApiService : IDisposable
         using (var doc = await PostJsonAsync("frmNetDevCFG"))
         {
             ChannelBindingsKnown = TryGetData(doc, out var data) && NvrChannels.ApplyBindings(data, channels);
-            // Senza questo elenco non si sa quali canali sono usati: si considerano tutti
+            // Without this list it is not known which channels are used: they are all considered used
             if (!ChannelBindingsKnown)
                 foreach (var c in channels) c.HasIpc = true;
         }
 
         var bound = channels.Count(c => c.HasIpc);
-        Trace($"Canali: {channels.Count} totali, {bound} con telecamera associata");
+        Trace($"Channels: {channels.Count} in total, {bound} with an associated camera");
         _channels = channels;
         return channels;
     }
 
     /// <summary>
-    /// Lista degli utenti/sessioni attualmente registrati sull'NVR (frmUserOnline).
-    /// Utile per diagnosticare l'accumulo di sessioni: l'NVR non espone logout.
+    /// List of the users/sessions currently registered on the NVR (frmUserOnline).
+    /// Useful to diagnose the accumulation of sessions: the NVR does not expose a logout.
     /// </summary>
     public async Task<List<OnlineUserInfo>> GetOnlineUsersAsync()
     {
@@ -489,7 +489,7 @@ public sealed class NvrApiService : IDisposable
     }
 
     /// <summary>
-    /// Parametri motion detection di un canale (frmMotionDetPara, sola lettura).
+    /// Motion detection parameters of a channel (frmMotionDetPara, read only).
     /// </summary>
     public async Task<MotionDetectionParams?> GetMotionParamsAsync(int channel)
     {
@@ -516,10 +516,10 @@ public sealed class NvrApiService : IDisposable
     }
 
     /// <summary>
-    /// Cerca le registrazioni presenti sull'NVR per un giorno e un insieme di canali
-    /// (frmFlashVideoQuery, sola lettura). I canali vengono interrogati a gruppi di 4
-    /// come fa la web UI. <paramref name="types"/> è la maschera dei tipi da includere
-    /// (condizione "qualsiasi tipo"). Ritorna i segmenti ordinati per canale e inizio.
+    /// Searches the recordings present on the NVR for a day and a set of channels
+    /// (frmFlashVideoQuery, read only). The channels are queried in groups of 4
+    /// as the web UI does. <paramref name="types"/> is the mask of the types to include
+    /// ("any type" condition). Returns the segments sorted by channel and start.
     /// </summary>
     public async Task<List<RecordingSegment>> SearchRecordingsAsync(
         DateOnly date, IEnumerable<int> channels, RecordingType types = RecordingType.All,
@@ -529,8 +529,8 @@ public sealed class NvrApiService : IDisposable
         var list = channels.Distinct().Where(c => c >= 1).OrderBy(c => c).ToList();
         if (list.Count == 0) return result;
 
-        // Un solo tentativo di accesso, e se fallisce lo si dice: un elenco vuoto a video
-        // sembrerebbe «nessuna registrazione», che è un'altra cosa
+        // A single login attempt, and if it fails it is said so: an empty list on screen
+        // would look like "no recordings", which is another thing
         if (!_isLoggedIn && !await LoginAsync())
             throw new NvrUnavailableException(DescribeLoginFailure(), LastLoginFailure);
 
@@ -538,8 +538,8 @@ public sealed class NvrApiService : IDisposable
         {
             ct.ThrowIfCancellationRequested();
 
-            // Formato osservato: content = canali 1-based; date = [anno, mese, giorno];
-            // condition 0 = "qualsiasi tipo" (1 = tutti i tipi insieme, che non trova nulla)
+            // Observed format: content = 1-based channels; date = [year, month, day];
+            // condition 0 = "any type" (1 = all the types together, which finds nothing)
             var body = new
             {
                 type = 0,
@@ -555,12 +555,12 @@ public sealed class NvrApiService : IDisposable
         }
 
         result.Sort((a, b) => a.Channel != b.Channel ? a.Channel.CompareTo(b.Channel) : a.Start.CompareTo(b.Start));
-        Trace($"Ricerca registrazioni {date:yyyy-MM-dd} canali [{string.Join(",", list)}] tipi=0x{(int)types:X}: {result.Count} segmenti");
+        Trace($"Recordings search {date:yyyy-MM-dd} channels [{string.Join(",", list)}] types=0x{(int)types:X}: {result.Count} segments");
         return result;
     }
 
     /// <summary>
-    /// Elenco dei dischi dell'NVR (frmGetHDInfo, sola lettura).
+    /// List of the NVR's disks (frmGetHDInfo, read only).
     /// </summary>
     public async Task<List<DiskInfo>> GetDisksAsync()
     {
@@ -588,7 +588,7 @@ public sealed class NvrApiService : IDisposable
     }
 
     /// <summary>
-    /// Verifica lo stato online di un canale specifico
+    /// Checks the online state of a specific channel
     /// </summary>
     public Task<bool> IsChannelOnlineAsync(int channel)
     {
@@ -596,7 +596,7 @@ public sealed class NvrApiService : IDisposable
     }
 
     /// <summary>
-    /// Ottiene eventi motion detection (per futuro utilizzo)
+    /// Gets motion detection events (for future use)
     /// </summary>
     public static Task<List<MotionEvent>> GetRecentMotionEventsAsync(int minutes = 5)
     {
@@ -604,8 +604,8 @@ public sealed class NvrApiService : IDisposable
     }
 
     /// <summary>
-    /// Ottiene lo stato motion detection corrente per tutti i canali
-    /// NOTA: L'API formGetAlarmInfo potrebbe non funzionare su alcuni firmware NVR
+    /// Gets the current motion detection state for all the channels
+    /// NOTE: The formGetAlarmInfo API may not work on some NVR firmware
     /// </summary>
     public async Task<Dictionary<int, bool>> GetMotionStatusAsync()
     {
@@ -621,19 +621,19 @@ public sealed class NvrApiService : IDisposable
             {
                 var responseText = await response.Content.ReadAsStringAsync();
 
-                // Se otteniamo errore, logga solo una volta e disabilita
+                // If we get an error, log it only once and disable
                 if (responseText.Contains("\"Result\":-1") || responseText.Contains("fail"))
                 {
                     if (!_motionApiErrorLogged)
                     {
-                        Trace("API formGetAlarmInfo non supportata su questo NVR (errore firmware)");
+                        Trace("API formGetAlarmInfo not supported on this NVR (firmware error)");
                         _motionApiErrorLogged = true;
                     }
                     _motionDetectionSupported = false;
                     return motionStatus;
                 }
 
-                // Parse response - cerca allarmi attivi
+                // Parse response - look for active alarms
                 var alarmMatch = Regex.Match(responseText, @"""IsAlarming""\s*:\s*(\d+)");
                 var channelMatch = Regex.Match(responseText, @"""Ch""\s*:\s*(\d+)");
 
@@ -661,7 +661,7 @@ public sealed class NvrApiService : IDisposable
         {
             if (!_motionApiErrorLogged)
             {
-                Trace($"GetMotionStatus fallito: {ex.Message}");
+                Trace($"GetMotionStatus failed: {ex.Message}");
             }
         }
 
@@ -669,7 +669,7 @@ public sealed class NvrApiService : IDisposable
     }
 
     /// <summary>
-    /// Ottiene lo stato motion per un canale specifico
+    /// Gets the motion state for a specific channel
     /// </summary>
     public async Task<bool> GetChannelMotionStatusAsync(int channel)
     {

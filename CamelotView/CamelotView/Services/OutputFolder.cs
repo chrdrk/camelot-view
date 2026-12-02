@@ -3,22 +3,22 @@ using System.IO;
 namespace CamelotView.Services;
 
 /// <summary>
-/// La cartella fissa per ciò che il programma salva su richiesta (elenco CSV e clip delle
-/// Registrazioni, istantanee), data all'avvio con «--output-dir &lt;cartella&gt;». Con la cartella
-/// fissa i file vanno lì con il nome di serie, senza la finestra «Salva con nome» e senza copia
-/// negli appunti: serve alle prove e a chi usa il programma in chiosco. Senza, tutto come sempre.
+/// The fixed folder for what the program saves on request (CSV list and clips of
+/// Recordings, snapshots), given at startup with "--output-dir &lt;folder&gt;". With the fixed
+/// folder the files go there with the default name, without the "Save as" window and without a copy
+/// to the clipboard: it serves the tests and whoever uses the program as a kiosk. Without it, everything as usual.
 /// </summary>
 public static class OutputFolder
 {
-    /// <summary>La cartella fissa, o null se non è stata data.</summary>
+    /// <summary>The fixed folder, or null if it was not given.</summary>
     public static string? Fixed { get; private set; }
 
-    /// <summary>Usa la cartella data per questa esecuzione (null: nessuna cartella fissa).</summary>
+    /// <summary>Uses the given folder for this run (null: no fixed folder).</summary>
     public static void Use(string? folder) => Fixed = folder == null ? null : Path.GetFullPath(folder);
 
     /// <summary>
-    /// Il percorso di un file con il nome dato nella cartella fissa, creando la cartella se manca;
-    /// null se la cartella fissa non c'è (chi chiama chiede all'utente dove salvare).
+    /// The path of a file with the given name in the fixed folder, creating the folder if it is missing;
+    /// null if there is no fixed folder (the caller asks the user where to save).
     /// </summary>
     public static string? PathFor(string fileName)
     {

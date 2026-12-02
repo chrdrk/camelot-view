@@ -3,16 +3,16 @@ using System.Globalization;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Lettura tollerante dei campi delle Impostazioni: un numero non valido non è un errore a video,
-/// il chiamante tiene il valore di prima (o usa quello di serie). Solo testo, senza interfaccia.
+/// Tolerant reading of the Settings fields: an invalid number is not an error on screen,
+/// the caller keeps the previous value (or uses the default one). Only text, without interface.
 /// </summary>
 public static class SettingsInput
 {
-    /// <summary>Un intero scritto senza separatori, spazi intorno ammessi.</summary>
+    /// <summary>An integer written without separators, surrounding spaces allowed.</summary>
     public static bool TryParseInt(string? text, out int value) =>
         int.TryParse(text?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
 
-    /// <summary>Una porta TCP: da 1 a 65535.</summary>
+    /// <summary>A TCP port: from 1 to 65535.</summary>
     public static bool TryParsePort(string? text, out int port)
     {
         if (TryParseInt(text, out port) && port >= 1 && port <= 65535)
@@ -21,7 +21,7 @@ public static class SettingsInput
         return false;
     }
 
-    /// <summary>Il «Numero canali»: da 1 a 64.</summary>
+    /// <summary>The "Number of channels": from 1 to 64.</summary>
     public static bool TryParseChannelCount(string? text, out int count)
     {
         if (TryParseInt(text, out count) && count >= 1 && count <= 64)
@@ -30,7 +30,7 @@ public static class SettingsInput
         return false;
     }
 
-    /// <summary>L'«IP diretto» di una telecamera: vuoto (= via NVR) oppure un indirizzo IP o nome host, senza porta né schema.</summary>
+    /// <summary>The "Direct IP" of a camera: empty (= via NVR) or an IP address or host name, without port or scheme.</summary>
     public static bool IsValidDirectAddress(string? text)
     {
         var address = text?.Trim() ?? string.Empty;

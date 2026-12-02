@@ -6,27 +6,27 @@ using LibVLCSharp.Shared;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Riproduzione delle registrazioni dell'NVR via RTSP con LibVLC.
+/// Playback of the NVR's recordings over RTSP with LibVLC.
 ///
-/// Usa una propria istanza LibVLC e un solo <see cref="MediaPlayer"/>: una sessione
-/// RTSP alla volta (i dispositivi contano le sessioni). Lo Stop invia il TEARDOWN.
+/// Uses its own LibVLC instance and a single <see cref="MediaPlayer"/>: one RTSP
+/// session at a time (the devices count the sessions). Stop sends the TEARDOWN.
 ///
-/// Due modi, sempre uno solo attivo:
-///  - <b>normale</b> (x1): LibVLC apre da sé l'URL <c>recording</c>, che il registratore
-///    invia a velocità reale. Il server non aggiorna il tempo di riproduzione
-///    (player.Time resta fermo), quindi la posizione è stimata: punto di partenza +
-///    cronometro.
-///  - <b>veloce</b> (x2/x4/x8): una <see cref="FastPlaybackSession"/> scarica lo stesso
-///    intervallo dal path <c>recording_comb</c>, che arriva senza limite di velocità,
-///    e LibVLC riproduce l'H.264 estratto alla velocità chiesta. Qui la posizione è
-///    esatta: ogni fotogramma arriva al player con il suo tempo di registrazione.
+/// Two modes, always only one active:
+///  - <b>normal</b> (x1): LibVLC opens by itself the <c>recording</c> URL, which the recorder
+///    sends at real speed. The server does not update the playback time
+///    (player.Time stays still), so the position is estimated: starting point +
+///    stopwatch.
+///  - <b>fast</b> (x2/x4/x8): a <see cref="FastPlaybackSession"/> downloads the same
+///    range from the <c>recording_comb</c> path, which arrives with no speed limit,
+///    and LibVLC plays the extracted H.264 at the requested speed. Here the position is
+///    exact: every frame reaches the player with its recording time.
 ///
-/// Passare da un modo all'altro, o saltare a un punto in modo veloce, chiude la
-/// sessione in corso e ne apre una nuova da quel punto.
+/// Switching from one mode to the other, or seeking to a point in fast mode, closes the
+/// session in progress and opens a new one from that point.
 /// </summary>
 public sealed class PlaybackService : IDisposable
 {
-    /// <summary>Pausa oltre la quale, in modo veloce, si libera la sessione sul registratore.</summary>
+    /// <summary>Pause beyond which, in fast mode, the session on the recorder is released.</summary>
     private const int FastPauseReleaseMs = 30000;
 
     private LibVLC? _libVLC;
@@ -35,66 +35,66 @@ public sealed class PlaybackService : IDisposable
     private Media? _media;
     private bool _disposed;
 
-    /// <param name="sharedLibVlc">Istanza LibVLC condivisa (riproduzione di più canali insieme):
-    /// in quel caso non viene creata né rilasciata qui. Null = istanza propria.</param>
+    /// <param name="sharedLibVlc">Shared LibVLC instance (playback of several channels together):
+    /// in that case it is neither created nor released here. Null = own instance.</param>
     public PlaybackService(LibVLC? sharedLibVlc = null)
     {
         _libVLC = sharedLibVlc;
         _ownsLibVlc = sharedLibVlc == null;
     }
 
-    /// <summary>Crea un'istanza LibVLC con le opzioni usate per riprodurre le registrazioni.</summary>
+    /// <summary>Creates a LibVLC instance with the options used to play the recordings.</summary>
     public static LibVLC CreateLibVlc()
     {
         return VlcEngine.CreatePlaybackInstance();
     }
 
-    // Intervallo in riproduzione e modo di costruire gli URL da un punto qualsiasi
+    // Range being played and way of building the URLs from any point
     private DateTime _start;
     private DateTime _stop;
     private Func<DateTime, DateTime, string>? _urlFactory;
     private Func<DateTime, DateTime, string?>? _fastUrlFactory;
 
-    // Modo normale: posizione = _baseSeconds + cronometro
+    // Normal mode: position = _baseSeconds + stopwatch
     private readonly Stopwatch _clock = new();
     private double _baseSeconds;
-    private double _sessionOffset;          // inizio della sessione corrente, in secondi dall'inizio dell'intervallo
+    private double _sessionOffset;          // start of the current session, in seconds from the start of the range
 
-    // Modo veloce
+    // Fast mode
     private FastPlaybackSession? _fast;
     private double _fastPosition;
-    private bool _preferFast;               // resta sul path veloce anche a x1 (posizione esatta, serve alla sincronia)
+    private bool _preferFast;               // stays on the fast path even at x1 (exact position, needed for synchronization)
     private Timer? _pauseTimer;
     private bool _fastReleasedByPause;
 
     /// <summary>
-    /// I comandi (avvio, velocità, salto, pausa, stop) possono arrivare da thread diversi:
-    /// l'interfaccia li esegue in background perché aprire o chiudere una sessione sul
-    /// registratore può richiedere secondi. Qui vengono messi in fila, uno alla volta.
-    /// Gli eventi di LibVLC non prendono mai questo blocco (lo Stop del player li aspetta).
+    /// The commands (start, speed, seek, pause, stop) can arrive from different threads:
+    /// the interface runs them in background because opening or closing a session on the
+    /// recorder can take seconds. Here they are queued, one at a time.
+    /// LibVLC's events never take this lock (the player's Stop waits for them).
     /// </summary>
     private readonly object _commandLock = new();
 
-    /// <summary>True mentre il servizio ferma e riavvia il player per conto suo: gli eventi vanno ignorati.</summary>
+    /// <summary>True while the service stops and restarts the player on its own: the events must be ignored.</summary>
     private volatile bool _transition;
 
-    /// <summary>Durata dell'intervallo richiesto, in secondi.</summary>
+    /// <summary>Duration of the requested range, in seconds.</summary>
     public double DurationSeconds { get; private set; }
 
-    /// <summary>Velocità in corso: 1 in modo normale, 2/4/8 in modo veloce.</summary>
+    /// <summary>Current speed: 1 in normal mode, 2/4/8 in fast mode.</summary>
     public int Rate { get; private set; } = 1;
 
-    /// <summary>Player da agganciare al VideoView (null finché non si avvia una riproduzione).</summary>
+    /// <summary>Player to attach to the VideoView (null until a playback is started).</summary>
     public MediaPlayer? Player => _player;
 
     public bool IsPlaying => _player?.IsPlaying == true;
     public bool IsPaused => _player?.State == VLCState.Paused;
     public bool IsActive => _player != null && _player.State is VLCState.Playing or VLCState.Paused or VLCState.Opening or VLCState.Buffering;
 
-    /// <summary>True se la riproduzione è arrivata in fondo o si è interrotta per un errore.</summary>
+    /// <summary>True if the playback has reached the end or has stopped because of an error.</summary>
     public bool HasEnded => _player != null && _player.State is VLCState.Ended or VLCState.Error;
 
-    /// <summary>Posizione in secondi dall'inizio dell'intervallo (stimata in modo normale, esatta in modo veloce).</summary>
+    /// <summary>Position in seconds from the start of the range (estimated in normal mode, exact in fast mode).</summary>
     public double PositionSeconds
     {
         get
@@ -103,9 +103,9 @@ public sealed class PlaybackService : IDisposable
             if (fast == null)
                 return Math.Min(DurationSeconds, _baseSeconds + _clock.Elapsed.TotalSeconds);
 
-            // I fotogrammi arrivano a LibVLC con il loro tempo vero (vedi H264TsMuxer), contato
-            // dal primo fotogramma della sessione: la posizione è quell'istante più il tempo
-            // riportato dal player. Finché il player non ha un tempo resta l'ultima nota.
+            // The frames reach LibVLC with their true time (see H264TsMuxer), counted
+            // from the first frame of the session: the position is that instant plus the time
+            // reported by the player. Until the player has a time the last known one stays.
             var first = fast.FirstFrameTime;
             long playerMs = _player != null ? VlcEngine.GetTimeMs(_player) : -1;
             if (first != null && playerMs > 0)
@@ -127,7 +127,7 @@ public sealed class PlaybackService : IDisposable
         _player.Playing += (s, e) =>
         {
             if (_fast == null) _clock.Start();
-            else if (Rate > 1) _player.SetRate(Rate);     // ribadita: alla partenza può non essere ancora applicata
+            else if (Rate > 1) _player.SetRate(Rate);     // set again: at the start it may not be applied yet
             Playing?.Invoke(this, EventArgs.Empty);
         };
         _player.Paused += (s, e) => _clock.Stop();
@@ -141,7 +141,7 @@ public sealed class PlaybackService : IDisposable
         {
             if (_transition) return;
             _clock.Stop();
-            // In modo veloce la fine del flusso può essere anche una sessione caduta a metà
+            // In fast mode the end of the stream can also be a session dropped halfway
             var fastError = _fast?.Error;
             if (fastError != null) Error?.Invoke(this, TextLookup.Format(RecordingsText.FastPlaybackInterrupted, fastError));
             else EndReached?.Invoke(this, EventArgs.Empty);
@@ -152,12 +152,12 @@ public sealed class PlaybackService : IDisposable
             _clock.Stop();
             Error?.Invoke(this, RecordingsText.PlaybackStreamError);
         };
-        Log.Debug("Playback", "LibVLC inizializzato");
+        Log.Debug("Playback", "LibVLC initialized");
     }
 
     /// <summary>
-    /// Crea (se serve) e restituisce il player, da agganciare al VideoView PRIMA
-    /// di avviare la riproduzione: altrimenti LibVLC apre una finestra propria.
+    /// Creates (if needed) and returns the player, to attach to the VideoView BEFORE
+    /// starting the playback: otherwise LibVLC opens a window of its own.
     /// </summary>
     public MediaPlayer EnsurePlayer()
     {
@@ -166,19 +166,19 @@ public sealed class PlaybackService : IDisposable
     }
 
     /// <summary>
-    /// Avvia la riproduzione di un intervallo a velocità normale. Ferma prima l'eventuale
-    /// riproduzione in corso.
+    /// Starts the playback of a range at normal speed. First stops any playback
+    /// in progress.
     /// </summary>
-    /// <param name="start">Inizio dell'intervallo (ora locale del registratore).</param>
-    /// <param name="stop">Fine dell'intervallo.</param>
-    /// <param name="urlFactory">URL RTSP a velocità reale per un sotto-intervallo.</param>
-    /// <param name="fastUrlFactory">URL <c>recording_comb</c> per lo stesso sotto-intervallo, o null se il
-    /// dispositivo non lo prevede: in quel caso <see cref="SetRate"/> risponde false.</param>
-    /// <param name="preferFast">Usa il path veloce anche a x1: la posizione è esatta, come serve per
-    /// tenere allineati più canali. Se la sessione veloce non parte la riproduzione fallisce.</param>
-    /// <param name="startOffset">Secondi dall'inizio dell'intervallo da cui partire.</param>
-    /// <param name="rate">Velocità iniziale (1, 2, 4, 8).</param>
-    /// <returns>False se la riproduzione non è partita.</returns>
+    /// <param name="start">Start of the range (local time of the recorder).</param>
+    /// <param name="stop">End of the range.</param>
+    /// <param name="urlFactory">Real-speed RTSP URL for a sub-range.</param>
+    /// <param name="fastUrlFactory"><c>recording_comb</c> URL for the same sub-range, or null if the
+    /// device does not provide it: in that case <see cref="SetRate"/> answers false.</param>
+    /// <param name="preferFast">Uses the fast path even at x1: the position is exact, as needed to
+    /// keep several channels aligned. If the fast session does not start the playback fails.</param>
+    /// <param name="startOffset">Seconds from the start of the range to start from.</param>
+    /// <param name="rate">Initial speed (1, 2, 4, 8).</param>
+    /// <returns>False if the playback did not start.</returns>
     public bool Play(DateTime start, DateTime stop, Func<DateTime, DateTime, string> urlFactory,
         Func<DateTime, DateTime, string?>? fastUrlFactory = null, bool preferFast = false,
         double startOffset = 0, int rate = 1)
@@ -216,8 +216,8 @@ public sealed class PlaybackService : IDisposable
     }
 
     /// <summary>
-    /// Trattiene o rilascia la riproduzione veloce senza toccare lo stato di pausa voluto
-    /// dall'utente: serve a far aspettare un canale che è più avanti degli altri.
+    /// Holds or releases the fast playback without touching the pause state wanted
+    /// by the user: it serves to make a channel that is ahead of the others wait.
     /// </summary>
     public void Hold(bool hold)
     {
@@ -232,9 +232,9 @@ public sealed class PlaybackService : IDisposable
     }
 
     /// <summary>
-    /// Cambia velocità. Ritorna true se la velocità chiesta è in corso in modo fluido;
-    /// false se il dispositivo non offre il formato veloce (la riproduzione resta a x1 e
-    /// chi chiama può ripiegare su una scansione a salti).
+    /// Changes speed. Returns true if the requested speed is in progress smoothly;
+    /// false if the device does not offer the fast format (the playback stays at x1 and
+    /// the caller can fall back on a scan by seeks).
     /// </summary>
     public bool SetRate(int rate)
     {
@@ -247,7 +247,7 @@ public sealed class PlaybackService : IDisposable
         rate = Math.Clamp(rate, 1, 8);
         if (rate == Rate) return true;
         if (!IsActive && _fast == null)
-            return rate == 1;                       // niente in riproduzione: non c'è nulla da accelerare
+            return rate == 1;                       // nothing playing: there is nothing to speed up
 
         var position = PositionSeconds;
         var wasPaused = IsPaused;
@@ -264,7 +264,7 @@ public sealed class PlaybackService : IDisposable
         {
             Rate = rate;
             _player.SetRate(rate);
-            Log.Info("Playback", $"Velocità x{rate}");
+            Log.Info("Playback", $"Speed x{rate}");
             return true;
         }
 
@@ -276,7 +276,7 @@ public sealed class PlaybackService : IDisposable
             return true;
         }
         Rate = 1;
-        StartNormal(position);                      // formato veloce non disponibile: si resta a x1
+        StartNormal(position);                      // fast format not available: it stays at x1
         return false;
     }
 
@@ -292,17 +292,17 @@ public sealed class PlaybackService : IDisposable
         {
             _fastPosition = PositionSeconds;
             _player.SetPause(true);
-            // Chi è in pausa non legge: il registratore resterebbe con una sessione appesa.
-            // Dopo un po' la si libera; alla ripresa se ne apre una nuova da qui.
+            // Whoever is paused does not read: the recorder would be left with a hanging session.
+            // After a while it is released; on resume a new one is opened from here.
             var session = _fast;
             _pauseTimer?.Dispose();
             _pauseTimer = new Timer(_ =>
             {
                 _fastReleasedByPause = true;
                 session.CloseNetwork();
-                Log.Info("Playback", "Pausa lunga: sessione veloce rilasciata");
+                Log.Info("Playback", "Long pause: fast session released");
             }, null, FastPauseReleaseMs, Timeout.Infinite);
-            Log.Info("Playback", "Pause (veloce)");
+            Log.Info("Playback", "Pause (fast)");
         }
         else if (_player.CanPause)
         {
@@ -344,7 +344,7 @@ public sealed class PlaybackService : IDisposable
         Log.Info("Playback", "Resume");
     }
 
-    /// <summary>Salta a una posizione in secondi dall'inizio dell'intervallo.</summary>
+    /// <summary>Seeks to a position in seconds from the start of the range.</summary>
     public void Seek(double seconds)
     {
         lock (_commandLock) SeekCore(seconds);
@@ -358,7 +358,7 @@ public sealed class PlaybackService : IDisposable
 
         if (_fast != null)
         {
-            // L'H.264 estratto non è riposizionabile: nuova sessione da quel punto
+            // The extracted H.264 is not seekable: new session from that point
             var rate = Rate;
             var wasPaused = IsPaused;
             StopSessions();
@@ -376,7 +376,7 @@ public sealed class PlaybackService : IDisposable
 
         if (seconds < _sessionOffset)
         {
-            // La sessione in corso parte da più avanti (si arriva da un tratto veloce)
+            // The session in progress starts from further ahead (coming from a fast stretch)
             StopSessions();
             StartNormal(seconds);
             return;
@@ -389,7 +389,7 @@ public sealed class PlaybackService : IDisposable
         Log.Info("Playback", $"Seek {seconds:F0} s");
     }
 
-    /// <summary>Ferma la riproduzione (TEARDOWN della sessione RTSP) e rilascia il media.</summary>
+    /// <summary>Stops the playback (TEARDOWN of the RTSP session) and releases the media.</summary>
     public void Stop()
     {
         lock (_commandLock) StopCore();
@@ -412,11 +412,11 @@ public sealed class PlaybackService : IDisposable
     public bool TakeSnapshot(string filePath) =>
         _player != null && _player.TakeSnapshot(0, filePath, 0, 0);
 
-    // ---- avvio e chiusura delle sessioni ------------------------------------------
+    // ---- start and close of the sessions ------------------------------------------
 
     private void StartNormal(double offsetSeconds)
     {
-        // L'URL ha la risoluzione del secondo: la sessione parte da un secondo intero
+        // The URL has a resolution of one second: the session starts from a whole second
         var offset = Math.Floor(Math.Clamp(offsetSeconds, 0, Math.Max(0, DurationSeconds - 1)));
         var url = _urlFactory!(_start.AddSeconds(offset), _stop);
 
@@ -426,10 +426,10 @@ public sealed class PlaybackService : IDisposable
         _media = VlcEngine.CreateRecordingMedia(_libVLC!, url);
         _player!.SetRate(1);
         _player.Play(_media);
-        Log.Info("Playback", $"Play {LogWriter.MaskCredentials(url)} (da {offset:F0} s di {DurationSeconds:F0} s)");
+        Log.Info("Playback", $"Play {LogWriter.MaskCredentials(url)} (from {offset:F0} s of {DurationSeconds:F0} s)");
     }
 
-    /// <summary>Apre una sessione veloce da un punto dell'intervallo. False se non parte.</summary>
+    /// <summary>Opens a fast session from a point of the range. False if it does not start.</summary>
     private bool StartFast(double offsetSeconds, int rate)
     {
         var offset = Math.Floor(Math.Clamp(offsetSeconds, 0, Math.Max(0, DurationSeconds - 1)));
@@ -440,7 +440,7 @@ public sealed class PlaybackService : IDisposable
         session.Start();
         if (!session.WaitForFirstFrame(4000))
         {
-            Log.Warning("Playback", $"Modo veloce non disponibile: {session.Error ?? "nessun dato dal registratore"}");
+            Log.Warning("Playback", $"Fast mode not available: {session.Error ?? "no data from the recorder"}");
             session.Dispose();
             return false;
         }
@@ -452,18 +452,18 @@ public sealed class PlaybackService : IDisposable
         _clock.Reset();
         Rate = rate;
 
-        // La sessione consegna un MPEG-TS con i tempi veri dei fotogrammi
+        // The session delivers an MPEG-TS with the true times of the frames
         _media = VlcEngine.CreateFastRecordingMedia(_libVLC!, session.Input);
-        // La velocità va data PRIMA del Play: così la riproduzione parte già a xN, senza il
-        // secondo iniziale a x1 seguito da un riallineamento (che scarta una ventina di fotogrammi)
+        // The speed must be given BEFORE Play: so the playback starts already at xN, without the
+        // initial second at x1 followed by a realignment (which discards about twenty frames)
         _player!.SetRate(rate);
         _player.Play(_media);
         _player.SetRate(rate);
-        Log.Info("Playback", $"Play veloce x{rate} {LogWriter.MaskCredentials(url)} (da {offset:F0} s)");
+        Log.Info("Playback", $"Play fast x{rate} {LogWriter.MaskCredentials(url)} (from {offset:F0} s)");
         return true;
     }
 
-    /// <summary>Ferma il player e chiude la sessione in corso, qualunque sia il modo.</summary>
+    /// <summary>Stops the player and closes the session in progress, whatever the mode.</summary>
     private void StopSessions()
     {
         _transition = true;
@@ -472,19 +472,19 @@ public sealed class PlaybackService : IDisposable
             _pauseTimer?.Dispose();
             _pauseTimer = null;
 
-            // PRIMA si sblocca la lettura: LibVLC non riesce a fermarsi se è bloccato a leggere
+            // FIRST the reading is unblocked: LibVLC cannot stop if it is blocked reading
             _fast?.Abort();
             var player = _player;
             if (player != null && player.State != VLCState.NothingSpecial && player.State != VLCState.Stopped)
             {
-                // Ferma e aspetta la chiusura della sessione: l'ordine dei comandi va mantenuto.
-                // Dal thread dell'interfaccia lo Stop nativo lo esegue un altro thread (vedi VlcEngine)
+                // Stops and waits for the session to close: the order of the commands must be kept.
+                // From the UI thread the native Stop is run by another thread (see VlcEngine)
                 VlcEngine.StopAndWait(player);
             }
 
             _media?.Dispose();
             _media = null;
-            _fast?.Dispose();              // TEARDOWN della sessione veloce
+            _fast?.Dispose();              // TEARDOWN of the fast session
             _fast = null;
             _fastReleasedByPause = false;
             _clock.Reset();

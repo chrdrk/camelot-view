@@ -4,9 +4,9 @@ using System.Timers;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Sorgente movimento ad analisi pixel locale (fallback).
-/// Confronta frame consecutivi per rilevare movimento.
-/// Usa FrameCaptureService per cattura in memoria (zero scritture disco).
+/// Motion source based on local pixel analysis (fallback).
+/// Compares consecutive frames to detect motion.
+/// Uses FrameCaptureService for in-memory capture (zero disk writes).
 /// </summary>
 public sealed class MotionDetectionService : IMotionSource
 {
@@ -20,22 +20,22 @@ public sealed class MotionDetectionService : IMotionSource
     private int[] _channelsToAnalyze = Array.Empty<int>();
     private bool _isRunning;
 
-    // Configurazione
-    public int AnalysisIntervalMs { get; set; } = 500;   // Timer ogni 500ms
-    public int AnalysisWidth { get; set; } = 160;         // Larghezza analisi
-    public int AnalysisHeight { get; set; } = 120;        // Altezza analisi
-    public double MotionThreshold { get; set; } = 0.02;   // 2% pixel cambiati = motion (default)
-    public int PixelDiffThreshold { get; set; } = 25;     // Differenza minima per pixel
-    public int MotionCooldownMs { get; set; } = 3000;     // Cooldown prima di resettare motion
+    // Configuration
+    public int AnalysisIntervalMs { get; set; } = 500;   // Timer every 500ms
+    public int AnalysisWidth { get; set; } = 160;         // Analysis width
+    public int AnalysisHeight { get; set; } = 120;        // Analysis height
+    public double MotionThreshold { get; set; } = 0.02;   // 2% pixels changed = motion (default)
+    public int PixelDiffThreshold { get; set; } = 25;     // Minimum difference per pixel
+    public int MotionCooldownMs { get; set; } = 3000;     // Cooldown before resetting motion
 
     private readonly Dictionary<int, DateTime> _lastMotionTime = new();
     private readonly Dictionary<int, double> _channelSensitivity = new();
 
-    /// <summary>I passi del giro di analisi che stanno fallendo, con l'ultimo errore (vedi <see cref="Guarded"/>).</summary>
+    /// <summary>The steps of the analysis round that are failing, with the last error (see <see cref="Guarded"/>).</summary>
     private readonly ConcurrentDictionary<string, string> _failingSteps = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// Evento generato quando lo stato motion di un canale cambia
+    /// Event raised when the motion state of a channel changes
     /// </summary>
     public event EventHandler<MotionEventArgs>? MotionStateChanged;
 
@@ -44,14 +44,14 @@ public sealed class MotionDetectionService : IMotionSource
     {
     }
 
-    /// <summary>Con una sorgente di fotogrammi qualunque: nei test, fotogrammi scritti a mano.</summary>
+    /// <summary>With any frame source: in the tests, frames written by hand.</summary>
     public MotionDetectionService(IFrameSource frames)
     {
         _frames = frames;
     }
 
     /// <summary>
-    /// Avvia il monitoraggio motion per i canali specificati
+    /// Starts motion monitoring for the given channels
     /// </summary>
     public void Start(IEnumerable<int> channels)
     {
@@ -61,17 +61,17 @@ public sealed class MotionDetectionService : IMotionSource
             foreach (var ch in _channelsToAnalyze)
             {
                 _enabledChannels[ch] = true;
-                // Abilita cattura frame in memoria per questo canale
+                // Enables in-memory frame capture for this channel
                 _frames.EnableCapture(ch, AnalysisWidth, AnalysisHeight);
             }
 
             if (_channelsToAnalyze.Length == 0)
             {
-                Log.Info("MotionDetection", "Nessun canale da monitorare");
+                Log.Info("MotionDetection", "No channel to monitor");
                 return;
             }
 
-            Log.Info("MotionDetection", $"Avvio monitoraggio per {_channelsToAnalyze.Length} canali");
+            Log.Info("MotionDetection", $"Starting monitoring for {_channelsToAnalyze.Length} channels");
 
             _isRunning = true;
 
@@ -83,7 +83,7 @@ public sealed class MotionDetectionService : IMotionSource
     }
 
     /// <summary>
-    /// Ferma il monitoraggio
+    /// Stops the monitoring
     /// </summary>
     public void Stop()
     {
@@ -94,7 +94,7 @@ public sealed class MotionDetectionService : IMotionSource
             _analysisTimer?.Dispose();
             _analysisTimer = null;
 
-            // Disabilita cattura frame per tutti i canali
+            // Disables frame capture for all channels
             foreach (var ch in _channelsToAnalyze)
             {
                 _frames.DisableCapture(ch);
@@ -107,12 +107,12 @@ public sealed class MotionDetectionService : IMotionSource
             _failingSteps.Clear();
             _channelsToAnalyze = Array.Empty<int>();
 
-            Log.Info("MotionDetection", "Monitoraggio fermato");
+            Log.Info("MotionDetection", "Monitoring stopped");
         }
     }
 
     /// <summary>
-    /// Abilita o disabilita il monitoraggio per un canale specifico
+    /// Enables or disables the monitoring for a specific channel
     /// </summary>
     public void EnableChannel(int channel, bool enabled)
     {
@@ -136,7 +136,7 @@ public sealed class MotionDetectionService : IMotionSource
             }
         }
 
-        // Notifica fuori dal lock
+        // Notifies outside the lock
         if (raiseMotionReset)
         {
             MotionStateChanged?.Invoke(this, new MotionEventArgs(channel, false));
@@ -144,21 +144,21 @@ public sealed class MotionDetectionService : IMotionSource
     }
 
     /// <summary>
-    /// Imposta la sensibilità del motion detection per un canale specifico
+    /// Sets the motion detection sensitivity for a specific channel
     /// </summary>
-    /// <param name="channel">Numero canale</param>
-    /// <param name="sensitivity">Soglia (es. 0.02 = 2%, valori più bassi = più sensibile)</param>
+    /// <param name="channel">Channel number</param>
+    /// <param name="sensitivity">Threshold (e.g. 0.02 = 2%, lower values = more sensitive)</param>
     public void SetChannelSensitivity(int channel, double sensitivity)
     {
         lock (_lock)
         {
             _channelSensitivity[channel] = sensitivity;
-            Log.Info("MotionDetection", $"CH{channel} sensibilità impostata a {sensitivity:P1}");
+            Log.Info("MotionDetection", $"CH{channel} sensitivity set to {sensitivity:P1}");
         }
     }
 
     /// <summary>
-    /// Ottiene la sensibilità per un canale (default se non impostata)
+    /// Gets the sensitivity for a channel (default if not set)
     /// </summary>
     private double GetChannelSensitivity(int channel)
     {
@@ -169,21 +169,21 @@ public sealed class MotionDetectionService : IMotionSource
     }
 
     /// <summary>
-    /// Scatto del timer, su un thread del pool. Non è <c>async</c>: un'eccezione di un
-    /// <c>async void</c> su un thread del pool chiude il processo, mentre quella di un gestore
-    /// sincrono il timer la inghiotte senza dirlo. Per questo il giro passa da
-    /// <see cref="Guarded"/>, che la scrive nel registro.
+    /// Timer tick, on a pool thread. It is not <c>async</c>: an exception from an
+    /// <c>async void</c> on a pool thread closes the process, while the one from a synchronous
+    /// handler is swallowed by the timer without saying so. That is why the round goes through
+    /// <see cref="Guarded"/>, which writes it to the log.
     /// </summary>
     private void OnAnalysisTimerElapsed(object? sender, ElapsedEventArgs e) => AnalyzeOnce();
 
     /// <summary>
-    /// Un giro di analisi: tutti i canali abilitati, poi la fine dei movimenti scaduti. A 160x120
-    /// in scala di grigi il confronto costa pochissimo; il vecchio round-robin con N canali
-    /// rendeva il giro (N x intervallo) più lungo del cooldown, perdendo eventi motion.
-    /// Un errore su un canale non ferma gli altri canali né i giri successivi. Lo chiama il timer;
-    /// è pubblico per i test, che lo chiamano senza aspettare il timer.
+    /// One analysis round: all the enabled channels, then the end of the expired motions. At 160x120
+    /// in grayscale the comparison costs very little; the old round-robin with N channels
+    /// made the round (N x interval) longer than the cooldown, losing motion events.
+    /// An error on one channel stops neither the other channels nor the following rounds. The timer calls it;
+    /// it is public for the tests, which call it without waiting for the timer.
     /// </summary>
-    internal void AnalyzeOnce() => Guarded("giro di analisi", () =>
+    internal void AnalyzeOnce() => Guarded("analysis round", () =>
     {
         int[] channels;
         lock (_lock)
@@ -196,14 +196,14 @@ public sealed class MotionDetectionService : IMotionSource
 
         foreach (var channel in channels)
             Guarded($"CH{channel}", () => AnalyzeChannel(channel));
-        Guarded("fine del movimento", CheckMotionCooldown);
+        Guarded("end of motion", CheckMotionCooldown);
     });
 
     /// <summary>
-    /// Il confine del giro di analisi: esegue un passo e, se fallisce, scrive l'errore nel registro
-    /// e lascia proseguire. Il giro si ripete due volte al secondo: lo stesso errore ripetuto
-    /// sullo stesso passo si scrive per intero solo la prima volta, poi solo con <c>--verbose</c>,
-    /// finché il passo non torna a riuscire.
+    /// The boundary of the analysis round: runs a step and, if it fails, writes the error to the log
+    /// and lets it go on. The round repeats twice a second: the same error repeated
+    /// on the same step is written in full only the first time, then only with <c>--verbose</c>,
+    /// until the step succeeds again.
     /// </summary>
     private void Guarded(string step, Action action)
     {
@@ -214,40 +214,40 @@ public sealed class MotionDetectionService : IMotionSource
         }
         catch (Exception ex)
         {
-            // Confine di un ciclo che deve restare vivo: niente di ciò che succede in un giro
-            // (fotogramma inatteso, errore di chi ascolta l'evento) deve fermare il rilevamento
+            // Boundary of a loop that must stay alive: nothing that happens in a round
+            // (unexpected frame, error of whoever listens to the event) must stop the detection
             var signature = $"{ex.GetType().FullName}: {ex.Message}";
             bool repeated = _failingSteps.TryGetValue(step, out var previous) && previous == signature;
             _failingSteps[step] = signature;
             if (repeated)
-                Log.Debug("MotionDetection", $"{step}: stesso errore del giro precedente: {signature}");
+                Log.Debug("MotionDetection", $"{step}: same error as the previous round: {signature}");
             else
-                Log.Warning("MotionDetection", $"{step}: errore nel rilevamento del movimento, si riprova al giro successivo", ex);
+                Log.Warning("MotionDetection", $"{step}: error in motion detection, retrying at the next round", ex);
         }
     }
 
     /// <summary>
-    /// Analizza un singolo canale per motion
+    /// Analyzes a single channel for motion
     /// </summary>
     private void AnalyzeChannel(int channel)
     {
-        // 1. Ottieni frame già in grayscale dalla memoria (zero I/O disco)
+        // 1. Get the frame already in grayscale from memory (zero disk I/O)
         var currentFrame = _frames.GetLastFrame(channel);
         if (currentFrame == null || currentFrame.Length == 0)
             return;
 
-        // 2. Confronta con frame precedente
+        // 2. Compare with the previous frame
         bool isMotion = false;
         bool raiseMotionStarted = false;
         lock (_lock)
         {
-            // Un fotogramma di dimensioni diverse dal precedente non si confronta: diventa il nuovo riferimento
+            // A frame of a different size from the previous one is not compared: it becomes the new reference
             if (_previousFrames.TryGetValue(channel, out var previousFrame) && currentFrame.Length == previousFrame.Length)
             {
                 isMotion = DetectMotion(currentFrame, previousFrame, channel);
             }
 
-            // Salva copia del frame corrente
+            // Save a copy of the current frame
             _previousFrames[channel] = (byte[])currentFrame.Clone();
 
             var previousState = _motionState.GetValueOrDefault(channel, false);
@@ -259,13 +259,13 @@ public sealed class MotionDetectionService : IMotionSource
             }
             else if (isMotion)
             {
-                // Aggiorna tempo ultimo motion
+                // Update the time of the last motion
                 _lastMotionTime[channel] = DateTime.Now;
             }
         }
 
-        // 3. Notifica fuori dal lock: l'handler tocca il Dispatcher e con il
-        // lock tenuto si crea un ciclo di attesa con Stop() chiamato dal thread UI
+        // 3. Notify outside the lock: the handler touches the Dispatcher and with the
+        // lock held a wait cycle arises with Stop() called from the UI thread
         if (raiseMotionStarted)
         {
             Log.Info("MotionDetection", $"MOTION CH{channel}");
@@ -274,7 +274,7 @@ public sealed class MotionDetectionService : IMotionSource
     }
 
     /// <summary>
-    /// Controlla il cooldown e resetta motion se necessario
+    /// Checks the cooldown and resets motion if needed
     /// </summary>
     private void CheckMotionCooldown()
     {
@@ -298,7 +298,7 @@ public sealed class MotionDetectionService : IMotionSource
             }
         }
 
-        // Notifica fuori dal lock
+        // Notifies outside the lock
         foreach (var channel in channelsToReset)
         {
             Log.Info("MotionDetection", $"Motion reset CH{channel}");
@@ -307,7 +307,7 @@ public sealed class MotionDetectionService : IMotionSource
     }
 
     /// <summary>
-    /// Rileva motion confrontando due frame
+    /// Detects motion by comparing two frames
     /// </summary>
     private bool DetectMotion(byte[] currentFrame, byte[] previousFrame, int channel)
     {
@@ -326,7 +326,7 @@ public sealed class MotionDetectionService : IMotionSource
 
         double changeRatio = (double)changedPixels / totalPixels;
 
-        // Usa la sensibilità specifica del canale (o default)
+        // Uses the channel's specific sensitivity (or the default)
         var threshold = GetChannelSensitivity(channel);
         return changeRatio > threshold;
     }
@@ -336,7 +336,7 @@ public sealed class MotionDetectionService : IMotionSource
         Stop();
     }
 
-    /// <summary>I fotogrammi catturati da LibVLC: la sorgente usata dal programma.</summary>
+    /// <summary>The frames captured by LibVLC: the source used by the program.</summary>
     private sealed class CapturedFrames(FrameCaptureService capture) : IFrameSource
     {
         public void EnableCapture(int channel, int width, int height) => capture.EnableCapture(channel, width, height);
@@ -346,8 +346,8 @@ public sealed class MotionDetectionService : IMotionSource
 }
 
 /// <summary>
-/// Da dove <see cref="MotionDetectionService"/> prende i fotogrammi da confrontare, in scala di
-/// grigi: nel programma <see cref="FrameCaptureService"/>, nei test fotogrammi scritti a mano.
+/// Where <see cref="MotionDetectionService"/> takes the frames to compare from, in
+/// grayscale: in the program <see cref="FrameCaptureService"/>, in the tests frames written by hand.
 /// </summary>
 public interface IFrameSource
 {
@@ -355,12 +355,12 @@ public interface IFrameSource
 
     void DisableCapture(int channel);
 
-    /// <summary>L'ultimo fotogramma del canale, un byte per pixel; null se non ce n'è ancora uno.</summary>
+    /// <summary>The channel's last frame, one byte per pixel; null if there is none yet.</summary>
     byte[]? GetLastFrame(int channel);
 }
 
 /// <summary>
-/// Argomenti evento motion detection
+/// Motion detection event arguments
 /// </summary>
 public class MotionEventArgs : EventArgs
 {

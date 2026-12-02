@@ -4,9 +4,9 @@ using CamelotView.Models;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Lettura difensiva delle risposte JSON del registratore, che hanno la forma
-/// <c>{Result: 0|-1, ErrorString?, Data?}</c>: il firmware omette i campi che non supporta e a
-/// volte cambia tipo a un valore, quindi ogni lettura ha un ripiego invece di un errore.
+/// Defensive reading of the recorder's JSON responses, which have the form
+/// <c>{Result: 0|-1, ErrorString?, Data?}</c>: the firmware omits the fields it does not support and
+/// sometimes changes the type of a value, so every read has a fallback instead of an error.
 /// </summary>
 internal static class NvrJson
 {
@@ -18,11 +18,11 @@ internal static class NvrJson
 
     public static bool Flag(JsonElement e, string name) => Num(e, name) != 0;
 
-    /// <summary>Vero se il campo c'è ed è un numero.</summary>
+    /// <summary>True if the field is there and is a number.</summary>
     public static bool Has(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number;
 
-    /// <summary>La parte <c>Data</c> di una risposta riuscita: serve <c>Result</c> = 0 e un oggetto <c>Data</c>.</summary>
+    /// <summary>The <c>Data</c> part of a successful response: it takes <c>Result</c> = 0 and a <c>Data</c> object.</summary>
     public static bool TryGetData(JsonDocument? doc, out JsonElement data)
     {
         data = default;
@@ -34,8 +34,8 @@ internal static class NvrJson
     }
 
     /// <summary>
-    /// Come <see cref="TryGetData"/>, ma accetta anche le risposte senza il campo <c>Result</c>:
-    /// <c>frmVideoPlanPara</c> restituisce solo <c>Data</c>.
+    /// Like <see cref="TryGetData"/>, but also accepts the responses without the <c>Result</c> field:
+    /// <c>frmVideoPlanPara</c> returns only <c>Data</c>.
     /// </summary>
     public static bool TryGetDataLoose(JsonDocument? doc, out JsonElement data)
     {
@@ -49,12 +49,12 @@ internal static class NvrJson
 }
 
 /// <summary>
-/// I canali del registratore dalle due risposte che li descrivono: i nomi (<c>frmGetPreviewInfo</c>)
-/// e le telecamere associate (<c>frmNetDevCFG</c>). Le due liste sono nell'ordine dei canali.
+/// The recorder's channels from the two responses that describe them: the names (<c>frmGetPreviewInfo</c>)
+/// and the associated cameras (<c>frmNetDevCFG</c>). The two lists are in channel order.
 /// </summary>
 public static class NvrChannels
 {
-    /// <summary>Nomi: <c>Data.Channels = [[nome, …], …]</c>. Un nome vuoto lascia quello che c'è.</summary>
+    /// <summary>Names: <c>Data.Channels = [[name, …], …]</c>. An empty name leaves the one that is there.</summary>
     public static void ApplyNames(JsonElement data, List<ChannelInfo> channels)
     {
         if (!data.TryGetProperty("Channels", out var list) || list.ValueKind != JsonValueKind.Array) return;
@@ -73,10 +73,10 @@ public static class NvrChannels
     }
 
     /// <summary>
-    /// Telecamere associate: <c>Data.NetChannelList = [{IP, VideoPort, ProtocolType, Mac}, …]</c>; un
-    /// indirizzo vuoto vuol dire canale libero, e i canali oltre la lista non hanno una telecamera.
-    /// Ritorna falso se la risposta non contiene l'elenco: in quel caso non si sa quali canali
-    /// siano usati e l'elenco non viene toccato.
+    /// Associated cameras: <c>Data.NetChannelList = [{IP, VideoPort, ProtocolType, Mac}, …]</c>; an
+    /// empty address means a free channel, and the channels beyond the list have no camera.
+    /// Returns false if the response does not contain the list: in that case it is not known which channels
+    /// are used and the list is not touched.
     /// </summary>
     public static bool ApplyBindings(JsonElement data, List<ChannelInfo> channels)
     {
@@ -100,15 +100,15 @@ public static class NvrChannels
 }
 
 /// <summary>
-/// Gli intervalli registrati da una risposta di <c>frmFlashVideoQuery</c>:
-/// <c>data.search_result = [{ch, data: [[tipo, inizio, fine, …], …]}, …]</c>, con il canale che
-/// parte da 0 e i tempi in secondi dalla mezzanotte del giorno chiesto.
+/// The recorded ranges from a <c>frmFlashVideoQuery</c> response:
+/// <c>data.search_result = [{ch, data: [[type, start, end, …], …]}, …]</c>, with the channel
+/// starting from 0 and the times in seconds from midnight of the requested day.
 /// </summary>
 public static class NvrRecordings
 {
     private const int LastSecondOfDay = 86399;
 
-    /// <summary>Aggiunge a <paramref name="result"/> gli intervalli della risposta. Ciò che non ha la forma attesa viene saltato.</summary>
+    /// <summary>Adds the ranges of the response to <paramref name="result"/>. What does not have the expected shape is skipped.</summary>
     public static void AddSegments(JsonElement root, DateOnly date, IReadOnlyDictionary<int, string>? channelNames, List<RecordingSegment> result)
     {
         if (!root.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object) return;
@@ -137,7 +137,7 @@ public static class NvrRecordings
         }
     }
 
-    /// <summary><c>[tipo, inizio, fine, …]</c>; <c>[0, 0, 0, …]</c> vuol dire «nessuna registrazione».</summary>
+    /// <summary><c>[type, start, end, …]</c>; <c>[0, 0, 0, …]</c> means "no recording".</summary>
     private static bool TryReadSegment(JsonElement segment, out int type, out int start, out int end)
     {
         type = start = end = 0;
@@ -147,7 +147,7 @@ public static class NvrRecordings
         return end >= start;
     }
 
-    /// <summary>Un numero intero; falso per testo, decimali o altro, senza errori.</summary>
+    /// <summary>An integer; false for text, decimals or anything else, without errors.</summary>
     private static bool TryInt(JsonElement value, out int number)
     {
         number = 0;

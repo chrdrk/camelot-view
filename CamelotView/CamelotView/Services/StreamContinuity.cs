@@ -8,16 +8,16 @@ using CamelotView.Localization;
 
 namespace CamelotView.Services;
 
-/// <summary>Un punto in cui il video ricevuto salta in avanti: lì mancano dei fotogrammi.</summary>
+/// <summary>A point where the received video jumps forward: frames are missing there.</summary>
 public sealed record ContinuityJump(double AtSeconds, double MissingSeconds);
 
 /// <summary>
-/// Com'è arrivato un flusso a questo PC in un intervallo di controllo. Dice <b>se</b> il
-/// flusso arriva intero, non perché: il difetto, se c'è, sta nella sorgente a cui il
-/// programma è collegato o più a monte.
+/// How a stream reached this PC in a check interval. It says <b>whether</b> the
+/// stream arrives whole, not why: the defect, if there is one, lies in the source the
+/// program is connected to or further upstream.
 /// </summary>
-/// <param name="Pace">Secondi di video consegnati per ogni secondo d'orologio, salti esclusi:
-/// 1 = in tempo reale, 0,66 = la sorgente lo manda rallentato.</param>
+/// <param name="Pace">Seconds of video delivered for every clock second, jumps excluded:
+/// 1 = in real time, 0.66 = the source sends it slowed down.</param>
 public sealed record ContinuityResult(
     bool Measured,
     string? Error,
@@ -29,9 +29,9 @@ public sealed record ContinuityResult(
     double MissingSeconds,
     double LongestSilenceSeconds)
 {
-    /// <summary>Sotto questo ritmo la sorgente sta consegnando il video rallentato.</summary>
+    /// <summary>Below this pace the source is delivering the video slowed down.</summary>
     public const double MinPace = 0.9;
-    /// <summary>Un silenzio più lungo di così fra due fotogrammi è un'interruzione.</summary>
+    /// <summary>A silence longer than this between two frames is an interruption.</summary>
     public const double MaxSilenceSeconds = 1.5;
 
     public bool IsComplete => Measured && Jumps.Count == 0 && Pace >= MinPace && LongestSilenceSeconds <= MaxSilenceSeconds;
@@ -39,7 +39,7 @@ public sealed record ContinuityResult(
     public static ContinuityResult Failed(string error) =>
         new(false, error, 0, 0, 0, 0, Array.Empty<ContinuityJump>(), 0, 0);
 
-    /// <summary>Descrizione breve per la tabella della prova.</summary>
+    /// <summary>Short description for the table of the test.</summary>
     public string Describe()
     {
         if (!Measured) return PerformanceText.NotChecked;
@@ -53,20 +53,20 @@ public sealed record ContinuityResult(
 }
 
 /// <summary>
-/// Giudica la continuità di un flusso video dai tempi dei suoi fotogrammi (quelli scritti
-/// dalla sorgente nei pacchetti RTP) e dall'istante in cui ciascuno arriva. Solo calcolo.
+/// Judges the continuity of a video stream from the times of its frames (those written
+/// by the source in the RTP packets) and from the instant at which each one arrives. Only computation.
 ///
-/// È il metodo che ha trovato un difetto vero su un canale dell'impianto di prova: il registratore
-/// consegnava quel canale al 66% del tempo reale e ogni 13 secondi saltava avanti di 4, senza
-/// che l'immagine mostrasse nulla di strano.
+/// It is the method that found a real defect on a channel of the test system: the recorder
+/// delivered that channel at 66% of real time and every 13 seconds jumped ahead by 4, without
+/// the image showing anything strange.
 /// </summary>
 public sealed class ContinuityAnalyzer
 {
-    /// <summary>Unità dei tempi RTP per il video.</summary>
+    /// <summary>Unit of the RTP times for video.</summary>
     public const double ClockRate = 90000.0;
     /// <summary>
-    /// Passo minimo fra due fotogrammi per parlare di salto. Anche a 5 fotogrammi al secondo
-    /// il passo normale è 0,2 s; in più si chiede almeno quattro volte il passo abituale.
+    /// Minimum step between two frames to speak of a jump. Even at 5 frames per second
+    /// the normal step is 0.2 s; in addition at least four times the usual step is required.
     /// </summary>
     public const double MinJumpSeconds = 0.5;
 
@@ -81,7 +81,7 @@ public sealed class ContinuityAnalyzer
         if (_frames.Count < 3)
             return ContinuityResult.Failed(PerformanceText.NoFramesArrived);
 
-        // Passi fra fotogrammi consecutivi: la differenza a 32 bit con segno regge il giro del contatore
+        // Steps between consecutive frames: the signed 32-bit difference survives the counter wrap-around
         var steps = new double[_frames.Count - 1];
         for (int i = 1; i < _frames.Count; i++)
             steps[i - 1] = unchecked((int)(_frames[i].Timestamp - _frames[i - 1].Timestamp)) / ClockRate;
@@ -105,7 +105,7 @@ public sealed class ContinuityAnalyzer
             }
             else if (steps[i] < 0)
             {
-                // Tempi che tornano indietro: il flusso è ripartito alla sorgente
+                // Times that go backwards: the stream restarted at the source
                 jumps.Add(new ContinuityJump(at, 0));
                 delivered += usual;
             }
@@ -125,8 +125,8 @@ public sealed class ContinuityAnalyzer
 }
 
 /// <summary>
-/// Riepilogo, in chiaro, di come sono arrivati i flussi controllati: titolo, cosa si è visto
-/// e cosa provare. Parla solo del tratto fra questo PC e la sorgente.
+/// Summary, in plain words, of how the checked streams arrived: title, what was seen
+/// and what to try. It speaks only of the stretch between this PC and the source.
 /// </summary>
 public sealed record ContinuitySummary(bool AllComplete, string Headline, IReadOnlyList<string> Findings, IReadOnlyList<string> Suggestions)
 {
@@ -169,10 +169,10 @@ public sealed record ContinuitySummary(bool AllComplete, string Headline, IReadO
 }
 
 /// <summary>
-/// Apre per qualche secondo una sessione RTSP in più sullo stesso indirizzo che un riquadro
-/// sta riproducendo e legge solo i tempi dei fotogrammi: è il controllo «nel punto dove si
-/// può misurare» per il tratto fra questo PC e la sorgente. Una sessione, sempre chiusa con
-/// TEARDOWN; sola lettura.
+/// Opens for a few seconds one more RTSP session on the same address that a tile
+/// is playing and reads only the times of the frames: it is the check "at the point where it
+/// can be measured" for the stretch between this PC and the source. One session, always closed with
+/// TEARDOWN; read only.
 /// </summary>
 public static class StreamContinuityProbe
 {
@@ -181,8 +181,8 @@ public static class StreamContinuityProbe
     private const int TeardownQuietMs = 250;
     private const int TeardownTimeoutMs = 2000;
 
-    /// <param name="url">Indirizzo RTSP completo, con le credenziali nella forma rtsp://utente:password@host.</param>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Maintainability", "CA1502:Avoid excessive complexity", Justification = "Debito contato: metodo con troppi rami, da spezzare")]
+    /// <param name="url">Full RTSP address, with the credentials in the form rtsp://user:password@host.</param>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Maintainability", "CA1502:Avoid excessive complexity", Justification = "Counted debt: method with too many branches, to be split")]
     public static ContinuityResult Run(string url, double seconds, CancellationToken token)
     {
         Uri uri;
@@ -248,8 +248,8 @@ public static class StreamContinuityProbe
             while (clock.Elapsed.TotalSeconds < seconds && !token.IsCancellationRequested)
             {
                 var packet = reader.ReadPacket(out int channel);
-                if (packet == null) break;                                   // chiuso dalla sorgente
-                // Canale 0 = video. Il bit «marker» chiude un fotogramma
+                if (packet == null) break;                                   // closed by the source
+                // Channel 0 = video. The "marker" bit closes a frame
                 if (channel == 0 && packet.Length >= 12 && (packet[1] & 0x80) != 0)
                     analyzer.AddFrame(BinaryPrimitives.ReadUInt32BigEndian(packet.AsSpan(4, 4)), clock.Elapsed.TotalSeconds);
             }
@@ -261,7 +261,7 @@ public static class StreamContinuityProbe
         }
         catch (Exception ex) when (ex is IOException or SocketException or TimeoutException or AggregateException)
         {
-            // Se qualcosa è già arrivato, vale più quello che il messaggio d'errore
+            // If something has already arrived, that is worth more than the error message
             return analyzer.FrameCount >= 3 ? analyzer.Build() : ContinuityResult.Failed(PerformanceText.ProbeConnectionLost);
         }
         finally
@@ -274,7 +274,7 @@ public static class StreamContinuityProbe
                     Send("TEARDOWN", requestUrl);
                     Drain(stream);
                 }
-                catch (IOException) { /* il collegamento potrebbe già essere caduto */ }
+                catch (IOException) { /* the connection may already have dropped */ }
                 catch (ObjectDisposedException) { }
             }
             try { client.Client?.Shutdown(SocketShutdown.Both); }
@@ -284,8 +284,8 @@ public static class StreamContinuityProbe
     }
 
     /// <summary>
-    /// Dopo il TEARDOWN legge (scartando) finché la sorgente smette di inviare: chiudendo con
-    /// dati ancora in arrivo la sessione può restare contata sul dispositivo (vedi PROTOCOL.md).
+    /// After the TEARDOWN it reads (discarding) until the source stops sending: closing with
+    /// data still arriving, the session can stay counted on the device (see PROTOCOL.md).
     /// </summary>
     private static void Drain(NetworkStream stream)
     {

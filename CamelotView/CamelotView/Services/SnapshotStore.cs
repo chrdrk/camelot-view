@@ -8,20 +8,20 @@ using CamelotView.Localization;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Dove finiscono le istantanee (dal vivo e dalle registrazioni) e come si
-/// portano fuori dall'applicazione: file PNG in Immagini, copia negli appunti
-/// per incollarle subito altrove, apertura della cartella in Esplora file.
+/// Where the snapshots end up (from the live view and from the recordings) and how they
+/// are taken out of the application: PNG file in Pictures, copy to the clipboard
+/// to paste them elsewhere right away, opening of the folder in File Explorer.
 /// </summary>
 public static class SnapshotStore
 {
-    /// <summary>Cartella delle istantanee: Immagini\CamelotView, o la cartella fissa data con «--output-dir».</summary>
+    /// <summary>Folder of the snapshots: Pictures\CamelotView, or the fixed folder given with "--output-dir".</summary>
     public static string Folder => OutputFolder.Fixed ?? Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "CamelotView");
 
     /// <summary>
-    /// Percorso del file per un'istantanea della telecamera indicata, creando la
-    /// cartella se manca. Il nome della telecamera viene ripulito dai caratteri
-    /// non ammessi nei nomi di file (i nomi arrivano dall'NVR o dall'utente).
+    /// Path of the file for a snapshot of the given camera, creating the
+    /// folder if it is missing. The camera name is cleaned of the characters
+    /// not allowed in file names (the names come from the NVR or from the user).
     /// </summary>
     public static string NewPath(string? cameraName, DateTime time)
     {
@@ -33,10 +33,10 @@ public static class SnapshotStore
     }
 
     /// <summary>
-    /// Copia l'immagine negli appunti. Ritorna false se non riesce (file non
-    /// leggibile, appunti occupati da un altro programma): l'istantanea resta
-    /// comunque salvata su disco. Con la cartella fissa («--output-dir») non copia: gli appunti
-    /// sono dell'utente, e chi usa quella cartella (prove, chiosco) li lascia stare.
+    /// Copies the image to the clipboard. Returns false if it fails (file not
+    /// readable, clipboard held by another program): the snapshot stays
+    /// saved on disk anyway. With the fixed folder ("--output-dir") it does not copy: the clipboard
+    /// belongs to the user, and whoever uses that folder (tests, kiosk) leaves it alone.
     /// </summary>
     public static bool CopyToClipboard(string imagePath)
     {
@@ -45,7 +45,7 @@ public static class SnapshotStore
         {
             var image = new BitmapImage();
             image.BeginInit();
-            image.CacheOption = BitmapCacheOption.OnLoad; // legge tutto e non tiene aperto il file
+            image.CacheOption = BitmapCacheOption.OnLoad; // reads everything and does not keep the file open
             image.UriSource = new Uri(imagePath);
             image.EndInit();
             image.Freeze();
@@ -54,12 +54,12 @@ public static class SnapshotStore
         }
         catch (Exception ex) when (ExpectedFailures.IsInterop(ex) || ExpectedFailures.IsFileSystem(ex) || ex is FormatException)
         {
-            Log.Warning("Snapshot", $"Copia negli appunti non riuscita: {ex.Message}");
+            Log.Warning("Snapshot", $"Copy to the clipboard failed: {ex.Message}");
             return false;
         }
     }
 
-    /// <summary>Apre la cartella delle istantanee, selezionando il file se indicato.</summary>
+    /// <summary>Opens the snapshots folder, selecting the file if given.</summary>
     public static void OpenFolder(string? selectFile = null)
     {
         try
@@ -72,7 +72,7 @@ public static class SnapshotStore
         }
         catch (Exception ex) when (ExpectedFailures.IsProcessStart(ex) || ExpectedFailures.IsFileSystem(ex))
         {
-            Log.Warning("Snapshot", $"Apertura cartella non riuscita: {ex.Message}");
+            Log.Warning("Snapshot", $"Opening the folder failed: {ex.Message}");
         }
     }
 }

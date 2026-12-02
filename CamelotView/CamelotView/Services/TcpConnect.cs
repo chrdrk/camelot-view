@@ -3,17 +3,17 @@ using System.Net.Sockets;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Apertura di un collegamento TCP con un tempo massimo, per le sessioni che parlano con i
-/// dispositivi su un thread tutto loro (riproduzione veloce, eventi di movimento, controllo dei
-/// flussi): lì il codice è sincrono di proposito, perché deve dare il ritmo alla lettura dal
-/// collegamento, e questa è l'unica attesa bloccante su un'operazione asincrona che gli serve.
+/// Opening of a TCP connection with a maximum time, for the sessions that talk with the
+/// devices on a thread of their own (fast playback, motion events, stream check): there the
+/// code is synchronous on purpose, because it must set the pace of the reading from the
+/// connection, and this is the only blocking wait on an asynchronous operation it needs.
 /// </summary>
 public static class TcpConnect
 {
     /// <summary>
-    /// Falso se il dispositivo non risponde entro <paramref name="timeoutMs"/>. Un rifiuto arriva
-    /// come <see cref="AggregateException"/> con dentro la <see cref="SocketException"/>,
-    /// l'annullamento come <see cref="OperationCanceledException"/>.
+    /// False if the device does not answer within <paramref name="timeoutMs"/>. A refusal arrives
+    /// as an <see cref="AggregateException"/> with the <see cref="SocketException"/> inside,
+    /// the cancellation as <see cref="OperationCanceledException"/>.
     /// </summary>
     public static bool TryOpen(TcpClient client, string host, int port, int timeoutMs, CancellationToken token) =>
         client.ConnectAsync(host, port).Wait(timeoutMs, token);

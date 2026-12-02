@@ -5,13 +5,13 @@ using CamelotView.Localization;
 namespace CamelotView.Services;
 
 /// <summary>
-/// Contatori di un flusso letti da LibVLC (valori assoluti dall'avvio del flusso).
-/// <paramref name="ReadBytes"/> sono i byte ricevuti dalla rete: dicono se i dati stanno
-/// arrivando, indipendentemente da cosa il PC riesce poi a mostrare.
+/// Counters of a stream read from LibVLC (absolute values since the start of the stream).
+/// <paramref name="ReadBytes"/> are the bytes received from the network: they say whether the data is
+/// arriving, regardless of what the PC then manages to show.
 /// </summary>
 public readonly record struct StreamCounters(int Displayed, int Lost, int Corrupted, int Discontinuities, long ReadBytes = 0);
 
-/// <summary>Una lettura durante la prova: contatori di ogni canale e carico del PC in quell'intervallo.</summary>
+/// <summary>A reading during the test: counters of every channel and load of the PC in that interval.</summary>
 public sealed record PerformanceSample(
     double IntervalSeconds,
     IReadOnlyDictionary<int, StreamCounters> Streams,
@@ -22,22 +22,22 @@ public sealed record PerformanceSample(
 
 public enum PerformanceLevel
 {
-    /// <summary>Video fluido, con margine.</summary>
+    /// <summary>Smooth video, with headroom.</summary>
     Good,
-    /// <summary>Qualche fotogramma perso o risorse quasi esaurite.</summary>
+    /// <summary>Some frames lost or resources almost exhausted.</summary>
     Borderline,
-    /// <summary>Scatti evidenti.</summary>
+    /// <summary>Evident stutters.</summary>
     Insufficient,
-    /// <summary>Nessun flusso misurabile.</summary>
+    /// <summary>No measurable stream.</summary>
     NoData
 }
 
 /// <summary>
-/// Esito di una telecamera. Tutto ciò che è «locale» riguarda questo PC: fotogrammi arrivati
-/// ma non mostrati in tempo (<see cref="LostPercent"/>) e secondi in cui i dati arrivavano ma
-/// a video ne è andato molto meno (<see cref="LocalStutterSeconds"/>). I secondi in cui i dati
-/// non arrivavano proprio (<see cref="ArrivalGapSeconds"/>) riguardano telecamera, registratore
-/// o rete, e i fotogrammi persi lì intorno non vengono addebitati al PC.
+/// Outcome of a camera. Everything that is "local" concerns this PC: frames that arrived
+/// but were not shown in time (<see cref="LostPercent"/>) and seconds in which the data arrived but
+/// much less of it reached the screen (<see cref="LocalStutterSeconds"/>). The seconds in which the data
+/// did not arrive at all (<see cref="ArrivalGapSeconds"/>) concern camera, recorder
+/// or network, and the frames lost around there are not charged to the PC.
 /// </summary>
 public sealed record StreamResult(
     int Channel,
@@ -63,35 +63,35 @@ public sealed record PerformanceReport(
     IReadOnlyList<string> Suggestions);
 
 /// <summary>
-/// Prova prestazioni: raccoglie una lettura al secondo dei contatori dei flussi a video e
-/// decide se il PC li regge <b>senza scatti</b>. Qui c'è solo il calcolo (provato dai test);
-/// la lettura dei contatori e l'interfaccia stanno fuori.
+/// Performance test: collects one reading per second of the counters of the streams on screen
+/// and decides whether the PC handles them <b>without stutters</b>. Only the computation is here
+/// (covered by the tests); the reading of the counters and the interface are outside.
 ///
-/// Distingue due cose che a video sembrano uguali:
-/// - il PC non ce la fa: i dati arrivano regolari ma i fotogrammi vengono persi o non mostrati;
-/// - i dati non arrivano: in quel secondo dalla rete entra molto meno del solito. Se succede
-///   a più telecamere negli stessi secondi, a non farcela è il registratore (o la rete).
+/// It distinguishes two things that look the same on screen:
+/// - the PC cannot keep up: the data arrives regularly but the frames are lost or not shown;
+/// - the data does not arrive: in that second much less than usual comes in from the network. If it happens
+///   to several cameras in the same seconds, the one that cannot keep up is the recorder (or the network).
 ///
-/// LibVLC aggiorna i contatori circa una volta al secondo, quindi letture più fitte non
-/// darebbero più dettaglio: per questo le soglie sul singolo secondo sono larghe (a PC scarico
-/// un secondo «normale» oscilla fra 21 e 27 fotogrammi su 25).
+/// LibVLC updates the counters about once a second, so denser readings would not
+/// give more detail: that is why the thresholds on the single second are wide (with an idle PC
+/// a "normal" second ranges between 21 and 27 frames out of 25).
 /// </summary>
 public sealed class PerformanceTestRun
 {
-    /// <summary>Oltre questa quota di fotogrammi persi gli scatti si vedono.</summary>
+    /// <summary>Beyond this share of lost frames the stutters are visible.</summary>
     public const double LostInsufficientPercent = 5.0;
     /// <summary>
-    /// Sotto questa quota i fotogrammi persi sono rumore di fondo: LibVLC ne scarta fra lo
-    /// 0,1% e l'1% anche su un PC del tutto scarico (misurato su flussi regolari a 25/s).
+    /// Below this share the lost frames are background noise: LibVLC discards between
+    /// 0.1% and 1% of them even on a completely idle PC (measured on regular streams at 25/s).
     /// </summary>
     public const double LostBorderlinePercent = 2.0;
-    /// <summary>Un secondo conta come scatto se mostra meno di questa parte della media del flusso.</summary>
+    /// <summary>A second counts as a stutter if it shows less than this part of the stream's average.</summary>
     public const double StutterRatio = 0.6;
     /// <summary>
-    /// Un secondo conta come «dati non arrivati» se entra meno di questa parte del solito.
-    /// La soglia è bassa di proposito: su una scena ferma il fotogramma chiave pesa quanto
-    /// tutti gli altri del secondo, quindi una lettura che non ne contiene nessuno vale già
-    /// la metà del solito senza che manchi niente (misurato: con 0,4 dava falsi allarmi).
+    /// A second counts as "data not arrived" if less than this part of the usual comes in.
+    /// The threshold is low on purpose: on a still scene the key frame weighs as much as
+    /// all the others of the second, so a reading that contains none is already worth
+    /// half of the usual without anything missing (measured: with 0.4 it gave false alarms).
     /// </summary>
     public const double ArrivalGapRatio = 0.2;
     public const double CpuSaturatedPercent = 85.0;
@@ -103,7 +103,7 @@ public sealed class PerformanceTestRun
     private sealed class StreamTrack
     {
         public StreamCounters? Previous;
-        /// <summary>Un elemento per lettura della prova; null se in quella lettura il flusso non era misurabile.</summary>
+        /// <summary>One element per reading of the test; null if in that reading the stream was not measurable.</summary>
         public readonly List<Interval?> Intervals = new();
         public int Glitches;
     }
@@ -115,7 +115,7 @@ public sealed class PerformanceTestRun
     public int SampleCount => _samples.Count;
 
     /// <summary>
-    /// Aggiunge una lettura. La prima fa solo da punto di partenza per i contatori.
+    /// Adds a reading. The first one only serves as a starting point for the counters.
     /// </summary>
     public void Add(PerformanceSample sample)
     {
@@ -125,7 +125,7 @@ public sealed class PerformanceTestRun
         {
             if (_streams.ContainsKey(channel)) continue;
             var added = new StreamTrack();
-            // Flusso comparso a prova iniziata: le letture precedenti restano vuote
+            // Stream that appeared after the test started: the previous readings stay empty
             for (int i = 0; i < _samples.Count; i++) added.Intervals.Add(null);
             _streams[channel] = added;
         }
@@ -148,12 +148,12 @@ public sealed class PerformanceTestRun
                     int lost = counters.Lost - previous.Lost;
                     if (shown < 0 || lost < 0)
                     {
-                        // Contatori ripartiti da zero: il flusso si è riconnesso durante la prova
+                        // Counters restarted from zero: the stream reconnected during the test
                         track.Glitches++;
                     }
                     else
                     {
-                        // Un contatore di byte che torna indietro (giro del contatore) vale «non so»
+                        // A byte counter that goes backwards (counter wrap-around) counts as "don't know"
                         long bytes = Math.Max(-1, counters.ReadBytes - previous.ReadBytes);
                         interval = new Interval(sample.IntervalSeconds, shown, lost, bytes);
                         track.Glitches += Math.Max(0, counters.Corrupted - previous.Corrupted)
@@ -168,14 +168,14 @@ public sealed class PerformanceTestRun
     }
 
     /// <param name="incompleteArrival">
-    /// Canali il cui flusso arriva già incompleto a questo PC (dal controllo dei tempi dei
-    /// fotogrammi, <see cref="StreamContinuityProbe"/>). Un flusso consegnato rallentato o a
-    /// salti fa perdere fotogrammi anche al PC più veloce, perché arrivano in ritardo: per
-    /// quei canali persi e scatti non vengono addebitati al PC.
+    /// Channels whose stream already arrives incomplete at this PC (from the check of the frame
+    /// times, <see cref="StreamContinuityProbe"/>). A stream delivered slowed down or in
+    /// jumps makes even the fastest PC lose frames, because they arrive late: for
+    /// those channels lost frames and stutters are not charged to the PC.
     /// </param>
     public PerformanceReport Evaluate(IReadOnlySet<int>? incompleteArrival = null)
     {
-        // Per ogni lettura, quante telecamere non stavano ricevendo dati
+        // For each reading, how many cameras were not receiving data
         var gapsPerSample = new int[_samples.Count];
         int streamsWithArrivalData = 0;
         var results = new List<StreamResult>();
@@ -184,7 +184,7 @@ public sealed class PerformanceTestRun
 
         var load = Load.From(_samples);
 
-        // Secondi in cui almeno metà delle telecamere (e almeno due) erano senza dati insieme
+        // Seconds in which at least half of the cameras (and at least two) were without data together
         int sharedGaps = streamsWithArrivalData >= 2
             ? gapsPerSample.Count(g => g >= 2 && g * 2 >= streamsWithArrivalData)
             : 0;
@@ -205,7 +205,7 @@ public sealed class PerformanceTestRun
         int measuredCount = measured.Count;
         int missing = results.Count - measuredCount;
 
-        // Il giudizio sul PC si fa solo sui flussi che gli arrivano interi
+        // The verdict on the PC is made only on the streams that reach it whole
         int excluded = measured.Count(r => r.SourceLimited);
         if (excluded > 0 && excluded < measuredCount)
             measured = measured.Where(r => !r.SourceLimited).ToList();
@@ -227,7 +227,7 @@ public sealed class PerformanceTestRun
         return Report(verdict);
     }
 
-    /// <summary>Il carico del PC durante la prova, dalle letture fatte una volta al secondo.</summary>
+    /// <summary>The load of the PC during the test, from the readings made once a second.</summary>
     private readonly record struct Load(double Duration, double AppCpu, double SystemCpu, double SystemPeak, double Memory, double FreeMin)
     {
         public static Load From(List<PerformanceSample> samples) => samples.Count == 0
@@ -237,9 +237,9 @@ public sealed class PerformanceTestRun
     }
 
     /// <summary>
-    /// La misura di un flusso: fotogrammi mostrati al secondo, quanti persi qui, quanti secondi a
-    /// scatti, quanti secondi senza dati in arrivo. Segna in <paramref name="gapsPerSample"/> le
-    /// letture in cui a questo flusso non arrivavano dati.
+    /// The measurement of a stream: frames shown per second, how many lost here, how many seconds
+    /// with stutters, how many seconds without incoming data. Marks in <paramref name="gapsPerSample"/> the
+    /// readings in which no data was reaching this stream.
     /// </summary>
     private static StreamResult EvaluateStream(int channel, StreamTrack track, bool sourceLimited, int[] gapsPerSample, ref int streamsWithArrivalData)
     {
@@ -249,7 +249,7 @@ public sealed class PerformanceTestRun
         if (seconds <= 0 || shown + lost == 0)
             return new StreamResult(channel, 0, 0, 0, 0, track.Glitches, PerformanceLevel.NoData);
 
-        // Ritmo abituale dei dati in arrivo: la mediana non risente dei secondi vuoti
+        // Usual rate of the incoming data: the median is not affected by the empty seconds
         var rates = valid.Where(i => i.Bytes >= 0 && i.Seconds > 0).Select(i => i.Bytes / i.Seconds).OrderBy(r => r).ToList();
         double usualRate = rates.Count > 0 ? rates[rates.Count / 2] : 0;
         if (usualRate > 0) streamsWithArrivalData++;
@@ -263,9 +263,9 @@ public sealed class PerformanceTestRun
     }
 
     /// <summary>
-    /// Scorre le letture di un flusso e separa ciò che dipende dalla sorgente da ciò che dipende dal
-    /// PC: i secondi senza dati in arrivo (buchi), e fuori dai buchi i fotogrammi persi e i secondi
-    /// a scatti.
+    /// Goes through the readings of a stream and separates what depends on the source from what depends on the
+    /// PC: the seconds without incoming data (gaps), and outside the gaps the lost frames and the seconds
+    /// with stutters.
     /// </summary>
     private static (int Gaps, int LocalStutter, int LostLocal) CountTrouble(StreamTrack track, double usualRate, double average, int[] gapsPerSample)
     {
@@ -287,8 +287,8 @@ public sealed class PerformanceTestRun
             }
             else if (!previousWasGap)
             {
-                // I fotogrammi persi subito dopo un buco sono la coda del buco (arrivano tutti
-                // insieme e in ritardo) e non contano. Gli altri sono a carico del PC
+                // The frames lost right after a gap are the tail of the gap (they all arrive
+                // together and late) and do not count. The others are charged to the PC
                 lostLocal += interval.Lost;
                 if (interval.Seconds > 0 && interval.Shown / interval.Seconds < average * StutterRatio) localStutter++;
             }
@@ -297,7 +297,7 @@ public sealed class PerformanceTestRun
         return (gaps, localStutter, lostLocal);
     }
 
-    /// <summary>Vero se in quella lettura i dati arrivati sono molto meno del solito.</summary>
+    /// <summary>True if in that reading the data that arrived is much less than usual.</summary>
     private static bool IsArrivalGap(Interval interval, double usualRate) =>
         usualRate > 0 && interval.Bytes >= 0 && interval.Seconds > 0
         && interval.Bytes / interval.Seconds < usualRate * ArrivalGapRatio;
@@ -310,7 +310,7 @@ public sealed class PerformanceTestRun
         return PerformanceLevel.Good;
     }
 
-    /// <summary>Il giudizio sul PC dai flussi che gli arrivano interi, con le frasi che lo spiegano.</summary>
+    /// <summary>The verdict on the PC from the streams that reach it whole, with the sentences that explain it.</summary>
     private static PerformanceLevel JudgePc(List<StreamResult> measured, Load load, List<string> findings, List<string> suggestions)
     {
         var level = measured.Max(r => r.Level);
@@ -319,8 +319,8 @@ public sealed class PerformanceTestRun
         bool cpuHigh = load.SystemCpu >= CpuHighPercent;
         double worstLost = measured.Max(r => r.LostPercent);
 
-        // Poche telecamere in difficoltà mentre tutte le altre no, a processore scarico: un PC
-        // in affanno farebbe fatica su tutte. Il difetto è in quei flussi
+        // Few cameras struggling while all the others are not, with an idle processor: a PC
+        // under strain would struggle on all of them. The defect is in those streams
         bool isolated = struggling > 0 && measured.Count >= 3 && struggling * 3 <= measured.Count && !cpuSaturated;
 
         if (isolated)
@@ -352,7 +352,7 @@ public sealed class PerformanceTestRun
         return level;
     }
 
-    /// <summary>Quando è il PC a non tenere il passo: dove sta il limite, processore o scheda video.</summary>
+    /// <summary>When it is the PC that cannot keep up: where the limit is, processor or graphics card.</summary>
     private static void DescribeLimit(bool cpuSaturated, double systemCpu, List<string> findings, List<string> suggestions)
     {
         if (cpuSaturated)
@@ -371,7 +371,7 @@ public sealed class PerformanceTestRun
         }
     }
 
-    /// <summary>Dati non arrivati: non cambiano il giudizio sul PC, ma vanno detti perché a video si vedono.</summary>
+    /// <summary>Data not arrived: it does not change the verdict on the PC, but it must be said because it is visible on screen.</summary>
     private static void DescribeArrival(List<StreamResult> measured, int sharedGaps, List<string> findings, List<string> suggestions)
     {
         int withGaps = measured.Count(r => r.ArrivalGapSeconds > 0);
@@ -387,7 +387,7 @@ public sealed class PerformanceTestRun
         }
     }
 
-    /// <summary>I flussi che arrivano già incompleti e per questo non contano nel giudizio sul PC.</summary>
+    /// <summary>The streams that arrive already incomplete and for this reason do not count in the verdict on the PC.</summary>
     private static void DescribeExcluded(int excluded, int measuredCount, List<string> findings)
     {
         if (excluded > 0 && excluded < measuredCount)
@@ -396,7 +396,7 @@ public sealed class PerformanceTestRun
             findings.Add(PerformanceText.ExcludedAll);
     }
 
-    /// <summary>Titolo dell'esito, per l'interfaccia e per il testo da copiare.</summary>
+    /// <summary>Title of the outcome, for the interface and for the text to copy.</summary>
     public static string Title(PerformanceLevel level) => level switch
     {
         PerformanceLevel.Good => PerformanceText.TitleGood,
@@ -405,7 +405,7 @@ public sealed class PerformanceTestRun
         _ => PerformanceText.TitleFailed
     };
 
-    /// <summary>Il risultato come testo semplice, da incollare in una segnalazione.</summary>
+    /// <summary>The result as plain text, to paste into a report.</summary>
     public static string ToText(PerformanceReport report, IReadOnlyDictionary<int, string> names)
     {
         var text = new StringBuilder();
