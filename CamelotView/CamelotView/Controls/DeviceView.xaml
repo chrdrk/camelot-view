@@ -1,0 +1,261 @@
+<UserControl x:Class="CamelotView.Controls.DeviceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:CamelotView.Controls"
+             xmlns:vm="clr-namespace:CamelotView.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:DeviceViewModel}"
+             Background="{StaticResource Brush.Bg.Window}">
+
+    <!-- Dati e comandi dal modello (ViewModels/DeviceViewModel): il codice della vista lo crea e
+         gli passa entrata e uscita. Gli stati delle schede sono StatusLine (testo + errore):
+         il colore lo mette lo stile Text.Status del tema. -->
+    <UserControl.Resources>
+        <local:StarLengthConverter x:Key="StarLength"/>
+
+        <!-- Riga "etichetta: valore" usata dalle card informative -->
+        <DataTemplate x:Key="InfoRowTemplate">
+            <Grid Margin="0,3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="170"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{Binding Label}" Style="{StaticResource Text.Label}"
+                           VerticalAlignment="Top" TextWrapping="Wrap"/>
+                <TextBlock Grid.Column="1" Text="{Binding Value}" Style="{StaticResource Text.Body}"/>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <DockPanel>
+
+        <!-- ===================== Intestazione ===================== -->
+        <Border DockPanel.Dock="Top" Background="{StaticResource Brush.Bg.Surface}"
+                BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1" Padding="16,10">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="GlobalStatusText" DataContext="{Binding GlobalStatus}" Text="{Binding Text}"
+                               Style="{StaticResource Text.Status}"
+                               VerticalAlignment="Center" Margin="0,0,12,0" MaxWidth="420"/>
+                    <Button x:Name="RefreshButton" Content="Aggiorna" Style="{StaticResource Button.Accent}"
+                            ToolTip="Rilegge tutti i dati dall'NVR riusando la stessa sessione"
+                            Command="{Binding RefreshCommand}"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Dispositivo" Style="{StaticResource Text.Title}"/>
+                    <TextBlock Text="Stato e configurazione dell'NVR. Sola lettura: l'app non scrive nulla sul dispositivo."
+                               Style="{StaticResource Text.Help}" Margin="0,2,0,0"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ===================== Contenuto ===================== -->
+        <ScrollViewer x:Name="ContentScroll" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled" Padding="16,16,16,24"
+                      PreviewMouseWheel="ContentScroll_PreviewMouseWheel">
+            <StackPanel MaxWidth="1800" HorizontalAlignment="Left">
+
+                <!-- Riga 1: Dispositivo + Rete e ora -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Card: Dispositivo -->
+                    <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,6,12">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock x:Name="DeviceStatusText" DockPanel.Dock="Right" DataContext="{Binding DeviceStatus}" Text="{Binding Text}"
+                                           Style="{StaticResource Text.Status}" TextAlignment="Right"
+                                           VerticalAlignment="Center" Margin="8,0,0,10"/>
+                                <TextBlock Text="Dispositivo" Style="{StaticResource Text.Section}"/>
+                            </DockPanel>
+                            <ItemsControl x:Name="DeviceList" ItemsSource="{Binding DeviceRows}" ItemTemplate="{StaticResource InfoRowTemplate}"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Card: Rete e ora -->
+                    <Border Grid.Column="1" Style="{StaticResource Card}" Margin="6,0,0,12">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock x:Name="NetworkStatusText" DockPanel.Dock="Right" DataContext="{Binding NetworkStatus}" Text="{Binding Text}"
+                                           Style="{StaticResource Text.Status}" TextAlignment="Right"
+                                           VerticalAlignment="Center" Margin="8,0,0,10"/>
+                                <TextBlock Text="Rete e ora" Style="{StaticResource Text.Section}"/>
+                            </DockPanel>
+                            <ItemsControl x:Name="NetworkList" ItemsSource="{Binding NetworkRows}" ItemTemplate="{StaticResource InfoRowTemplate}"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Card: Dischi -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock x:Name="DisksStatusText" DockPanel.Dock="Right" DataContext="{Binding DisksStatus}" Text="{Binding Text}"
+                                       Style="{StaticResource Text.Status}" TextAlignment="Right"
+                                       VerticalAlignment="Center" Margin="8,0,0,10"/>
+                            <TextBlock Text="Dischi" Style="{StaticResource Text.Section}"/>
+                        </DockPanel>
+                        <ItemsControl x:Name="DiskList" ItemsSource="{Binding DiskRows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding Title}"
+                                                   Style="{StaticResource Text.Body}"
+                                                   Foreground="{StaticResource Brush.Fg.Primary}"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Detail}"
+                                                   Style="{StaticResource Text.Body}" Margin="8,0,0,0"/>
+                                        <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding StateText}"
+                                                   Style="{StaticResource Text.Body}" Margin="12,0,0,0"/>
+
+                                        <!-- Barra di occupazione: due colonne a peso variabile, nessun colore fisso -->
+                                        <Grid Grid.Row="1" Grid.ColumnSpan="3" Height="8" Margin="0,6,0,0">
+                                            <Border Background="{StaticResource Brush.Bg.Control}" CornerRadius="4"/>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="{Binding UsedMb, Converter={StaticResource StarLength}}"/>
+                                                    <ColumnDefinition Width="{Binding FreeMb, Converter={StaticResource StarLength}}"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" Background="{StaticResource Brush.Accent}"
+                                                        CornerRadius="4"/>
+                                            </Grid>
+                                        </Grid>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Card: Canali e telecamere -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock x:Name="ChannelsStatusText" DockPanel.Dock="Right" DataContext="{Binding ChannelsStatus}" Text="{Binding Text}"
+                                       Style="{StaticResource Text.Status}" TextAlignment="Right"
+                                       VerticalAlignment="Center" Margin="8,0,0,10"/>
+                            <TextBlock Text="Canali e telecamere" Style="{StaticResource Text.Section}"/>
+                        </DockPanel>
+                        <DataGrid x:Name="ChannelsGrid" ItemsSource="{Binding ChannelRows}" Style="{StaticResource List.DataGrid}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Canale" Binding="{Binding Channel}" Width="70"/>
+                                <DataGridTextColumn Header="Nome" Binding="{Binding Name}" Width="2*"/>
+                                <DataGridTextColumn Header="IP telecamera" Binding="{Binding Ip}" Width="140"/>
+                                <DataGridTextColumn Header="Porta" Binding="{Binding Port}" Width="70"/>
+                                <DataGridTextColumn Header="Protocollo" Binding="{Binding Protocol}" Width="110"/>
+                                <DataGridTextColumn Header="MAC" Binding="{Binding Mac}" Width="150"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Card: Piano di registrazione -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock x:Name="PlansStatusText" DockPanel.Dock="Right" DataContext="{Binding PlansStatus}" Text="{Binding Text}"
+                                       Style="{StaticResource Text.Status}" TextAlignment="Right"
+                                       VerticalAlignment="Center" Margin="8,0,0,10"/>
+                            <TextBlock Text="Piano di registrazione" Style="{StaticResource Text.Section}"/>
+                        </DockPanel>
+                        <DataGrid x:Name="PlansGrid" ItemsSource="{Binding PlanRows}" Style="{StaticResource List.DataGrid}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Canale" Binding="{Binding Channel}" Width="70"/>
+                                <DataGridTextColumn Header="Nome" Binding="{Binding Name}" Width="2*"/>
+                                <DataGridTextColumn Header="Modalità" Binding="{Binding Mode}" Width="190"/>
+                                <DataGridTextColumn Header="Fasce orarie" Binding="{Binding Schedule}" Width="3*"/>
+                                <DataGridTextColumn Header="Pre/post allarme" Binding="{Binding PrePost}" Width="130"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Card: Rilevamento movimento -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock x:Name="MotionStatusTextBlock" DockPanel.Dock="Right" DataContext="{Binding MotionStatus}" Text="{Binding Text}"
+                                       Style="{StaticResource Text.Status}" TextAlignment="Right"
+                                       VerticalAlignment="Center" Margin="8,0,0,10"/>
+                            <TextBlock Text="Rilevamento movimento" Style="{StaticResource Text.Section}"/>
+                        </DockPanel>
+                        <DataGrid x:Name="MotionGrid" ItemsSource="{Binding MotionRows}" Style="{StaticResource List.DataGrid}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Canale" Binding="{Binding Channel}" Width="70"/>
+                                <DataGridTextColumn Header="Nome" Binding="{Binding Name}" Width="2*"/>
+                                <DataGridTextColumn Header="Stato" Binding="{Binding Enabled}" Width="110"/>
+                                <DataGridTextColumn Header="Sensibilità" Binding="{Binding Sensitivity}" Width="110"/>
+                                <DataGridTextColumn Header="Area sorvegliata" Binding="{Binding Area}" Width="3*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Riga finale: Utenti + Sessioni -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Card: Utenti -->
+                    <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,6,12">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock x:Name="UsersStatusText" DockPanel.Dock="Right" DataContext="{Binding UsersStatus}" Text="{Binding Text}"
+                                           Style="{StaticResource Text.Status}" TextAlignment="Right"
+                                           VerticalAlignment="Center" Margin="8,0,0,10"/>
+                                <TextBlock Text="Utenti configurati" Style="{StaticResource Text.Section}"/>
+                            </DockPanel>
+                            <DataGrid x:Name="UsersGrid" ItemsSource="{Binding UserRows}" Style="{StaticResource List.DataGrid}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Utente" Binding="{Binding UserName}" Width="*"/>
+                                    <DataGridTextColumn Header="Ruolo" Binding="{Binding Role}" Width="*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <TextBlock Text="Le password non sono esposte dall'API del dispositivo e non vengono mostrate."
+                                       Style="{StaticResource Text.Help}" Margin="0,8,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Card: Sessioni -->
+                    <Border Grid.Column="1" Style="{StaticResource Card}" Margin="6,0,0,12">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock x:Name="SessionsStatusText" DockPanel.Dock="Right" DataContext="{Binding SessionsStatus}" Text="{Binding Text}"
+                                           Style="{StaticResource Text.Status}" TextAlignment="Right"
+                                           VerticalAlignment="Center" Margin="8,0,0,10"/>
+                                <TextBlock Text="Sessioni sull'NVR" Style="{StaticResource Text.Section}"/>
+                            </DockPanel>
+                            <DataGrid x:Name="SessionsGrid" ItemsSource="{Binding SessionRows}" Style="{StaticResource List.DataGrid}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Origine" Binding="{Binding Origin}" Width="*"/>
+                                    <DataGridTextColumn Header="Sessioni" Binding="{Binding Count}" Width="80"/>
+                                    <DataGridTextColumn Header="Utenti" Binding="{Binding Users}" Width="*"/>
+                                    <DataGridTextColumn Header="Ultimo accesso" Binding="{Binding LastLogin}" Width="160"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <TextBlock Text="L'NVR non espone un logout funzionante: ogni accesso resta in elenco finché il dispositivo non viene riavviato. Per questo l'app fa un solo login per visita."
+                                       Style="{StaticResource Text.Help}" Margin="0,8,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

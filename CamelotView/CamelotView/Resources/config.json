@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "nvr": {
+    "ip": "",
+    "port": 554,
+    "username": "admin",
+    "password": ""
+  },
+  "cameras": [
+    { "channel": 1, "name": "Camera 1", "enabled": true, "position": 0 },
+    { "channel": 2, "name": "Camera 2", "enabled": true, "position": 1 },
+    { "channel": 3, "name": "Camera 3", "enabled": true, "position": 2 },
+    { "channel": 4, "name": "Camera 4", "enabled": true, "position": 3 }
+  ],
+  "rtspUrlTemplate": "rtsp://{username}:{password}@{ip}:{port}/ch{channel:D2}.264",
+  "layout": {
+    "current": "3x3",
+    "focusCamera": 1,
+    "locked": false
+  }
+}

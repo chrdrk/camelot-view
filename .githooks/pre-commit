@@ -1,0 +1,67 @@
+#!/bin/sh
+# Controlli prima del commit. Git non attiva da solo gli hook di un repository: una volta, dopo
+# aver clonato, si lancia
+#
+#     git config core.hooksPath .githooks
+#
+# Cosa controlla:
+#   1. segreti nei file in consegna, con gitleaks (https://github.com/gitleaks/gitleaks), se è
+#      installato: lo cerca nel PATH oppure dove indica «git config hooks.gitleaks <percorso>»;
+#   2. formattazione dei file C# in consegna (regole di CamelotView/.editorconfig);
+#   3. compilazione (gli avvisi sono errori) e test.
+# I punti 2 e 3 sono saltati se il commit non tocca il codice.
+#
+# Limite: compilazione e test guardano i file come sono su disco, non solo la parte in consegna;
+# con un commit parziale possono passare grazie a modifiche non ancora consegnate.
+
+SOLUTION="CamelotView/CamelotView.sln"
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+# --- 1. segreti
+GITLEAKS="$(git config --get hooks.gitleaks)"
+[ -z "$GITLEAKS" ] && GITLEAKS="$(command -v gitleaks 2>/dev/null)"
+if [ -n "$GITLEAKS" ] && [ -x "$GITLEAKS" ]; then
+  "$GITLEAKS" git --pre-commit --staged --redact --no-banner || exit 1
+else
+  echo "pre-commit: gitleaks non trovato, ricerca dei segreti saltata (vedi l'inizio di .githooks/pre-commit)" >&2
+fi
+
+# --- Solo documenti o strumenti: niente da compilare. PRECOMMIT_FORCE_BUILD=1 per provare l'hook.
+STAGED="$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^CamelotView/' | grep -vE '\.md$')"
+if [ -z "$STAGED" ] && [ -z "$PRECOMMIT_FORCE_BUILD" ]; then
+  exit 0
+fi
+
+# Priorità sotto la media, per lasciare usabile il PC. «exit !errorlevel!» serve perché
+# «start /b» da solo non riporta l'esito del comando.
+run_low() {
+  cmd //v:on //c "start /belownormal /wait /b $* & exit !errorlevel!" 2>&1
+}
+
+# --- 2. formattazione dei file C# in consegna
+STAGED_CS="$(echo "$STAGED" | grep -E '\.cs$' | tr '\n' ' ')"
+if [ -n "$STAGED_CS" ]; then
+  echo "pre-commit: formattazione..."
+  # cmd accetta righe fino a 8191 caratteri: con molti file si controlla tutta la soluzione
+  INCLUDE="--include $STAGED_CS"
+  [ ${#STAGED_CS} -gt 6000 ] && INCLUDE=""
+  OUT=$(run_low dotnet format "$SOLUTION" --verify-no-changes -v q $INCLUDE)
+  if [ $? -ne 0 ]; then
+    echo "$OUT" | tail -n 30 >&2
+    echo "pre-commit: formattazione da sistemare, commit bloccato. Si corregge con: dotnet format $SOLUTION" >&2
+    exit 1
+  fi
+fi
+
+# --- 3. compilazione e test, in una cartella a parte: non tocca bin/obj del lavoro in corso e
+#        funziona anche con il programma aperto
+echo "pre-commit: compilazione e test..."
+OUT=$(run_low dotnet test "$SOLUTION" -nologo -v q --artifacts-path .git/precommit-build)
+if [ $? -ne 0 ]; then
+  echo "$OUT" | tail -n 40 >&2
+  echo "pre-commit: compilazione o test falliti, commit bloccato" >&2
+  exit 1
+fi
+echo "$OUT" | tail -n 1
+exit 0

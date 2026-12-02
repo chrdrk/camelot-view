@@ -1,0 +1,27 @@
+<Window x:Class="CamelotView.Windows.PromptDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Camelot View 101"
+        Width="400" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Background="{StaticResource Brush.Bg.Surface}">
+
+    <StackPanel Margin="20">
+        <TextBlock x:Name="MessageText" Style="{StaticResource Text.Body}" TextWrapping="Wrap"
+                   Margin="0,0,0,8"/>
+        <TextBox x:Name="InputBox" Style="{StaticResource Input.TextBox}" MaxLength="60"
+                 HorizontalAlignment="Stretch"/>
+        <TextBlock x:Name="ErrorText" Style="{StaticResource Text.Help}"
+                   Foreground="{StaticResource Brush.Danger}" Margin="0,6,0,0"
+                   Visibility="Collapsed" TextWrapping="Wrap"/>
+
+        <DockPanel Margin="0,18,0,0">
+            <Button x:Name="CancelButton" Content="Annulla" Style="{StaticResource Button.Default}"
+                    DockPanel.Dock="Left" IsCancel="True"/>
+            <Button x:Name="OkButton" Content="OK" Style="{StaticResource Button.Accent}"
+                    HorizontalAlignment="Right" IsDefault="True" Click="Ok_Click"/>
+        </DockPanel>
+    </StackPanel>
+</Window>

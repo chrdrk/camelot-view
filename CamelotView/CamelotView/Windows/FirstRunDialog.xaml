@@ -1,0 +1,132 @@
+<Window x:Class="CamelotView.Windows.FirstRunDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Benvenuto in Camelot View 101"
+        Width="560" SizeToContent="Height"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize"
+        Background="{StaticResource Brush.Bg.Surface}">
+
+    <!-- Campi, ricerca, prova e salvataggio stanno in FirstRunViewModel (DataContext).
+         Colori e stili vengono dal tema condiviso (Themes/DarkTheme.xaml), come nel resto del programma -->
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleWhenTrue"/>
+    </Window.Resources>
+
+    <StackPanel Margin="20">
+        <TextBlock Text="Configurazione iniziale" Style="{StaticResource Text.Title}"/>
+        <TextBlock Margin="0,6,0,16" Style="{StaticResource Text.Body}"
+                   Text="Inserisci i dati del tuo NVR / registratore. Potrai modificarli in seguito dal pannello Impostazioni."/>
+
+        <!-- Dati NVR -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="70"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="Indirizzo IP" Style="{StaticResource Text.Label}"/>
+            <TextBox x:Name="IpBox" Grid.Row="0" Grid.Column="1" Style="{StaticResource Input.TextBox}" Margin="0,4"
+                     Text="{Binding Ip, UpdateSourceTrigger=PropertyChanged}"/>
+            <TextBlock Grid.Row="0" Grid.Column="2" Text="Porta RTSP" Style="{StaticResource Text.Label}" Margin="12,0,8,0"/>
+            <TextBox x:Name="RtspPortBox" Grid.Row="0" Grid.Column="3" Style="{StaticResource Input.TextBox}" Margin="0,4"
+                     Text="{Binding RtspPort, UpdateSourceTrigger=PropertyChanged}"/>
+
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Username" Style="{StaticResource Text.Label}"/>
+            <TextBox x:Name="UserBox" Grid.Row="1" Grid.Column="1" Style="{StaticResource Input.TextBox}" Margin="0,4"
+                     Text="{Binding User, UpdateSourceTrigger=PropertyChanged}"/>
+            <TextBlock Grid.Row="1" Grid.Column="2" Text="Porta HTTP" Style="{StaticResource Text.Label}" Margin="12,0,8,0"/>
+            <TextBox x:Name="HttpPortBox" Grid.Row="1" Grid.Column="3" Style="{StaticResource Input.TextBox}" Margin="0,4"
+                     Text="{Binding HttpPort, UpdateSourceTrigger=PropertyChanged}"/>
+
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="Password" Style="{StaticResource Text.Label}"/>
+            <!-- La casella della password non si collega ai dati: la copia il codice della finestra -->
+            <PasswordBox x:Name="PasswordBox" Grid.Row="2" Grid.Column="1"
+                         Style="{StaticResource Input.PasswordBox}" Margin="0,4"
+                         PasswordChanged="PasswordBox_PasswordChanged"/>
+            <TextBlock Grid.Row="2" Grid.Column="2" Text="Telecamere" Style="{StaticResource Text.Label}" Margin="12,0,8,0"/>
+            <TextBox x:Name="CameraCountBox" Grid.Row="2" Grid.Column="3" Style="{StaticResource Input.TextBox}" Margin="0,4"
+                     Text="{Binding CameraCount, UpdateSourceTrigger=PropertyChanged}"
+                     ToolTip="Quante telecamere (canali) ha il registratore. La prova di connessione lo compila da sola, se il registratore risponde."/>
+        </Grid>
+
+        <!-- Marca / modello: preset template RTSP -->
+        <StackPanel Margin="0,14,0,0">
+            <DockPanel Margin="0,0,0,4">
+                <TextBlock Text="Marca / modello" Style="{StaticResource Text.Label}" DockPanel.Dock="Left"/>
+                <ComboBox x:Name="PresetCombo"
+                          Width="300" HorizontalAlignment="Left"
+                          Style="{StaticResource Input.ComboBox}"
+                          ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}"/>
+            </DockPanel>
+            <TextBlock x:Name="PresetNotesText" Text="{Binding PresetNotes}" Style="{StaticResource Text.Help}" Margin="0,2,0,0"/>
+        </StackPanel>
+
+        <!-- Ricerca in rete -->
+        <Border Style="{StaticResource Card}" Padding="12" Margin="0,14,0,0">
+            <StackPanel>
+                <DockPanel>
+                    <Button x:Name="ScanButton" Content="Cerca dispositivi in rete"
+                            Style="{StaticResource Button.Default}" Command="{Binding ScanCommand}"
+                            DockPanel.Dock="Left"/>
+                    <!-- Nascosta, non tolta, quando non c'è una ricerca: il pulsante non si sposta -->
+                    <ProgressBar x:Name="ScanProgress" Height="6" Margin="12,0,0,0"
+                                 VerticalAlignment="Center"
+                                 Value="{Binding ScanPercent, Mode=OneWay}"
+                                 Background="{StaticResource Brush.Bg.Window}"
+                                 Foreground="{StaticResource Brush.Accent}" BorderThickness="0">
+                        <ProgressBar.Style>
+                            <Style TargetType="ProgressBar">
+                                <Setter Property="Visibility" Value="Hidden"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsScanning}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ProgressBar.Style>
+                    </ProgressBar>
+                </DockPanel>
+                <ListBox x:Name="DevicesList" MaxHeight="110" Margin="0,8,0,0"
+                         Background="{StaticResource Brush.Bg.Window}"
+                         Foreground="{StaticResource Brush.Fg.Primary}"
+                         BorderBrush="{StaticResource Brush.Border}"
+                         ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}"
+                         Visibility="{Binding HasScanned, Converter={StaticResource VisibleWhenTrue}}"/>
+                <TextBlock x:Name="ScanStatusText" Text="{Binding ScanStatus}" Margin="0,6,0,0" Style="{StaticResource Text.Help}"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Test connessione -->
+        <Border Style="{StaticResource Card}" Padding="12" Margin="0,10,0,0">
+            <StackPanel>
+                <DockPanel>
+                    <Button x:Name="TestButton" Content="Testa connessione e rileva canali"
+                            Style="{StaticResource Button.Default}" Command="{Binding TestConnectionCommand}"
+                            DockPanel.Dock="Left"/>
+                    <!-- Esito (OutcomeLine): il colore lo mette lo stile Text.Outcome -->
+                    <TextBlock x:Name="TestResultText" DataContext="{Binding TestResult}" Text="{Binding Text}"
+                               Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Outcome}"/>
+                </DockPanel>
+                <TextBlock Margin="0,6,0,0" Style="{StaticResource Text.Help}"
+                           Text="La prova usa l'interfaccia HTTP dei registratori Comelit/antsvision. Con altre marche fallisce, ed è normale: scegli la marca qui sopra, indica quante telecamere ha il registratore e continua."/>
+            </StackPanel>
+        </Border>
+
+        <!-- Pulsanti: la chiusura con esito la fa il codice della finestra, su richiesta del modello -->
+        <DockPanel Margin="0,18,0,0">
+            <Button x:Name="SkipButton" Content="Configura più tardi" Style="{StaticResource Button.Default}"
+                    DockPanel.Dock="Left" Command="{Binding SkipCommand}"/>
+            <Button x:Name="StartButton" Content="Salva e inizia" HorizontalAlignment="Right"
+                    Style="{StaticResource Button.Accent}"
+                    Command="{Binding StartCommand}"/>
+        </DockPanel>
+    </StackPanel>
+</Window>

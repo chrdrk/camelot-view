@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Test delle parti senza interfaccia né rete: lettura del contenitore AntsComb,
+       impacchettamento MPEG-TS, costruzione degli URL. I dati sono sintetici: nel repo non
+       entrano registrazioni vere.
+       Si lanciano con: dotnet test (dalla cartella della soluzione). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CamelotView\CamelotView.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!-- I test delle regole del progetto leggono i sorgenti: la cartella della soluzione viene
+       scritta nell'assembly alla compilazione, così la trovano ovunque finisca l'uscita. -->
+  <ItemGroup>
+    <AssemblyMetadata Include="SolutionDir" Value="$(MSBuildProjectDirectory)\.." />
+  </ItemGroup>
+
+  <!-- Le stesse soglie di complessità dell'applicazione -->
+  <ItemGroup>
+    <AdditionalFiles Include="..\CamelotView\CodeMetricsConfig.txt" Link="CodeMetricsConfig.txt" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,214 @@
+<UserControl x:Class="CamelotView.Controls.LayoutsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:vm="clr-namespace:CamelotView.ViewModels"
+             xmlns:controls="clr-namespace:CamelotView.Controls"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:LayoutsViewModel}"
+             Background="{StaticResource Brush.Bg.Window}">
+
+    <!-- Dati e comandi dal modello (ViewModels/LayoutsViewModel, con CustomLayoutEditorViewModel
+         per l'editor). Il codice della vista crea il modello e passa le finestre di conferma e del nome. -->
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleWhenTrue"/>
+        <!-- Identificativi stabili per le prove dell'interfaccia: la chiave della disposizione, l'identificativo della forma -->
+        <Style x:Key="EntryItem" TargetType="ListBoxItem" BasedOn="{StaticResource List.Item}">
+            <Setter Property="AutomationProperties.AutomationId" Value="{Binding Key, StringFormat='LayoutItem:{0}'}"/>
+        </Style>
+        <Style x:Key="ShapeItem" TargetType="ListBoxItem" BasedOn="{StaticResource List.GalleryItem}">
+            <Setter Property="AutomationProperties.AutomationId" Value="{Binding Id, StringFormat='Shape:{0}'}"/>
+            <Setter Property="ToolTip" Value="{Binding Name}"/>
+        </Style>
+        <DataTemplate x:Key="ShapeTemplate" DataType="{x:Type vm:ShapeChoice}">
+            <StackPanel Margin="0,4">
+                <controls:LayoutThumbnail Preview="{Binding Preview}" Width="80" Height="45" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding Name}" Style="{StaticResource Text.Help}" TextAlignment="Center"
+                           TextWrapping="Wrap" Margin="0,4,0,0"/>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Intestazione con le azioni sull'elenco -->
+        <Border Grid.Row="0" Background="{StaticResource Brush.Bg.Surface}"
+                BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1" Padding="20,12">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="NewLayoutButton" Content="Nuova" Style="{StaticResource Button.Default}" Margin="0,0,8,0"
+                            ToolTip="Una disposizione personalizzata: scegli una forma e le telecamere posto per posto"
+                            Command="{Binding NewCommand}"/>
+                    <Button x:Name="DuplicateLayoutButton" Content="Duplica" Style="{StaticResource Button.Default}" Margin="0,0,8,0"
+                            ToolTip="Una personalizzata nuova a partire dalla disposizione selezionata"
+                            Command="{Binding DuplicateCommand}"/>
+                    <Button x:Name="DeleteLayoutButton" Content="Elimina" Style="{StaticResource Button.Default}" Margin="0,0,8,0"
+                            ToolTip="Elimina la disposizione selezionata (le automatiche restano)"
+                            Command="{Binding DeleteCommand}"/>
+                    <Button x:Name="SavePhotoButton" Content="Salva la disposizione a video" Style="{StaticResource Button.Default}"
+                            ToolTip="Una fotografia di come erano le telecamere nel dal vivo: disposizione, posizioni, telecamere nascoste, principale"
+                            Command="{Binding SavePhotoCommand}"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Disposizioni" Style="{StaticResource Text.Title}"/>
+                    <TextBlock Style="{StaticResource Text.Help}" TextWrapping="Wrap"
+                               Text="Quelle nella barra del dal vivo si scelgono con un clic o con Ctrl+1…6; le altre da «Altre ▾»."/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Row="1" Margin="20,12,20,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="430"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- ============================ Elenco ============================ -->
+            <DockPanel Grid.Column="0" Margin="0,0,16,0">
+                <TextBlock x:Name="BarSummaryText" DockPanel.Dock="Top" Text="{Binding BarSummary}"
+                           Style="{StaticResource Text.Help}" Margin="0,0,0,6"/>
+                <TextBlock x:Name="LayoutsMessageText" DockPanel.Dock="Bottom" DataContext="{Binding Message}" Text="{Binding Text}"
+                           Style="{StaticResource Text.Status}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                <ListBox x:Name="LayoutList" ItemsSource="{Binding Entries}" SelectedItem="{Binding Selected}"
+                         Style="{StaticResource List.Box}" ItemContainerStyle="{StaticResource EntryItem}"
+                         AutomationProperties.Name="Disposizioni"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:LayoutEntryViewModel}">
+                            <Grid Margin="2,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <controls:LayoutThumbnail Grid.Column="0" Preview="{Binding Preview}" Width="48" Height="32"
+                                                          Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource Text.Body}" TextTrimming="CharacterEllipsis"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding KindText}" Style="{StaticResource Text.Help}"/>
+                                        <TextBlock Text="{Binding Shortcut}" Style="{StaticResource Text.Help}" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <CheckBox Grid.Column="2" Content="Nella barra" Style="{StaticResource Input.CheckBox}"
+                                          VerticalAlignment="Center" Margin="8,0"
+                                          IsChecked="{Binding BarChecked}"
+                                          AutomationProperties.AutomationId="{Binding Key, StringFormat='LayoutInBar:{0}'}"
+                                          ToolTip="Un pulsante nella barra del dal vivo (al massimo 6)"/>
+                                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Content="▲" Style="{StaticResource Button.Default}" Padding="6,2" Margin="0,0,2,0"
+                                            IsEnabled="{Binding CanMoveUp}"
+                                            Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                            CommandParameter="{Binding}"
+                                            AutomationProperties.AutomationId="{Binding Key, StringFormat='LayoutUp:{0}'}"
+                                            AutomationProperties.Name="Sposta prima nella barra" ToolTip="Sposta prima nella barra"/>
+                                    <Button Content="▼" Style="{StaticResource Button.Default}" Padding="6,2"
+                                            IsEnabled="{Binding CanMoveDown}"
+                                            Command="{Binding DataContext.MoveDownCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                            CommandParameter="{Binding}"
+                                            AutomationProperties.AutomationId="{Binding Key, StringFormat='LayoutDown:{0}'}"
+                                            AutomationProperties.Name="Sposta dopo nella barra" ToolTip="Sposta dopo nella barra"/>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <!-- ============================ Disposizione selezionata ============================ -->
+            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <!-- Automatica o fotografia: solo la spiegazione -->
+                    <Border x:Name="InfoPanel" Style="{StaticResource Card}"
+                            Visibility="{Binding ShowsInfo, Converter={StaticResource VisibleWhenTrue}}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Selected.Name}" Style="{StaticResource Text.Section}"/>
+                            <controls:LayoutThumbnail Preview="{Binding Selected.Preview}" Width="240" Height="135"
+                                                      HorizontalAlignment="Left" Margin="0,0,0,10"/>
+                            <TextBlock x:Name="SelectedInfoText" Text="{Binding SelectedInfo}" Style="{StaticResource Text.Help}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Editor di una personalizzata -->
+                    <Border x:Name="EditorPanel" Style="{StaticResource Card}" DataContext="{Binding Editor}"
+                            Visibility="{Binding DataContext.HasEditor, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource VisibleWhenTrue}}">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,10">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button x:Name="EditorCancelButton" Content="Annulla" Style="{StaticResource Button.Default}" Margin="0,0,8,0"
+                                            Command="{Binding DataContext.CancelEditorCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                    <Button x:Name="EditorSaveButton" Content="Salva" Style="{StaticResource Button.Accent}"
+                                            Command="{Binding DataContext.SaveEditorCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                </StackPanel>
+                                <TextBlock Text="{Binding Title}" Style="{StaticResource Text.Section}" VerticalAlignment="Center"/>
+                            </DockPanel>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                <TextBlock Text="Nome" Style="{StaticResource Text.Label}"/>
+                                <TextBox x:Name="LayoutNameBox" Width="260" Style="{StaticResource Input.TextBox}"
+                                         Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="Nome della disposizione"/>
+                            </StackPanel>
+                            <TextBlock x:Name="EditorErrorText" Text="{Binding Error}" Style="{StaticResource Text.Error}" Margin="0,0,0,4"/>
+
+                            <TextBlock Text="Forma per schermi normali" Style="{StaticResource Text.Label}" Margin="0,10,0,4"/>
+                            <ListBox x:Name="NormalShapesList" ItemsSource="{Binding NormalShapes}" SelectedItem="{Binding SelectedNormalShape}"
+                                     Style="{StaticResource List.Gallery}" ItemContainerStyle="{StaticResource ShapeItem}" ItemTemplate="{StaticResource ShapeTemplate}"
+                                     AutomationProperties.Name="Forme per schermi normali"/>
+                            <TextBlock Text="Forma per schermi larghi" Style="{StaticResource Text.Label}" Margin="0,10,0,4"/>
+                            <ListBox x:Name="WideShapesList" ItemsSource="{Binding WideShapes}" SelectedItem="{Binding SelectedWideShape}"
+                                     Style="{StaticResource List.Gallery}" ItemContainerStyle="{StaticResource ShapeItem}" ItemTemplate="{StaticResource ShapeTemplate}"
+                                     AutomationProperties.Name="Forme per schermi larghi"/>
+
+                            <TextBlock Text="Telecamere, posto per posto" Style="{StaticResource Text.Label}" Margin="0,14,0,2"/>
+                            <TextBlock Style="{StaticResource Text.Help}" TextWrapping="Wrap" Margin="0,0,0,6"
+                                       Text="Una telecamera scelta in un posto esce da quello in cui era. Le modifiche valgono da «Salva»."/>
+                            <ItemsControl x:Name="SlotGrid" ItemsSource="{Binding Slots}" Height="380" MaxWidth="720" HorizontalAlignment="Left"
+                                          AutomationProperties.Name="Posti della disposizione">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <controls:SlotPanel Rows="{Binding Rows}" Columns="{Binding Columns}"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemContainerStyle>
+                                    <Style TargetType="ContentPresenter">
+                                        <Setter Property="controls:SlotPanel.Row" Value="{Binding Slot.Row}"/>
+                                        <Setter Property="controls:SlotPanel.Column" Value="{Binding Slot.Column}"/>
+                                        <Setter Property="controls:SlotPanel.RowSpan" Value="{Binding Slot.RowSpan}"/>
+                                        <Setter Property="controls:SlotPanel.ColumnSpan" Value="{Binding Slot.ColumnSpan}"/>
+                                    </Style>
+                                </ItemsControl.ItemContainerStyle>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:SlotViewModel}">
+                                        <Border x:Name="SlotBorder" Margin="2" CornerRadius="4" BorderThickness="1" Padding="6"
+                                                Background="{StaticResource Brush.Bg.Control}" BorderBrush="{StaticResource Brush.Border.Control}">
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Label}" Style="{StaticResource Text.Help}" HorizontalAlignment="Center"/>
+                                                <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Choice}"
+                                                          Style="{StaticResource Input.ComboBox}" MinWidth="80" MaxWidth="200"
+                                                          AutomationProperties.AutomationId="{Binding Number, StringFormat='SlotCamera{0}'}"
+                                                          AutomationProperties.Name="{Binding Label}"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsLarge}" Value="True">
+                                                <Setter TargetName="SlotBorder" Property="BorderBrush" Value="{StaticResource Brush.Accent}"/>
+                                                <Setter TargetName="SlotBorder" Property="BorderThickness" Value="2"/>
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,65 @@
+name: Device report / Segnalazione di un dispositivo
+description: Tell us how the program behaves with your recorder or camera. This is the most useful contribution. / Come si comporta il programma con il tuo registratore o la tua telecamera.
+title: "[Device] "
+labels: ["device report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. You can write in English or in Italian.
+
+        **Before you post:** remove passwords, serial numbers, MAC addresses and public IP addresses from everything you paste (logs, diagnostics report, captures).
+  - type: input
+    id: model
+    attributes:
+      label: Model / Modello
+      description: As printed on the device label, for example IPNVR116D or IPCAM162B.
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware version / Versione del firmware
+      description: The program shows it in the connection test and on the Device page; otherwise look in the device's web page.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of device / Tipo di dispositivo
+      options:
+        - Recorder (NVR / DVR)
+        - Camera connected through a recorder
+        - Camera connected directly
+    validations:
+      required: true
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What works / Cosa funziona
+      options:
+        - label: Connection test in Settings / Prova di connessione
+        - label: Live video, main stream / Dal vivo, flusso principale
+        - label: Live video, secondary stream / Dal vivo, flusso secondario
+        - label: Motion events / Eventi di movimento
+        - label: Recording search / Ricerca delle registrazioni
+        - label: Playback / Riproduzione
+        - label: Fast playback x2, x4, x8 / Riproduzione veloce
+        - label: Clip export / Esportazione
+        - label: Device page / Pagina Dispositivo
+  - type: textarea
+    id: fails
+    attributes:
+      label: What does not work / Cosa non funziona
+      description: What you did, what you expected, what happened. Include the message the program showed.
+  - type: textarea
+    id: test
+    attributes:
+      label: Connection test result / Esito della prova di connessione
+      description: The text shown after "Test connessione" in Settings (firmware verdict and video check).
+      render: text
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else / Altro
+      description: RTSP paths you found, the checklist at the end of docs/PROTOCOLLO.md, the "Diagnostica NVR" report with serial numbers removed.

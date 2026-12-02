@@ -1,0 +1,278 @@
+<UserControl x:Class="CamelotView.Controls.RecordingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:CamelotView.Controls"
+             xmlns:vlc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF"
+             Background="{StaticResource Brush.Bg.Window}">
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="300"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ================= Pannello ricerca ================= -->
+        <Border Grid.Column="0" Background="{StaticResource Brush.Bg.Surface}"
+                BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,1,0">
+            <DockPanel Margin="16">
+                <TextBlock DockPanel.Dock="Top" Text="Registrazioni" Style="{StaticResource Text.Title}" Margin="0,0,0,16"/>
+
+                <!-- Azione principale in fondo, sempre visibile -->
+                <StackPanel DockPanel.Dock="Bottom">
+                    <Button x:Name="SearchButton" Content="Cerca" Style="{StaticResource Button.Accent}"
+                            HorizontalAlignment="Stretch" Padding="14,9" Click="Search_Click"/>
+                    <TextBlock x:Name="SearchStatusText" Style="{StaticResource Text.Help}" Margin="0,8,0,0"/>
+                </StackPanel>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <!-- Giorno -->
+                        <TextBlock Text="Giorno" Style="{StaticResource Text.Label}" Margin="0,0,0,6"/>
+                        <DockPanel Margin="0,0,0,14">
+                            <Button x:Name="PrevDayButton" DockPanel.Dock="Left" Content="◀" Style="{StaticResource Button.Default}"
+                                    Padding="10,6" ToolTip="Giorno precedente" Click="PrevDay_Click"/>
+                            <Button x:Name="NextDayButton" DockPanel.Dock="Right" Content="▶" Style="{StaticResource Button.Default}"
+                                    Padding="10,6" ToolTip="Giorno successivo" Click="NextDay_Click"/>
+                            <Button x:Name="TodayButton" DockPanel.Dock="Right" Content="Oggi" Style="{StaticResource Button.Default}"
+                                    Margin="4,0" Click="Today_Click"/>
+                            <DatePicker x:Name="DayPicker" Style="{StaticResource Input.DatePicker}" Margin="4,0"/>
+                        </DockPanel>
+
+                        <!-- Tipo -->
+                        <TextBlock Text="Tipo di registrazione" Style="{StaticResource Text.Label}" Margin="0,0,0,6"/>
+                        <ComboBox x:Name="TypeCombo" Style="{StaticResource Input.ComboBox}" Margin="0,0,0,14"
+                                  HorizontalAlignment="Stretch" SelectedIndex="0">
+                            <ComboBoxItem Content="Tutte" Tag="32767"/>
+                            <ComboBoxItem Content="Solo movimento" Tag="2"/>
+                            <ComboBoxItem Content="Solo continua" Tag="1"/>
+                            <ComboBoxItem Content="Solo allarme" Tag="4"/>
+                        </ComboBox>
+
+                        <!-- Telecamere -->
+                        <DockPanel Margin="0,0,0,6">
+                            <TextBlock Text="Telecamere" Style="{StaticResource Text.Label}"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button x:Name="SelectAllChannelsButton" Content="Tutte" Style="{StaticResource Button.Default}" Padding="8,3" FontSize="11" Click="SelectAll_Click"/>
+                                <Button x:Name="SelectNoChannelsButton" Content="Nessuna" Style="{StaticResource Button.Default}" Padding="8,3" FontSize="11" Margin="4,0,0,0" Click="SelectNone_Click"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <ItemsControl x:Name="ChannelList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                              Style="{StaticResource Input.CheckBox}" Margin="0,3">
+                                        <TextBlock>
+                                            <Run Text="{Binding Channel, StringFormat='CH{0}'}" Foreground="{StaticResource Brush.Fg.Muted}"/>
+                                            <Run Text="{Binding Name}"/>
+                                        </TextBlock>
+                                    </CheckBox>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- ================= Risultati ================= -->
+        <Grid Grid.Column="1" Margin="16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition x:Name="PlayerRow" Height="0"/>
+                <RowDefinition Height="*" MinHeight="120"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Riepilogo -->
+            <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                <TextBlock x:Name="SummaryText" Style="{StaticResource Text.Section}" Margin="0"
+                           Text="Scegli giorno e telecamere, poi premi Cerca"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Rectangle Width="12" Height="12" Fill="{StaticResource Brush.Rec.Regular}" RadiusX="2" RadiusY="2"/>
+                    <TextBlock Text="Continua" Style="{StaticResource Text.Help}" Margin="4,0,12,0" VerticalAlignment="Center"/>
+                    <Rectangle Width="12" Height="12" Fill="{StaticResource Brush.Rec.Motion}" RadiusX="2" RadiusY="2"/>
+                    <TextBlock Text="Movimento" Style="{StaticResource Text.Help}" Margin="4,0,12,0" VerticalAlignment="Center"/>
+                    <Rectangle Width="12" Height="12" Fill="{StaticResource Brush.Rec.Alarm}" RadiusX="2" RadiusY="2"/>
+                    <TextBlock Text="Allarme" Style="{StaticResource Text.Help}" Margin="4,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Timeline per canale (click = riproduci da quell'ora) -->
+            <Border Grid.Row="1" Style="{StaticResource Card}" Padding="12">
+                <StackPanel>
+                    <Grid Margin="150,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="00:00" Style="{StaticResource Text.Help}"/>
+                        <TextBlock Grid.Column="1" Text="06:00" Style="{StaticResource Text.Help}"/>
+                        <TextBlock Grid.Column="2" Text="12:00" Style="{StaticResource Text.Help}"/>
+                        <TextBlock Grid.Column="3" Text="18:00" Style="{StaticResource Text.Help}"/>
+                        <TextBlock Grid.Column="3" Text="24:00" Style="{StaticResource Text.Help}" HorizontalAlignment="Right"/>
+                    </Grid>
+                    <ItemsControl x:Name="TimelineList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,3">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <!-- La spunta mette la telecamera fra quelle riprodotte insieme (al massimo 4) -->
+                                    <CheckBox Grid.Column="0" IsChecked="{Binding IsMultiSelected, Mode=TwoWay}"
+                                              Style="{StaticResource Input.CheckBox}" VerticalAlignment="Center" Margin="0,0,8,0"
+                                              Click="MultiRow_Click"
+                                              ToolTip="Riproduci questa telecamera insieme alle altre spuntate (al massimo 4)">
+                                        <TextBlock Text="{Binding Name}" Style="{StaticResource Text.Body}" TextTrimming="CharacterEllipsis"/>
+                                    </CheckBox>
+                                    <local:DayTimelineBar Grid.Column="1" Segments="{Binding Segments}" Tag="{Binding}"
+                                                          AutomationProperties.Name="{Binding Name, StringFormat='Giornata di {0}'}"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock x:Name="TimelineEmptyText" Text="Nessun risultato da mostrare"
+                               Style="{StaticResource Text.Help}" Margin="150,4,0,0"/>
+                    <TextBlock x:Name="TimelineHintText" Text="Clicca sulla barra per riprodurre da quell'ora"
+                               Style="{StaticResource Text.Help}" Margin="150,4,0,0" Visibility="Collapsed"/>
+                    <TextBlock x:Name="MultiHintText" Style="{StaticResource Text.Help}" Margin="150,4,0,0" Visibility="Collapsed"
+                               TextWrapping="Wrap"
+                               ToolTip="Con 3 o 4 riquadri si usa la registrazione leggera; il titolo di un riquadro lo porta in alta qualità"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Riproduzione -->
+            <Border x:Name="PlayerPanel" Grid.Row="2" Style="{StaticResource Card}" Padding="0" Visibility="Collapsed"
+                    Background="{StaticResource Brush.Video.Background}" ClipToBounds="True">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0">
+                        <vlc:VideoView x:Name="PlaybackVideo" Background="{StaticResource Brush.Video.Background}"/>
+
+                        <!-- Più telecamere insieme: fino a 4 riquadri. Il titolo di ogni riquadro è un
+                             pulsante: porta quella telecamera in alta qualità (le altre restano leggere) -->
+                        <UniformGrid x:Name="MultiGrid" Columns="2" Visibility="Collapsed">
+                            <DockPanel x:Name="MultiTile0" Margin="1">
+                                <Button x:Name="MultiTitle0" DockPanel.Dock="Top" Tag="0" Style="{StaticResource Button.Default}"
+                                        HorizontalContentAlignment="Left" Padding="8,3" Click="MultiTile_Click"
+                                        ToolTip="Mostra questa telecamera in alta qualità (una alla volta)"/>
+                                <vlc:VideoView x:Name="MultiVideo0" Background="{StaticResource Brush.Video.Background}"/>
+                            </DockPanel>
+                            <DockPanel x:Name="MultiTile1" Margin="1">
+                                <Button x:Name="MultiTitle1" DockPanel.Dock="Top" Tag="1" Style="{StaticResource Button.Default}"
+                                        HorizontalContentAlignment="Left" Padding="8,3" Click="MultiTile_Click"
+                                        ToolTip="Mostra questa telecamera in alta qualità (una alla volta)"/>
+                                <vlc:VideoView x:Name="MultiVideo1" Background="{StaticResource Brush.Video.Background}"/>
+                            </DockPanel>
+                            <DockPanel x:Name="MultiTile2" Margin="1">
+                                <Button x:Name="MultiTitle2" DockPanel.Dock="Top" Tag="2" Style="{StaticResource Button.Default}"
+                                        HorizontalContentAlignment="Left" Padding="8,3" Click="MultiTile_Click"
+                                        ToolTip="Mostra questa telecamera in alta qualità (una alla volta)"/>
+                                <vlc:VideoView x:Name="MultiVideo2" Background="{StaticResource Brush.Video.Background}"/>
+                            </DockPanel>
+                            <DockPanel x:Name="MultiTile3" Margin="1">
+                                <Button x:Name="MultiTitle3" DockPanel.Dock="Top" Tag="3" Style="{StaticResource Button.Default}"
+                                        HorizontalContentAlignment="Left" Padding="8,3" Click="MultiTile_Click"
+                                        ToolTip="Mostra questa telecamera in alta qualità (una alla volta)"/>
+                                <vlc:VideoView x:Name="MultiVideo3" Background="{StaticResource Brush.Video.Background}"/>
+                            </DockPanel>
+                        </UniformGrid>
+                    </Grid>
+
+                    <!-- Controlli -->
+                    <Border Grid.Row="1" Background="{StaticResource Brush.Bg.Card}" Padding="10,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="PlayPauseButton" Grid.Column="0" Content="❚❚" Style="{StaticResource Button.Default}"
+                                    Padding="10,4" ToolTip="Pausa / riprendi" Click="PlayPause_Click"/>
+                            <Button x:Name="StopPlaybackButton" Grid.Column="1" Content="■" Style="{StaticResource Button.Default}" Margin="4,0,0,0"
+                                    Padding="10,4" ToolTip="Ferma la riproduzione e chiude la sessione" Click="StopPlayback_Click"/>
+                            <TextBlock x:Name="PlaybackTitleText" Grid.Column="2" Style="{StaticResource Text.Body}"
+                                       VerticalAlignment="Center" Margin="12,0,12,0"/>
+                            <local:PlaybackBar x:Name="PositionBar" Grid.Column="3" VerticalAlignment="Center"
+                                               SeekRequested="PositionBar_SeekRequested"
+                                               ToolTip="Click: vai al punto · rotellina: zoom · tasto destro trascinato: scorri · doppio click: zoom 1:1"/>
+                            <TextBlock x:Name="PositionText" Grid.Column="4" Style="{StaticResource Text.Body}"
+                                       VerticalAlignment="Center" Margin="12,0" MinWidth="150"/>
+                            <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="ZoomOutButton" Content="−" Style="{StaticResource Button.Default}" Padding="8,4" ToolTip="Riduci zoom" Click="ZoomOut_Click"/>
+                                <Button x:Name="ZoomInButton" Content="+" Style="{StaticResource Button.Default}" Padding="8,4" Margin="2,0,0,0" ToolTip="Aumenta zoom attorno alla posizione" Click="ZoomIn_Click"/>
+                                <Button x:Name="ZoomResetButton" Content="1:1" Style="{StaticResource Button.Default}" Padding="8,4" Margin="2,0,0,0" ToolTip="Mostra tutto l'intervallo" Click="ZoomReset_Click"/>
+                                <Border Width="1" Background="{StaticResource Brush.Border}" Margin="8,2"/>
+                                <RadioButton x:Name="Speed1" Content="x1" GroupName="Speed" Style="{StaticResource Toolbar.Radio}" Padding="8,4" IsChecked="True" Checked="Speed_Checked"/>
+                                <RadioButton x:Name="Speed2" Content="x2" GroupName="Speed" Style="{StaticResource Toolbar.Radio}" Padding="8,4" Checked="Speed_Checked"/>
+                                <RadioButton x:Name="Speed4" Content="x4" GroupName="Speed" Style="{StaticResource Toolbar.Radio}" Padding="8,4" Checked="Speed_Checked"/>
+                                <RadioButton x:Name="Speed8" Content="x8" GroupName="Speed" Style="{StaticResource Toolbar.Radio}" Padding="8,4" Checked="Speed_Checked"
+                                             ToolTip="Riproduzione veloce: fluida con i registratori che offrono il formato veloce; con gli altri l'app riproduce 2 secondi e salta avanti"/>
+                                <Border Width="1" Background="{StaticResource Brush.Border}" Margin="8,2"/>
+                                <Button x:Name="PlaybackSnapshotButton" Content="Snapshot" Style="{StaticResource Button.Default}" Padding="10,4"
+                                        ToolTip="Salva un fotogramma in Immagini\CamelotView" Click="PlaybackSnapshot_Click"/>
+                            </StackPanel>
+                            <TextBlock x:Name="PlaybackStatusText" Grid.Column="6" Style="{StaticResource Text.Help}"
+                                       VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- Elenco segmenti -->
+            <DataGrid x:Name="SegmentsGrid" Grid.Row="3" Style="{StaticResource List.DataGrid}"
+                      SelectionChanged="SegmentsGrid_SelectionChanged" MouseDoubleClick="SegmentsGrid_MouseDoubleClick">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Telecamera" Binding="{Binding ChannelName}" Width="*"/>
+                    <DataGridTextColumn Header="Inizio" Binding="{Binding Start, StringFormat=hh\\:mm\\:ss}" Width="90"/>
+                    <DataGridTextColumn Header="Fine" Binding="{Binding End, StringFormat=hh\\:mm\\:ss}" Width="90"/>
+                    <DataGridTextColumn Header="Durata" Binding="{Binding Duration, StringFormat=hh\\:mm\\:ss}" Width="90"/>
+                    <DataGridTextColumn Header="Tipo" Binding="{Binding TypeLabel}" Width="180"/>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- Azioni sui risultati -->
+            <DockPanel Grid.Row="4" Margin="0,12,0,0">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="ExportButton" Content="Esporta CSV" Style="{StaticResource Button.Default}"
+                            IsEnabled="False" Click="Export_Click"/>
+                    <Button x:Name="ExportClipButton" Content="Esporta clip" Style="{StaticResource Button.Default}"
+                            Margin="8,0,0,0" IsEnabled="False"
+                            ToolTip="Salva su file l'intervallo selezionato, senza ricodifica. L'NVR invia a velocità reale: l'attesa è pari alla durata della clip"
+                            Click="ExportClip_Click"/>
+                    <Button x:Name="PlayButton" Content="Riproduci" Style="{StaticResource Button.Accent}"
+                            Margin="8,0,0,0" IsEnabled="False"
+                            ToolTip="Riproduce l'intervallo selezionato (doppio click sulla riga fa lo stesso)"
+                            Click="Play_Click"/>
+                </StackPanel>
+
+                <!-- Avanzamento dell'esportazione clip -->
+                <StackPanel x:Name="ClipExportPanel" Orientation="Horizontal" Margin="16,0,0,0"
+                            VerticalAlignment="Center" Visibility="Collapsed">
+                    <Border x:Name="ClipProgressTrack" Width="150" Height="6" CornerRadius="3"
+                            Background="{StaticResource Brush.Bg.Control}" VerticalAlignment="Center">
+                        <Border x:Name="ClipProgressFill" Width="0" HorizontalAlignment="Left" CornerRadius="3"
+                                Background="{StaticResource Brush.Accent}"/>
+                    </Border>
+                    <TextBlock x:Name="ClipExportStatusText" Style="{StaticResource Text.Help}"
+                               Margin="10,0,0,0" VerticalAlignment="Center"/>
+                    <Button x:Name="ClipCancelButton" Content="Annulla" Style="{StaticResource Button.Default}"
+                            Margin="10,0,0,0" Padding="10,4"
+                            ToolTip="Interrompe l'esportazione e chiude la sessione RTSP (resta la parte già scaricata)"
+                            Click="ClipExportCancel_Click"/>
+                </StackPanel>
+
+                <TextBlock x:Name="SelectionText" Style="{StaticResource Text.Help}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+            </DockPanel>
+        </Grid>
+    </Grid>
+</UserControl>

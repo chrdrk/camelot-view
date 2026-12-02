@@ -1,0 +1,62 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- WinExe: niente console; i log vanno su file in %LocalAppData%\CamelotView\logs -->
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationIcon>Resources\app.ico</ApplicationIcon>
+    <!-- Collega il manifest (PerMonitorV2): senza questo l'app è solo system-DPI-aware
+         e non riceve OnDpiChanged allo spostamento tra monitor con scaling diverso -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>CamelotView</AssemblyName>
+    <RootNamespace>CamelotView</RootNamespace>
+    <!-- FileVersion/InformationalVersion e NON Version/AssemblyVersion: una
+         AssemblyVersion esplicita innesca una race nota del markup compiler WPF
+         (CS2001 intermittente su *_Content.g.cs con la build temporanea wpftmp) -->
+    <!-- Analizzatori .NET (Roslyn) con l'insieme di regole consigliato: gli avvisi
+         CAxxxx compaiono a ogni build. Va tenuto a zero avvisi. -->
+    <AnalysisMode>Recommended</AnalysisMode>
+    <!-- «Zero avvisi» garantito dal compilatore: un avviso ferma la build. Le regole di stile
+         scelte in .editorconfig (codice morto, parametri inutili) valgono anche in compilazione.
+         Gli avvisi sulle dipendenze con falle note (NU190x) restano avvisi: dipendono da un
+         elenco esterno che cambia, non devono impedire di compilare un codice che non è cambiato. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- CA1716/CA1720: regole di naming per librerie consumate da altri linguaggi
+         (VB: «Stop», «Object»). Questa è un'applicazione, non una libreria. -->
+    <NoWarn>$(NoWarn);CA1716;CA1720</NoWarn>
+    <FileVersion>1.0.0</FileVersion>
+    <InformationalVersion>1.0.0</InformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="LibVLCSharp" Version="3.10.2" />
+    <PackageReference Include="LibVLCSharp.WPF" Version="3.10.2" />
+    <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.24" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Resources\config.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <!-- I test vedono i membri interni: ciò che serve solo a loro non diventa pubblico -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="CamelotView.Tests" />
+  </ItemGroup>
+
+  <!-- Soglie degli analizzatori di complessità (CA1502 e simili) -->
+  <ItemGroup>
+    <AdditionalFiles Include="CodeMetricsConfig.txt" />
+  </ItemGroup>
+
+</Project>
+
+

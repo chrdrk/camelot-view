@@ -1,0 +1,42 @@
+# Convenzioni del progetto, lette da Visual Studio, VS Code, Rider e dal compilatore.
+# Le regole con severità «warning» valgono anche in compilazione (EnforceCodeStyleInBuild
+# nel csproj) e, dato che gli avvisi sono trattati come errori, la bloccano.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = crlf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{csproj,props,targets,json,yml,yaml}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.cs]
+# --- Codice morto e sviste: bloccano la compilazione
+dotnet_diagnostic.IDE0051.severity = warning   # membro privato mai usato
+dotnet_diagnostic.IDE0052.severity = warning   # membro privato scritto ma mai letto
+dotnet_diagnostic.IDE0059.severity = warning   # valore assegnato e mai usato
+dotnet_diagnostic.IDE0060.severity = warning   # parametro mai usato
+dotnet_diagnostic.IDE0044.severity = warning   # campo che potrebbe essere readonly
+dotnet_diagnostic.IDE0035.severity = warning   # codice irraggiungibile
+
+# --- Complessità: bloccano la compilazione (soglie in CamelotView/CodeMetricsConfig.txt)
+dotnet_diagnostic.CA1502.severity = warning   # metodo con troppi rami: va spezzato
+dotnet_diagnostic.CA1505.severity = warning   # codice poco mantenibile (indice sotto 10)
+dotnet_diagnostic.CA1506.severity = warning   # classe o metodo che dipende da troppi tipi
+
+# I gestori di evento WPF hanno una firma fissa (sender, e) anche quando non li usano
+dotnet_code_quality_unused_parameters = non_public
+
+# --- Stile: solo suggerimenti nell'editor
+csharp_style_namespace_declarations = file_scoped:suggestion
+csharp_style_var_for_built_in_types = true:silent
+csharp_style_var_when_type_is_apparent = true:silent
+dotnet_sort_system_directives_first = true
+csharp_new_line_before_open_brace = all

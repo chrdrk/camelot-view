@@ -1,0 +1,112 @@
+<Window x:Class="CamelotView.Windows.PerformanceTestWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Prova prestazioni"
+        Width="860" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        Background="{StaticResource Brush.Bg.Surface}">
+
+    <!-- Fasi, testi ed esito stanno in PerformanceTestViewModel (DataContext). I colori sono dati
+         (TonedText) e li applica lo stile Text.Tone del tema -->
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleWhenTrue"/>
+    </Window.Resources>
+
+    <StackPanel Margin="20">
+        <TextBlock Text="Prova prestazioni" Style="{StaticResource Text.Title}"/>
+
+        <!-- Prova in corso -->
+        <StackPanel x:Name="RunningPanel" Visibility="{Binding IsRunning, Converter={StaticResource VisibleWhenTrue}}">
+            <TextBlock x:Name="RunningText" Text="{Binding RunningText, Mode=OneTime}" Style="{StaticResource Text.Body}" TextWrapping="Wrap" Margin="0,10,0,12"/>
+            <ProgressBar x:Name="Progress" Height="6" Minimum="0" Maximum="1" BorderThickness="0"
+                         Value="{Binding Progress, Mode=OneWay}"
+                         Foreground="{StaticResource Brush.Accent}" Background="{StaticResource Brush.Bg.Control}"/>
+            <TextBlock x:Name="RemainingText" Text="{Binding RemainingText}" Style="{StaticResource Text.Help}" Margin="0,8,0,0"/>
+        </StackPanel>
+
+        <!-- Esito -->
+        <StackPanel x:Name="ResultPanel" Visibility="{Binding HasResult, Converter={StaticResource VisibleWhenTrue}}">
+            <TextBlock x:Name="VerdictText" DataContext="{Binding Verdict}" Text="{Binding Text}" Style="{StaticResource Text.Tone}"
+                       FontSize="20" FontWeight="SemiBold" Margin="0,10,0,2" TextWrapping="Wrap"/>
+            <TextBlock x:Name="ArrivalText" DataContext="{Binding Arrival}" Text="{Binding Text}" Style="{StaticResource Text.Tone}"
+                       FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8" TextWrapping="Wrap"/>
+            <ItemsControl x:Name="FindingsList" ItemsSource="{Binding Findings}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" Style="{StaticResource Text.Body}" TextWrapping="Wrap" Margin="0,2"/>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Grid Margin="0,14,0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="90"/>
+                    <ColumnDefinition Width="100"/>
+                    <ColumnDefinition Width="80"/>
+                    <ColumnDefinition Width="80"/>
+                    <ColumnDefinition Width="220"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="Telecamera" Style="{StaticResource Text.Label}"/>
+                <TextBlock Grid.Column="1" Text="Flusso" Style="{StaticResource Text.Label}"/>
+                <TextBlock Grid.Column="2" Text="Fotogrammi/s" Style="{StaticResource Text.Label}" TextAlignment="Right"/>
+                <TextBlock Grid.Column="3" Text="Persi" Style="{StaticResource Text.Label}" TextAlignment="Right"
+                           ToolTip="Fotogrammi arrivati a questo PC ma non mostrati in tempo"/>
+                <TextBlock Grid.Column="4" Text="Scatti" Style="{StaticResource Text.Label}" TextAlignment="Right"
+                           ToolTip="Secondi in cui i dati arrivavano ma a video ne è andato molto meno"/>
+                <TextBlock Grid.Column="5" Text="Flusso ricevuto" Style="{StaticResource Text.Label}" TextAlignment="Right"
+                           ToolTip="Come il flusso arriva a questo PC, dai tempi dei suoi fotogrammi: intero, con salti in avanti o rallentato"/>
+            </Grid>
+            <ItemsControl x:Name="StreamsList" ItemsSource="{Binding Streams}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="0,2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="90"/>
+                                <ColumnDefinition Width="100"/>
+                                <ColumnDefinition Width="80"/>
+                                <ColumnDefinition Width="80"/>
+                                <ColumnDefinition Width="220"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{Binding Name}" Style="{StaticResource Text.Body}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Stream}" Style="{StaticResource Text.Body}"/>
+                            <TextBlock Grid.Column="2" Text="{Binding Shown}" Style="{StaticResource Text.Body}" TextAlignment="Right"/>
+                            <TextBlock Grid.Column="3" DataContext="{Binding Lost}" Text="{Binding Text}" Style="{StaticResource Text.Tone}" TextAlignment="Right"/>
+                            <TextBlock Grid.Column="4" Text="{Binding Stutter}" Style="{StaticResource Text.Body}" TextAlignment="Right"/>
+                            <TextBlock Grid.Column="5" DataContext="{Binding Received}" Text="{Binding Text}" Style="{StaticResource Text.Tone}" TextAlignment="Right"/>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Style="{StaticResource Text.Help}" TextWrapping="Wrap" Margin="0,10,0,0"
+                       Text="«Flusso ricevuto» dice se il video arriva intero a questo PC: riguarda la sorgente (telecamera o registratore) e la rete. «Persi» e «Scatti» sono fotogrammi arrivati ma non andati a video in tempo: riguardano questo PC solo quando il flusso arriva completo; se arriva incompleto sono una conseguenza (in grigio) e non contano nel giudizio. I fotogrammi al secondo dipendono dal flusso: il secondario ha una cadenza sua, impostata sulla telecamera (spesso 15)."/>
+            <TextBlock x:Name="SystemText" Text="{Binding SystemText}" Style="{StaticResource Text.Help}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+
+            <StackPanel x:Name="SuggestionsPanel" Visibility="{Binding HasSuggestions, Converter={StaticResource VisibleWhenTrue}}">
+                <TextBlock Text="Cosa provare" Style="{StaticResource Text.Section}" Margin="0,14,0,4"/>
+                <ItemsControl x:Name="SuggestionsList" ItemsSource="{Binding Suggestions}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Style="{StaticResource Text.Body}" TextWrapping="Wrap" Margin="0,2">
+                                <Run Text="• "/><Run Text="{Binding Mode=OneWay}"/>
+                            </TextBlock>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+            <Button x:Name="CopyButton" Content="{Binding CopyLabel}" Style="{StaticResource Button.Default}" Margin="0,0,8,0"
+                    Visibility="{Binding HasResult, Converter={StaticResource VisibleWhenTrue}}" Command="{Binding CopyCommand}"/>
+            <Button x:Name="RepeatButton" Content="Ripeti" Style="{StaticResource Button.Default}" Margin="0,0,8,0"
+                    Visibility="{Binding HasResult, Converter={StaticResource VisibleWhenTrue}}" Command="{Binding RepeatCommand}"/>
+            <Button x:Name="CloseButton" Content="{Binding CloseLabel}" Style="{StaticResource Button.Default}" Click="Close_Click"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

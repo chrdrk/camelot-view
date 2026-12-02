@@ -1,0 +1,414 @@
+﻿<UserControl x:Class="CamelotView.Controls.SettingsPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:vm="clr-namespace:CamelotView.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}"
+             Background="{StaticResource Brush.Bg.Window}">
+
+    <!-- Dati e comandi dal modello (ViewModels/SettingsViewModel, con CameraList per l'elenco
+         delle telecamere e Recorder per i comandi verso il registratore). Il codice della vista
+         tiene solo la password (la PasswordBox non si collega ai dati), la finestra di scelta del
+         file e il fuoco sul campo da correggere quando «Salva» viene rifiutato.
+         I campi di testo scrivono nel modello a ogni tasto: «Salva» premuto senza uscire dal
+         campo prende il valore appena scritto. -->
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleWhenTrue"/>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Intestazione con azioni: le azioni di conferma stanno sempre in alto a destra -->
+        <Border Grid.Row="0" Background="{StaticResource Brush.Bg.Surface}"
+                BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1" Padding="20,12">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="OpenLogsButton" Content="Apri cartella log" Style="{StaticResource Button.Default}"
+                            Margin="0,0,8,0" Command="{Binding OpenLogsCommand}"/>
+                    <Button x:Name="CancelButton" Content="Annulla" Style="{StaticResource Button.Default}"
+                            Margin="0,0,8,0" Command="{Binding CancelCommand}"/>
+                    <Button x:Name="ApplyButton" Content="Salva" Style="{StaticResource Button.Default}"
+                            Margin="0,0,8,0" Command="{Binding ApplyCommand}"
+                            ToolTip="Salva le modifiche e resta nelle Impostazioni"/>
+                    <Button x:Name="SaveButton" Content="Salva e torna al live" Style="{StaticResource Button.Accent}"
+                            Command="{Binding SaveCommand}"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Impostazioni" Style="{StaticResource Text.Title}"/>
+                    <TextBlock Text="Le modifiche si applicano al salvataggio; gli stream vengono riavviati."
+                               Style="{StaticResource Text.Help}"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <TabControl x:Name="SettingsTabs" Grid.Row="1" Style="{StaticResource Tabs}" Margin="20,8,20,0">
+
+            <!-- ============================ NVR ============================ -->
+            <TabItem x:Name="NvrTab" Header="NVR" Style="{StaticResource Tabs.Item}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
+                    <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Connessione" Style="{StaticResource Text.Section}"/>
+                                <WrapPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,20,10">
+                                        <TextBlock Text="Indirizzo IP" Style="{StaticResource Text.Label}"/>
+                                        <TextBox x:Name="NvrIpBox" Width="150" Style="{StaticResource Input.TextBox}"
+                                                 Text="{Binding NvrIp, UpdateSourceTrigger=PropertyChanged}"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,20,10">
+                                        <TextBlock Text="Porta RTSP" Style="{StaticResource Text.Label}"/>
+                                        <TextBox x:Name="NvrRtspPortBox" Width="64" Style="{StaticResource Input.TextBox}"
+                                                 Text="{Binding NvrRtspPort, UpdateSourceTrigger=PropertyChanged}"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,20,10">
+                                        <TextBlock Text="Porta HTTP" Style="{StaticResource Text.Label}"/>
+                                        <TextBox x:Name="NvrHttpPortBox" Width="64" Style="{StaticResource Input.TextBox}"
+                                                 Text="{Binding NvrHttpPort, UpdateSourceTrigger=PropertyChanged}"/>
+                                    </StackPanel>
+                                </WrapPanel>
+                                <WrapPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,20,10">
+                                        <TextBlock Text="Utente" Style="{StaticResource Text.Label}"/>
+                                        <TextBox x:Name="NvrUserBox" Width="150" Style="{StaticResource Input.TextBox}"
+                                                 Text="{Binding NvrUser, UpdateSourceTrigger=PropertyChanged}"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,20,10">
+                                        <TextBlock Text="Password" Style="{StaticResource Text.Label}"/>
+                                        <!-- Non collegata ai dati: la copia il codice della vista (PasswordChanged) -->
+                                        <PasswordBox x:Name="NvrPasswordBox" Width="150" Style="{StaticResource Input.PasswordBox}"
+                                                     PasswordChanged="NvrPasswordBox_PasswordChanged"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,20,10">
+                                        <TextBlock Text="Numero canali" Style="{StaticResource Text.Label}"/>
+                                        <TextBox x:Name="ChannelCountBox" Width="64" Style="{StaticResource Input.TextBox}"
+                                                 Text="{Binding CameraList.ChannelCount, UpdateSourceTrigger=PropertyChanged}"
+                                                 ToolTip="Quante telecamere mostrare. Con un registratore Comelit non serve scriverlo: il test connessione e «Aggiorna dal registratore» leggono l'elenco vero. Cambiato a mano, aggiunge o toglie canali in fondo alla numerazione."/>
+                                    </StackPanel>
+                                </WrapPanel>
+                                <TextBlock Style="{StaticResource Text.Help}" Margin="0,2,0,0"
+                                           Text="La password è salvata cifrata (DPAPI) e leggibile solo dal tuo account Windows."/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Verifica" Style="{StaticResource Text.Section}"/>
+                                <WrapPanel>
+                                    <Button x:Name="TestConnectionButton" Content="Test connessione"
+                                            Style="{StaticResource Button.Default}" Margin="0,0,8,8"
+                                            ToolTip="Fa il login all'NVR, legge firmware, canali e nomi delle telecamere e riallinea l'elenco del programma (nessuna modifica al dispositivo)"
+                                            Command="{Binding Recorder.TestConnectionCommand}"/>
+                                    <Button x:Name="DiagnosticsButton" Content="Diagnostica NVR"
+                                            Style="{StaticResource Button.Default}" Margin="0,0,8,8"
+                                            ToolTip="Legge info dispositivo, canali, dischi, sessioni e motion (nessuna modifica) e salva un report nella cartella log"
+                                            Command="{Binding Recorder.RunDiagnosticsCommand}"/>
+                                </WrapPanel>
+                                <!-- Esito (OutcomeLine): il colore lo mette lo stile Text.Outcome -->
+                                <TextBlock x:Name="TestResultText" DataContext="{Binding Recorder.TestResult}" Text="{Binding Text}"
+                                           Style="{StaticResource Text.Outcome}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                <TextBlock Style="{StaticResource Text.Help}" Margin="0,6,0,0"
+                                           Text="Il test rilegge dall'NVR l'elenco delle telecamere: aggiunge quelle nuove, toglie i canali rimasti senza telecamera e aggiorna i nomi che non hai cambiato tu. Vale da «Salva»; con «Annulla» non cambia niente. Ogni test apre una sessione sull'NVR: usalo quando serve."/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ============================ Telecamere ============================ -->
+            <TabItem x:Name="CamerasTab" Header="Telecamere" Style="{StaticResource Tabs.Item}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
+                    <StackPanel MaxWidth="900" HorizontalAlignment="Left">
+                        <TextBlock Style="{StaticResource Text.Help}" Margin="0,0,0,10" TextWrapping="Wrap"
+                                   Text="Nome, visibilità e qualità di ogni canale. La qualità Auto sceglie lo stream in base alla dimensione del riquadro. «IP diretto»: se scrivi l'indirizzo della telecamera, dal vivo e movimento arrivano da lei invece che dall'NVR e funzionano anche a NVR spento; le registrazioni restano quelle dell'NVR. Usa le stesse credenziali dell'NVR."/>
+                        <WrapPanel Margin="0,0,0,10">
+                            <Button x:Name="SyncFromRecorderButton" Content="Aggiorna dal registratore"
+                                    Style="{StaticResource Button.Default}" Margin="0,0,8,0"
+                                    Command="{Binding Recorder.SyncFromRecorderCommand}"
+                                    ToolTip="Rilegge dal registratore l'elenco delle telecamere dopo una modifica fatta là: aggiunge quelle nuove, toglie i canali rimasti senza telecamera, aggiorna i nomi che non hai cambiato tu. Visibilità, qualità e IP diretti restano. Apre una sessione sul registratore, nessuna modifica al dispositivo"/>
+                            <Button x:Name="FillDirectButton" Content="Compila IP diretti dall'NVR"
+                                    Style="{StaticResource Button.Default}" Margin="0,0,8,0"
+                                    Command="{Binding CameraList.FillDirectIpsCommand}"
+                                    ToolTip="Usa gli indirizzi delle telecamere letti dall'NVR con «Test connessione» o «Aggiorna dal registratore»"/>
+                            <Button x:Name="ClearDirectButton" Content="Tutti via NVR"
+                                    Style="{StaticResource Button.Default}" Margin="0,0,12,0"
+                                    Command="{Binding CameraList.ClearDirectIpsCommand}"
+                                    ToolTip="Svuota gli IP diretti: tutti i canali tornano a passare dall'NVR"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="CameraDirectInfo" Text="{Binding CameraList.Info}"
+                                   Style="{StaticResource Text.Help}" Margin="0,0,0,10" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="CameraDirectError" Text="{Binding CameraList.Error}"
+                                   Style="{StaticResource Text.Error}" Margin="0,0,0,10"/>
+                        <ItemsControl x:Name="CameraList" ItemsSource="{Binding CameraList.Items}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource Card}" Padding="14,12">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="56"/>
+                                                <ColumnDefinition Width="220"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{Binding Channel, StringFormat='CH{0}'}"
+                                                       Style="{StaticResource Text.Section}" Margin="0" VerticalAlignment="Center"/>
+                                            <TextBox Grid.Column="1" Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                     AutomationProperties.AutomationId="{Binding Channel, StringFormat='CameraName{0}'}"
+                                                     AutomationProperties.Name="Nome della telecamera"
+                                                     Style="{StaticResource Input.TextBox}" ToolTip="Nome mostrato nel riquadro"/>
+                                            <WrapPanel Grid.Column="2" Margin="20,0,0,0" VerticalAlignment="Center">
+                                                <CheckBox Content="Visibile" IsChecked="{Binding Enabled, Mode=TwoWay}"
+                                                          AutomationProperties.AutomationId="{Binding Channel, StringFormat='CameraVisible{0}'}"
+                                                          Style="{StaticResource Input.CheckBox}"/>
+                                                <CheckBox Content="Rileva movimento" IsChecked="{Binding MotionDetectionEnabled, Mode=TwoWay}"
+                                                          AutomationProperties.AutomationId="{Binding Channel, StringFormat='CameraMotion{0}'}"
+                                                          Style="{StaticResource Input.CheckBox}"/>
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                                                    <TextBlock Text="Qualità" Style="{StaticResource Text.Label}"/>
+                                                    <ComboBox SelectedValue="{Binding Quality, Mode=TwoWay}" SelectedValuePath="Tag"
+                                                              AutomationProperties.AutomationId="{Binding Channel, StringFormat='CameraQuality{0}'}"
+                                                              Style="{StaticResource Input.ComboBox}" Width="140">
+                                                        <ComboBoxItem Content="Auto (adattiva)" Tag="Auto"/>
+                                                        <ComboBoxItem Content="Alta (1080p)" Tag="Main"/>
+                                                        <ComboBoxItem Content="Bassa (360p)" Tag="Sub"/>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="IP diretto" Style="{StaticResource Text.Label}"/>
+                                                    <TextBox Text="{Binding DirectIp, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                             AutomationProperties.AutomationId="{Binding Channel, StringFormat='DirectIp{0}'}"
+                                                             AutomationProperties.Name="IP diretto"
+                                                             Style="{StaticResource Input.TextBox}" Width="130"
+                                                             ToolTip="Indirizzo della telecamera (es. 192.168.1.50). Vuoto = stream dall'NVR"/>
+                                                </StackPanel>
+                                            </WrapPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ============================ Movimento ============================ -->
+            <TabItem x:Name="MotionTab" Header="Rilevamento movimento" Style="{StaticResource Tabs.Item}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
+                    <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Sorgente degli eventi" Style="{StaticResource Text.Section}"/>
+                                <ComboBox x:Name="MotionModeCombo" Width="300" HorizontalAlignment="Left"
+                                          Style="{StaticResource Input.ComboBox}"
+                                          SelectedValue="{Binding MotionMode}" SelectedValuePath="Tag">
+                                    <ComboBoxItem Content="NVR (eventi nativi, consigliato)" Tag="metadata"/>
+                                    <ComboBoxItem Content="Analisi software dei frame" Tag="pixel"/>
+                                </ComboBox>
+                                <TextBlock Style="{StaticResource Text.Help}" Margin="0,8,0,0"
+                                           Text="NVR: usa il rilevamento calcolato dalle telecamere, preciso e senza carico CPU; le zone si configurano sul dispositivo. Analisi software: confronta i frame nel PC, utile se l'NVR non pubblica eventi."/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Avviso sonoro" Style="{StaticResource Text.Section}"/>
+                                <CheckBox x:Name="MotionSoundCheck" Content="Riproduci un suono quando inizia un movimento"
+                                          Style="{StaticResource Input.CheckBox}" IsChecked="{Binding SoundEnabled}"/>
+                                <DockPanel Margin="0,10,0,0">
+                                    <TextBlock Text="Suono" Style="{StaticResource Text.Label}" DockPanel.Dock="Left"/>
+                                    <Button x:Name="MotionSoundTestButton" Content="Prova" Style="{StaticResource Button.Default}" DockPanel.Dock="Right"
+                                            Margin="8,0,0,0" Command="{Binding TestSoundCommand}"
+                                            ToolTip="Riproduce subito il suono indicato"/>
+                                    <Button x:Name="MotionSoundDefaultButton" Content="Predefinito" Style="{StaticResource Button.Default}" DockPanel.Dock="Right"
+                                            Margin="8,0,0,0" Command="{Binding DefaultSoundCommand}"
+                                            ToolTip="Torna al suono incorporato nell'applicazione"/>
+                                    <Button x:Name="MotionSoundBrowseButton" Content="Sfoglia…" Style="{StaticResource Button.Default}" DockPanel.Dock="Right"
+                                            Margin="8,0,0,0" Click="MotionSoundBrowse_Click"/>
+                                    <TextBox x:Name="MotionSoundFileBox" Style="{StaticResource Input.TextBox}"
+                                             HorizontalAlignment="Stretch"
+                                             Text="{Binding SoundFile, UpdateSourceTrigger=PropertyChanged}"
+                                             ToolTip="Percorso di un file WAV. Vuoto = suono predefinito"/>
+                                </DockPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <TextBlock Text="Volume" Style="{StaticResource Text.Label}"/>
+                                    <Slider x:Name="MotionSoundVolumeSlider" Minimum="0" Maximum="100"
+                                            Value="{Binding SoundVolume}"
+                                            TickFrequency="5" IsSnapToTickEnabled="True" SmallChange="5" LargeChange="10"
+                                            Style="{StaticResource Input.Slider}" Width="220" VerticalAlignment="Center"
+                                            ToolTip="Volume dell'avviso; «Prova» lo fa sentire a questo volume"/>
+                                    <TextBlock Text="{Binding ElementName=MotionSoundVolumeSlider, Path=Value, StringFormat='{}{0:0} %'}"
+                                               Style="{StaticResource Text.Label}" Margin="8,0,0,0"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <TextBlock Text="Non ripetere prima di" Style="{StaticResource Text.Label}"/>
+                                    <TextBox x:Name="MotionSoundIntervalBox" Width="56" MaxLength="4"
+                                             Style="{StaticResource Input.TextBox}"
+                                             Text="{Binding SoundInterval, UpdateSourceTrigger=PropertyChanged}"
+                                             ToolTip="Secondi minimi tra due avvisi (0-3600)"/>
+                                    <TextBlock Text="secondi" Style="{StaticResource Text.Label}" Margin="8,0,0,0"/>
+                                </StackPanel>
+                                <TextBlock x:Name="MotionSoundMessage" Text="{Binding SoundMessage}"
+                                           Style="{StaticResource Text.Error}" Margin="0,6,0,0"/>
+                                <TextBlock Style="{StaticResource Text.Help}" Margin="0,10,0,0"
+                                           Text="Suona all'inizio di ogni movimento delle telecamere con «Rileva movimento» attivo, anche se in quel momento non sono a video. Lasciando vuoto il campo si usa il suono dell'applicazione; con «Sfoglia» si sceglie un proprio file WAV. Il volume qui sopra attenua l'avviso rispetto al volume di Windows: al 100% il suono esce al livello dell'applicazione nel mixer di Windows, non oltre."/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Sensibilità analisi software" Style="{StaticResource Text.Section}"/>
+                                <TextBlock Style="{StaticResource Text.Help}" Margin="0,0,0,8"
+                                           Text="Usata solo con la sorgente «Analisi software». Valore basso = più sensibile."/>
+                                <ItemsControl ItemsSource="{Binding CameraList.Items}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,4">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="200"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="{Binding DisplayName}" Style="{StaticResource Text.Body}"
+                                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                <Slider Grid.Column="1" Value="{Binding MotionSensitivity, Mode=TwoWay}"
+                                                        Minimum="0.001" Maximum="0.05" TickFrequency="0.001" IsSnapToTickEnabled="True"
+                                                        Style="{StaticResource Input.Slider}" Width="220"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding MotionSensitivity, StringFormat='{}{0:P1}'}"
+                                                           Style="{StaticResource Text.Body}" VerticalAlignment="Center" Width="50"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ============================ Avvio e chiusura ============================ -->
+            <TabItem x:Name="StartupTab" Header="Avvio e chiusura" Style="{StaticResource Tabs.Item}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
+                    <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Avvio automatico" Style="{StaticResource Text.Section}"/>
+                                <CheckBox x:Name="AutostartCheck" Content="Avvia Camelot View 101 all'accesso a Windows"
+                                          Style="{StaticResource Input.CheckBox}" IsChecked="{Binding AutostartEnabled}"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0"
+                                            IsEnabled="{Binding AutostartEnabled}">
+                                    <TextBlock Text="Attendi" Style="{StaticResource Text.Label}"/>
+                                    <TextBox x:Name="AutostartDelayBox" Width="56" MaxLength="3"
+                                             Style="{StaticResource Input.TextBox}"
+                                             Text="{Binding AutostartDelay, UpdateSourceTrigger=PropertyChanged}"
+                                             ToolTip="Secondi di attesa prima di connettersi (0-600)"/>
+                                    <TextBlock Text="secondi prima di connettersi all'NVR" Style="{StaticResource Text.Label}" Margin="8,0,0,0"/>
+                                </StackPanel>
+                                <TextBlock x:Name="AutostartError" Text="{Binding AutostartError}"
+                                           Style="{StaticResource Text.Error}" Margin="0,6,0,0"/>
+                                <TextBlock Style="{StaticResource Text.Help}" Margin="0,10,0,0"
+                                           Text="Crea un collegamento nella cartella Esecuzione automatica di Windows (Win+R → shell:startup), visibile e rimovibile anche a mano; nessuna modifica al registro. L'attesa serve perché all'accensione la rete può non essere ancora pronta. Per un ritardo gestito da Windows si può usare in alternativa l'Utilità di pianificazione con l'argomento --autostart."/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Tutto schermo" Style="{StaticResource Text.Section}"/>
+                                <CheckBox x:Name="StartFullscreenCheck" Content="Avvia sempre a tutto schermo"
+                                          Style="{StaticResource Input.CheckBox}" IsChecked="{Binding StartFullscreen}"/>
+                                <TextBlock Style="{StaticResource Text.Help}" Margin="0,10,0,0"
+                                           Text="Vale per ogni avvio, automatico o manuale. A tutto schermo restano visibili solo i riquadri video: barra laterale, toolbar e barra di stato sono nascoste. Si entra e si esce con F11, si esce anche con Esc. Lo stesso effetto si ottiene con l'argomento --fullscreen (o --kiosk)."/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Riquadri video" Style="{StaticResource Text.Section}"/>
+                                <CheckBox x:Name="HardwareDecodingCheck" Content="Decodifica il video con la scheda video"
+                                          Style="{StaticResource Input.CheckBox}" IsChecked="{Binding HardwareDecoding}"/>
+                                <TextBlock Style="{StaticResource Text.Help}" Margin="0,6,0,12" TextWrapping="Wrap"
+                                           Text="Di norma conviene lasciarla attiva. Se il video dal vivo va a scatti, prova a spegnerla (decodifica il processore) e ripeti la «Prova prestazioni» nella barra del live: tieni il modo che dà più fotogrammi al secondo."/>
+                                <CheckBox x:Name="TitleBarAtBottomCheck" Content="Metti in basso la barra con il nome della telecamera"
+                                          Style="{StaticResource Input.CheckBox}" IsChecked="{Binding TitleBarAtBottom}"/>
+                                <TextBlock Style="{StaticResource Text.Help}" Margin="0,10,0,0" TextWrapping="Wrap"
+                                           Text="La barra con nome, stato e pulsanti sta di norma in alto. Spostala in basso se copre la scritta (data, ora, nome) che la telecamera sovrappone al video."/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Chiusura programmata" Style="{StaticResource Text.Section}"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <CheckBox x:Name="ScheduledExitCheck" Content="Chiudi l'app ogni giorno alle"
+                                              Style="{StaticResource Input.CheckBox}" Margin="0,0,8,0"
+                                              IsChecked="{Binding ScheduledExitEnabled}"/>
+                                    <TextBox x:Name="ScheduledExitTimeBox" Width="70" MaxLength="5"
+                                             Style="{StaticResource Input.TextBox}"
+                                             ToolTip="Orario in formato 24 ore, es. 23:00"
+                                             Text="{Binding ScheduledExitTime, UpdateSourceTrigger=PropertyChanged}"
+                                             IsEnabled="{Binding ScheduledExitEnabled}"/>
+                                </StackPanel>
+                                <TextBlock x:Name="ScheduledExitError" Style="{StaticResource Text.Error}" Margin="0,6,0,0"
+                                           Visibility="{Binding ShowScheduledExitTimeError, Converter={StaticResource VisibleWhenTrue}}"
+                                           Text="Orario non valido: usa il formato HH:mm (esempio 23:00)."/>
+
+                                <CheckBox x:Name="ShutdownPcCheck" Content="Spegni anche il PC"
+                                          Style="{StaticResource Input.CheckBox}" Margin="0,12,16,0"
+                                          IsChecked="{Binding ShutdownPc}"
+                                          IsEnabled="{Binding ScheduledExitEnabled}"/>
+
+                                <TextBlock Style="{StaticResource Text.Help}" Margin="0,10,0,0"
+                                           Text="All'orario indicato l'app chiude gli stream inviando il TEARDOWN all'NVR e termina. Se l'app viene avviata dopo l'orario previsto non si chiude subito: aspetta il giorno seguente. Cinque minuti prima compare un avviso nella barra di stato."/>
+                                <TextBlock Style="{StaticResource Text.Help}" Margin="0,8,0,0"
+                                           Text="Lo spegnimento del PC parte solo a stream chiusi, con 20 secondi di preavviso di Windows (annullabile da riga di comando con: shutdown /a). Serve che l'account Windows abbia il permesso di spegnere il computer, altrimenti il comando viene rifiutato e l'errore finisce nel log."/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ============================ Avanzate ============================ -->
+            <TabItem x:Name="AdvancedTab" Header="Avanzate" Style="{StaticResource Tabs.Item}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
+                    <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Formato degli URL RTSP" Style="{StaticResource Text.Section}"/>
+                                <TextBlock Style="{StaticResource Text.Help}" Margin="0,0,0,10"
+                                           Text="Serve solo per dispositivi di altri produttori. Scegli un preset o modifica i template a mano."/>
+                                <DockPanel Margin="0,0,0,4">
+                                    <TextBlock Text="Preset produttore" Style="{StaticResource Text.Label}" DockPanel.Dock="Left"/>
+                                    <ComboBox x:Name="PresetCombo" Width="300" HorizontalAlignment="Left"
+                                              Style="{StaticResource Input.ComboBox}"
+                                              ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}"/>
+                                </DockPanel>
+                                <TextBlock x:Name="PresetNotesText" Text="{Binding PresetNotes}" Style="{StaticResource Text.Help}" Margin="0,2,0,12"/>
+
+                                <TextBlock Text="Template stream principale" Style="{StaticResource Text.Label}" Margin="0,0,0,4"/>
+                                <TextBox x:Name="UrlTemplateMainBox" FontFamily="Consolas" Style="{StaticResource Input.TextBox}"
+                                         HorizontalAlignment="Stretch" Margin="0,0,0,10"
+                                         Text="{Binding UrlTemplateMain, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBlock Text="Template substream" Style="{StaticResource Text.Label}" Margin="0,0,0,4"/>
+                                <TextBox x:Name="UrlTemplateSubBox" FontFamily="Consolas" Style="{StaticResource Input.TextBox}"
+                                         HorizontalAlignment="Stretch" Margin="0,0,0,10"
+                                         Text="{Binding UrlTemplateSub, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBlock Text="Template riproduzione registrazioni" Style="{StaticResource Text.Label}" Margin="0,0,0,4"/>
+                                <TextBox x:Name="UrlTemplatePlaybackBox" FontFamily="Consolas" Style="{StaticResource Input.TextBox}"
+                                         HorizontalAlignment="Stretch" Margin="0,0,0,10"
+                                         Text="{Binding UrlTemplatePlayback, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBlock Style="{StaticResource Text.Help}"
+                                           Text="Placeholder: {username} {password} {ip} {port} {channel} {channel:D2}; per la riproduzione anche {start} e {stop} (yyyyMMddHHmmss)"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>
