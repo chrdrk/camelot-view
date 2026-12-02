@@ -1,7 +1,9 @@
+using System.Globalization;
 using System.Reflection;
 using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
+using CamelotView.Localization;
 using CamelotView.Services;
 
 namespace CamelotView;
@@ -57,6 +59,27 @@ public partial class App : Application
         return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
     }
 
+    /// <summary>
+    /// Lingua dell'interfaccia: «--lang &lt;it|en&gt;» prima della configurazione, altrimenti quella
+    /// di Windows. Il file di configurazione si legge senza caricarlo: qui non si può ancora
+    /// riscrivere, un'altra istanza potrebbe usarlo.
+    /// </summary>
+    private static void ApplyLanguage(string[] args)
+    {
+        var language = AppLanguage.Decide(ArgumentValue(args, "--lang"), new ConfigService(ConfigPathArg).ReadLanguage());
+        AppLanguage.Apply(language);
+        Log.Info("App", $"Lingua dell'interfaccia: {CultureInfo.CurrentUICulture.Name} ({language ?? "da Windows"})");
+    }
+
+    /// <summary>Avviso all'utente: un'altra istanza del programma è già aperta (o ancora in chiusura).</summary>
+    private static void ShowAlreadyRunning() =>
+        MessageBox.Show(CommonText.AlreadyRunning, CommonText.AppTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
+
+    /// <summary>Avviso all'utente prima della chiusura per un errore non previsto, con il registro da guardare.</summary>
+    private static void ShowUnexpectedError() =>
+        MessageBox.Show(TextLookup.Format(CommonText.UnexpectedError, Log.CurrentLogFile), CommonText.ErrorCaption,
+            MessageBoxButton.OK, MessageBoxImage.Error);
+
     protected override void OnStartup(StartupEventArgs e)
     {
         // Avvia il logging su file prima di qualsiasi altra operazione.
@@ -90,6 +113,9 @@ public partial class App : Application
             Log.Info("App", $"Argomento --config rilevato: configurazione in {ConfigPathArg}");
         }
 
+        // Prima di qualunque testo: avviso dell'istanza già aperta, configurazione iniziale, finestra principale
+        ApplyLanguage(e.Args);
+
         // --output-dir <cartella>: esportazioni e istantanee lì, senza «Salva con nome» né appunti
         OutputFolder.Use(ArgumentValue(e.Args, "--output-dir"));
         if (OutputFolder.Fixed != null)
@@ -117,14 +143,7 @@ public partial class App : Application
         if (!isFirstInstance)
         {
             Log.Info("App", "Istanza già in esecuzione: chiusura");
-            MessageBox.Show(
-                "Camelot View 101 è già in esecuzione.\n\n" +
-                "Se non vedi la finestra, un'istanza precedente potrebbe essere " +
-                "ancora in chiusura: attendi qualche secondo e riprova " +
-                "(eventualmente controlla il Task Manager).",
-                "Camelot View 101",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+            ShowAlreadyRunning();
             Shutdown();
             return;
         }
@@ -147,12 +166,7 @@ public partial class App : Application
                 return;
             }
 
-            MessageBox.Show(
-                "Si è verificato un errore imprevisto e l'applicazione verrà chiusa." +
-                $"\n\nDettagli nel log:\n{Log.CurrentLogFile}",
-                "Camelot View 101 - Errore",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            ShowUnexpectedError();
             // Lo stato UI è inaffidabile dopo un crash del dispatcher: si esce. Prima però le
             // sessioni RTSP ricevono il TEARDOWN (con un limite di tempo): un'uscita secca le
             // lascerebbe appese sul dispositivo, che ne regge poche

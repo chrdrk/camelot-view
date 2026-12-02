@@ -100,6 +100,13 @@ public sealed partial class AppSession : IDisposable
         // file nelle cartelle dell'utente, niente appunti
         info.ArgumentList.Add("--output-dir");
         info.ArgumentList.Add(OutputFolder);
+        // Le prove leggono i testi in italiano: lingua fissa, qualunque sia quella di Windows (una
+        // prova che vuole un'altra lingua passa il suo «--lang»)
+        if (!extraArgs.Contains("--lang", StringComparer.OrdinalIgnoreCase))
+        {
+            info.ArgumentList.Add("--lang");
+            info.ArgumentList.Add("it");
+        }
         foreach (var arg in extraArgs) info.ArgumentList.Add(arg);
         // Nessuna opzione LibVLC in più ereditata da chi lancia le prove
         info.Environment.Remove("CAMELOTVIEW_VLC_ARGS");

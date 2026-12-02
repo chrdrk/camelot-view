@@ -1,4 +1,5 @@
 using System.Windows;
+using CamelotView.Localization;
 
 namespace CamelotView.Windows;
 
@@ -39,7 +40,7 @@ public partial class PromptDialog : Window
     {
         if (string.IsNullOrWhiteSpace(InputBox.Text))
         {
-            ErrorText.Text = "Inserisci un nome.";
+            ErrorText.Text = CommonText.EnterName;
             ErrorText.Visibility = Visibility.Visible;
             InputBox.Focus();
             return;

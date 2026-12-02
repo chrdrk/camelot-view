@@ -110,6 +110,37 @@ public class ConfigService
     }
 
     /// <summary>
+    /// La lingua scelta (<see cref="AppConfig.Language"/>), letta dal file senza caricare la
+    /// configurazione e senza scrivere niente: serve all'avvio, prima di qualunque testo e prima
+    /// del controllo dell'istanza unica, quando <see cref="Load"/> non si può ancora chiamare (può
+    /// riscrivere il file, mentre un'altra istanza lo usa). Se il file non si legge prova la copia
+    /// di riserva, come <see cref="Load"/>; null se nessuno dei due la dice. Il valore non è
+    /// controllato: lo normalizza <c>AppLanguage</c>.
+    /// </summary>
+    public string? ReadLanguage()
+    {
+        foreach (var path in new[] { _configPath, _backupPath })
+        {
+            try
+            {
+                if (!File.Exists(path))
+                    continue;
+                using var document = JsonDocument.Parse(File.ReadAllText(path));
+                if (document.RootElement.ValueKind != JsonValueKind.Object)
+                    continue;
+                return document.RootElement.TryGetProperty("language", out var language) && language.ValueKind == JsonValueKind.String
+                    ? language.GetString()
+                    : null;
+            }
+            catch (Exception ex) when (ExpectedFailures.IsFileSystem(ex) || ex is JsonException)
+            {
+                // File illeggibile: lo dirà Load, che lo mette da parte; qui si prova la copia di riserva
+            }
+        }
+        return null;
+    }
+
+    /// <summary>
     /// Salva la configurazione su file. La password viene cifrata con DPAPI prima
     /// della serializzazione; in memoria resta sempre in chiaro.
     /// </summary>

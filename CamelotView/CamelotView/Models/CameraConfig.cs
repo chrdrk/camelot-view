@@ -412,6 +412,15 @@ public class AppConfig
     public bool TitleBarAtBottom { get; set; }
 
     /// <summary>
+    /// Lingua dell'interfaccia: «en», «it», oppure null (o «auto», o un valore sconosciuto) per
+    /// seguire la lingua di Windows. La legge e la applica <c>AppLanguage</c> all'avvio; vale dal
+    /// riavvio successivo. Campo facoltativo: i file di prima non lo hanno e non cambia il formato.
+    /// </summary>
+    [JsonPropertyName("language")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Language { get; set; }
+
+    /// <summary>
     /// Dove stava la finestra all'ultima chiusura: all'avvio torna lì, sullo stesso schermo.
     /// Null finché l'app non è stata chiusa almeno una volta.
     /// </summary>

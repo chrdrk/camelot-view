@@ -57,7 +57,9 @@ fi
 # --- 3. compilazione e test, in una cartella a parte: non tocca bin/obj del lavoro in corso e
 #        funziona anche con il programma aperto
 echo "pre-commit: compilazione e test..."
-OUT=$(run_low dotnet test "$SOLUTION" -nologo -v q --artifacts-path .git/precommit-build)
+# La cartella di git di questa copia di lavoro: in una copia aggiunta («git worktree») .git è un file
+BUILD_DIR="$(git rev-parse --absolute-git-dir)/precommit-build"
+OUT=$(run_low dotnet test "$SOLUTION" -nologo -v q --artifacts-path "$BUILD_DIR")
 if [ $? -ne 0 ]; then
   echo "$OUT" | tail -n 40 >&2
   echo "pre-commit: compilazione o test falliti, commit bloccato" >&2

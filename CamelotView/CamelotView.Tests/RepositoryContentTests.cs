@@ -10,7 +10,7 @@ namespace CamelotView.Tests;
 public partial class RepositoryContentTests
 {
     private static readonly string[] TextExtensions =
-        [".cs", ".xaml", ".md", ".py", ".json", ".csproj", ".sln", ".props", ".targets", ".manifest", ".yml", ".yaml", ".txt"];
+        [".cs", ".xaml", ".resx", ".md", ".py", ".json", ".csproj", ".sln", ".props", ".targets", ".manifest", ".yml", ".yaml", ".txt"];
 
     /// <summary>File locali, esclusi dal repository, che possono trovarsi nella cartella di chi sviluppa.</summary>
     private static bool IsLocalOnly(SourceFile f) =>
