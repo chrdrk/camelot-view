@@ -3,7 +3,7 @@ using CamelotView.Services;
 
 namespace CamelotView.Tests;
 
-/// <summary>Le righe del registro: forma, livelli, e nessuna credenziale che ci finisca dentro.</summary>
+/// <summary>The log lines: shape, levels, and no credentials ending up in them.</summary>
 public class LogWriterTests
 {
     private static readonly DateTime Noon = new(2025, 1, 2, 12, 34, 56, 789);
@@ -15,7 +15,7 @@ public class LogWriterTests
     }
 
     [Fact]
-    public void Una_riga_dice_quando_con_che_livello_e_chi_scrive()
+    public void A_line_says_when_at_what_level_and_who_writes()
     {
         var (log, output) = Create();
 
@@ -30,7 +30,7 @@ public class LogWriterTests
     [InlineData(LogLevel.Info, LogLevel.Error, true)]
     [InlineData(LogLevel.Debug, LogLevel.Debug, true)]
     [InlineData(LogLevel.Warning, LogLevel.Info, false)]
-    public void Sotto_il_livello_minimo_non_si_scrive(LogLevel minimum, LogLevel level, bool written)
+    public void Below_the_minimum_level_nothing_is_written(LogLevel minimum, LogLevel level, bool written)
     {
         var (log, output) = Create(minimum);
 
@@ -40,7 +40,7 @@ public class LogWriterTests
     }
 
     [Fact]
-    public void Un_errore_porta_con_sé_l_eccezione_completa()
+    public void An_error_carries_the_complete_exception()
     {
         var (log, output) = Create();
 
@@ -55,16 +55,16 @@ public class LogWriterTests
     [InlineData("Play rtsp://admin:segreto@192.0.2.10:554/ch01.264", "Play rtsp://***@192.0.2.10:554/ch01.264")]
     [InlineData("Play rtsp://admin@192.0.2.10/ch01.264 (da 0 s)", "Play rtsp://***@192.0.2.10/ch01.264 (da 0 s)")]
     [InlineData("due: rtsp://a:b@192.0.2.10/x e http://c:d@192.0.2.11/y", "due: rtsp://***@192.0.2.10/x e http://***@192.0.2.11/y")]
-    [InlineData("rtsp://192.0.2.10:554/ch01.264", "rtsp://192.0.2.10:554/ch01.264")]             // niente da togliere
-    [InlineData("scrivi a nome@example.com", "scrivi a nome@example.com")]                       // non è un indirizzo con credenziali
-    [InlineData("rtsp://192.0.2.10/percorso@strano", "rtsp://192.0.2.10/percorso@strano")]       // la «@» nel percorso resta
-    public void Le_credenziali_negli_indirizzi_vengono_tolte(string message, string expected)
+    [InlineData("rtsp://192.0.2.10:554/ch01.264", "rtsp://192.0.2.10:554/ch01.264")]             // nothing to remove
+    [InlineData("scrivi a nome@example.com", "scrivi a nome@example.com")]                       // not an address with credentials
+    [InlineData("rtsp://192.0.2.10/percorso@strano", "rtsp://192.0.2.10/percorso@strano")]       // the "@" in the path stays
+    public void Credentials_in_addresses_are_removed(string message, string expected)
     {
         Assert.Equal(expected, LogWriter.MaskCredentials(message));
     }
 
     [Fact]
-    public void Le_credenziali_non_arrivano_nel_registro_nemmeno_dentro_un_eccezione()
+    public void Credentials_do_not_reach_the_log_not_even_inside_an_exception()
     {
         var (log, output) = Create();
 
@@ -76,12 +76,12 @@ public class LogWriterTests
     }
 
     [Fact]
-    public void Una_destinazione_chiusa_non_ferma_il_programma()
+    public void A_closed_destination_does_not_stop_the_program()
     {
         var output = new StringWriter();
         var log = new LogWriter(output);
         output.Dispose();
 
-        log.Write(LogLevel.Info, "Test", "riga");   // non deve lanciare
+        log.Write(LogLevel.Info, "Test", "riga");   // must not throw
     }
 }

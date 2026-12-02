@@ -3,7 +3,7 @@ using CamelotView.Services;
 
 namespace CamelotView.Tests;
 
-/// <summary>Le disposizioni con nome: fotografare lo stato delle telecamere e richiamarlo.</summary>
+/// <summary>Named layouts: capturing the state of the cameras and recalling it.</summary>
 public class LayoutPresetsTests
 {
     private static AppConfig Config()
@@ -22,7 +22,7 @@ public class LayoutPresetsTests
     }
 
     [Fact]
-    public void La_fotografia_prende_posizioni_visibilità_e_telecamera_principale()
+    public void The_capture_takes_positions_visibility_and_main_camera()
     {
         var preset = LayoutPresets.Capture(Config(), "Giorno", "focus");
 
@@ -32,12 +32,12 @@ public class LayoutPresetsTests
     }
 
     [Fact]
-    public void Richiamare_una_disposizione_rimette_tutto_com_era()
+    public void Recalling_a_layout_puts_everything_back_as_it_was()
     {
         var config = Config();
         var preset = LayoutPresets.Capture(config, "Giorno", "focus");
 
-        // l'utente sposta, nasconde e cambia la principale
+        // the user moves, hides and changes the main camera
         (config.Cameras[0].Position, config.Cameras[2].Position) = (2, 0);
         config.Cameras[0].Enabled = false;
         config.Cameras[1].Enabled = true;
@@ -53,7 +53,7 @@ public class LayoutPresetsTests
     }
 
     [Fact]
-    public void Le_telecamere_aggiunte_dopo_restano_come_sono()
+    public void Cameras_added_later_stay_as_they_are()
     {
         var config = Config();
         var preset = LayoutPresets.Capture(config, "Giorno", "grid");
@@ -63,11 +63,11 @@ public class LayoutPresetsTests
 
         var added = config.Cameras.Single(c => c.Channel == 9);
         Assert.Equal((3, false), (added.Position, added.Enabled));
-        Assert.True(LayoutPresets.Matches(config, preset));       // una telecamera in più non la rende diversa
+        Assert.True(LayoutPresets.Matches(config, preset));       // one more camera does not make it different
     }
 
     [Fact]
-    public void Salvare_con_un_nome_già_usato_sostituisce_e_tiene_il_nome_com_era_scritto()
+    public void Saving_with_a_name_already_used_replaces_and_keeps_the_name_as_it_was_written()
     {
         var config = Config();
         LayoutPresets.Save(config, "Giorno", "grid");
@@ -81,7 +81,7 @@ public class LayoutPresetsTests
     }
 
     [Fact]
-    public void La_ricerca_per_nome_non_distingue_le_maiuscole_e_i_nomi_escono_in_ordine()
+    public void Lookup_by_name_ignores_case_and_names_come_out_in_order()
     {
         var config = Config();
         LayoutPresets.Save(config, "notte", "grid");

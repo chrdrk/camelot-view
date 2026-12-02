@@ -4,8 +4,8 @@ using CamelotView.Services;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// Lettura degli eventi di movimento dalla traccia metadata: documenti e pacchetti scritti a
-/// mano nella forma descritta in docs/PROTOCOL.md §4, nessuna rete.
+/// Reading of motion events from the metadata track: documents and packets written by hand in
+/// the form described in docs/PROTOCOL.md §4, no network.
 /// </summary>
 public class MotionMetadataParserTests
 {
@@ -18,7 +18,7 @@ public class MotionMetadataParserTests
     private static string Motion(bool state) =>
         Event("tns1:VideoSource/MotionAlarm", $"<tt:SimpleItem Name=\"State\" Value=\"{(state ? "true" : "false")}\"/>");
 
-    /// <summary>Pacchetto RTP: intestazione di 12 byte, più le sorgenti aggiuntive e l'estensione chieste.</summary>
+    /// <summary>RTP packet: 12-byte header, plus the requested contributing sources and extension.</summary>
     private static byte[] Rtp(string text, int csrc = 0, int extensionWords = -1)
     {
         var packet = new List<byte> { (byte)(0x80 | csrc | (extensionWords >= 0 ? 0x10 : 0)), 106 };
@@ -32,7 +32,7 @@ public class MotionMetadataParserTests
         return [.. packet];
     }
 
-    /// <summary>Pacchetto come viaggia sul socket RTSP: «$», canale, lunghezza, contenuto.</summary>
+    /// <summary>Packet as it travels on the RTSP socket: "$", channel, length, payload.</summary>
     private static byte[] Interleaved(int channel, byte[] payload) =>
         [(byte)'$', (byte)channel, (byte)(payload.Length >> 8), (byte)payload.Length, .. payload];
 
@@ -43,17 +43,17 @@ public class MotionMetadataParserTests
         return states;
     }
 
-    // ---------------------------------------------------------------- documento
+    // ---------------------------------------------------------------- document
 
     [Fact]
-    public void Un_evento_di_movimento_viene_riconosciuto()
+    public void A_motion_event_is_recognized()
     {
         Assert.True(MotionMetadataParser.ReadMotionState(Motion(true)));
         Assert.False(MotionMetadataParser.ReadMotionState(Motion(false)));
     }
 
     [Fact]
-    public void L_ordine_degli_attributi_non_conta()
+    public void The_order_of_the_attributes_does_not_matter()
     {
         var doc = Event("tns1:VideoSource/MotionAlarm", "<tt:SimpleItem Value=\"true\" Name=\"State\"/>");
 
@@ -61,7 +61,7 @@ public class MotionMetadataParserTests
     }
 
     [Fact]
-    public void Un_documento_che_non_parla_di_movimento_viene_ignorato()
+    public void A_document_that_is_not_about_motion_is_ignored()
     {
         var other = Event("tns1:Device/Trigger/DigitalInput", "<tt:SimpleItem Name=\"State\" Value=\"true\"/>");
         var noState = Event("tns1:VideoSource/MotionAlarm", "<tt:SimpleItem Name=\"Altro\" Value=\"true\"/>");
@@ -72,12 +72,12 @@ public class MotionMetadataParserTests
     }
 
     /// <summary>
-    /// L'altra forma prevista da ONVIF per il movimento: regola CellMotionDetector, campo
-    /// IsMotion. Documento scritto come lo descrive lo standard: sui dispositivi provati non
-    /// compare, quindi qui si verifica la lettura, non il comportamento di un apparecchio.
+    /// The other form ONVIF provides for motion: rule CellMotionDetector, field IsMotion.
+    /// Document written as the standard describes it: it does not appear on the tested devices,
+    /// so this checks the reading, not the behavior of a device.
     /// </summary>
     [Fact]
-    public void La_forma_CellMotionDetector_viene_letta()
+    public void The_CellMotionDetector_form_is_read()
     {
         static string Cell(string item) => Event("tns1:RuleEngine/CellMotionDetector/Motion", item);
 
@@ -87,9 +87,9 @@ public class MotionMetadataParserTests
     }
 
     [Fact]
-    public void Ogni_forma_guarda_solo_il_proprio_campo()
+    public void Each_form_looks_only_at_its_own_field()
     {
-        // Il campo dell'altra forma non conta: un MotionAlarm senza State non è un evento
+        // The field of the other form does not count: a MotionAlarm without State is not an event
         var alarmWithOtherField = Event("tns1:VideoSource/MotionAlarm", "<tt:SimpleItem Name=\"IsMotion\" Value=\"true\"/>");
         var cellWithOtherField = Event("tns1:RuleEngine/CellMotionDetector/Motion", "<tt:SimpleItem Name=\"State\" Value=\"true\"/>");
 
@@ -97,14 +97,14 @@ public class MotionMetadataParserTests
         Assert.Null(MotionMetadataParser.ReadMotionState(cellWithOtherField));
     }
 
-    // ---------------------------------------------------------------- pacchetti RTP
+    // ---------------------------------------------------------------- RTP packets
 
     [Theory]
-    [InlineData(0, -1)]   // intestazione semplice
-    [InlineData(2, -1)]   // due sorgenti aggiuntive
-    [InlineData(0, 0)]    // estensione vuota
-    [InlineData(1, 3)]    // sorgente aggiuntiva ed estensione di tre parole
-    public void Il_contenuto_si_trova_dopo_l_intestazione_RTP_qualunque_sia_la_sua_lunghezza(int csrc, int extensionWords)
+    [InlineData(0, -1)]   // plain header
+    [InlineData(2, -1)]   // two contributing sources
+    [InlineData(0, 0)]    // empty extension
+    [InlineData(1, 3)]    // contributing source and extension of three words
+    public void The_payload_is_found_after_the_RTP_header_whatever_its_length(int csrc, int extensionWords)
     {
         var states = new List<bool>();
 
@@ -114,21 +114,21 @@ public class MotionMetadataParserTests
     }
 
     [Fact]
-    public void Un_pacchetto_troppo_corto_o_senza_contenuto_non_fa_danni()
+    public void A_packet_too_short_or_without_payload_does_no_harm()
     {
         var states = new List<bool>();
         var xml = new StringBuilder();
 
         MotionMetadataParser.AppendRtpPacket(new byte[5], xml, states);
         MotionMetadataParser.AppendRtpPacket(Rtp(string.Empty), xml, states);
-        MotionMetadataParser.AppendRtpPacket([0x90, 106, .. new byte[10], 0xBE], xml, states);   // estensione dichiarata e tagliata
+        MotionMetadataParser.AppendRtpPacket([0x90, 106, .. new byte[10], 0xBE], xml, states);   // extension declared and cut off
 
         Assert.Empty(states);
         Assert.Equal(0, xml.Length);
     }
 
     [Fact]
-    public void Un_documento_spezzato_su_due_pacchetti_viene_ricomposto()
+    public void A_document_split_across_two_packets_is_reassembled()
     {
         var doc = Motion(true);
         var xml = new StringBuilder();
@@ -143,7 +143,7 @@ public class MotionMetadataParserTests
     }
 
     [Fact]
-    public void Più_documenti_nello_stesso_pacchetto_danno_gli_eventi_in_ordine()
+    public void Several_documents_in_the_same_packet_give_the_events_in_order()
     {
         var states = new List<bool>();
 
@@ -153,7 +153,7 @@ public class MotionMetadataParserTests
     }
 
     [Fact]
-    public void Il_testo_prima_dell_inizio_di_un_documento_viene_scartato()
+    public void The_text_before_the_start_of_a_document_is_discarded()
     {
         var doc = Motion(true);
         var xml = new StringBuilder();
@@ -167,7 +167,7 @@ public class MotionMetadataParserTests
     }
 
     [Fact]
-    public void Un_accumulo_senza_documenti_non_cresce_senza_limite()
+    public void A_buffer_without_documents_does_not_grow_without_limit()
     {
         var xml = new StringBuilder();
         var states = new List<bool>();
@@ -180,13 +180,13 @@ public class MotionMetadataParserTests
         Assert.Empty(states);
     }
 
-    // ---------------------------------------------------------------- flusso sul socket
+    // ---------------------------------------------------------------- stream on the socket
 
     [Fact]
-    public void Dal_flusso_si_leggono_solo_i_pacchetti_del_canale_dei_dati()
+    public void Only_the_packets_of_the_data_channel_are_read_from_the_stream()
     {
         var buffer = new List<byte>();
-        buffer.AddRange(Interleaved(1, Rtp(Motion(true))));    // canale 1: controllo, non dati
+        buffer.AddRange(Interleaved(1, Rtp(Motion(true))));    // channel 1: control, not data
         buffer.AddRange(Interleaved(0, Rtp(Motion(true))));
 
         Assert.Equal([true], Drain(buffer));
@@ -194,7 +194,7 @@ public class MotionMetadataParserTests
     }
 
     [Fact]
-    public void Una_risposta_RTSP_in_mezzo_ai_pacchetti_viene_saltata_con_il_suo_corpo()
+    public void An_RTSP_response_among_the_packets_is_skipped_with_its_body()
     {
         var buffer = new List<byte>();
         buffer.AddRange(Interleaved(0, Rtp(Motion(true))));
@@ -206,7 +206,7 @@ public class MotionMetadataParserTests
     }
 
     [Fact]
-    public void Un_pacchetto_arrivato_a_metà_aspetta_il_resto()
+    public void A_half_arrived_packet_waits_for_the_rest()
     {
         var frame = Interleaved(0, Rtp(Motion(true)));
         var buffer = new List<byte>(frame[..50]);
@@ -221,7 +221,7 @@ public class MotionMetadataParserTests
     }
 
     [Fact]
-    public void Una_risposta_RTSP_incompleta_aspetta_il_resto()
+    public void An_incomplete_RTSP_response_waits_for_the_rest()
     {
         var buffer = new List<byte>(Encoding.ASCII.GetBytes("RTSP/1.0 200 OK\r\nCSeq: 5\r\nContent-Length: 10\r\n\r\n12345"));
 
@@ -234,7 +234,7 @@ public class MotionMetadataParserTests
     }
 
     [Fact]
-    public void Byte_estranei_senza_fine_non_riempiono_la_memoria()
+    public void Endless_foreign_bytes_do_not_fill_the_memory()
     {
         var buffer = new List<byte>(Enumerable.Repeat((byte)'x', MotionMetadataParser.MaxBuffer + 1));
 
@@ -246,9 +246,9 @@ public class MotionMetadataParserTests
     [InlineData("CSeq: 1\r\nContent-Length: 120", 120)]
     [InlineData("CSeq: 1\r\ncontent-length:7", 7)]
     [InlineData("CSeq: 1", 0)]
-    [InlineData("Content-Length: 99999999", 0)]            // assurdo: flusso fuori sincronia
+    [InlineData("Content-Length: 99999999", 0)]            // absurd: stream out of sync
     [InlineData("Content-Length: 99999999999999999999", 0)]
-    public void La_lunghezza_del_corpo_non_si_fida_di_valori_assurdi(string header, int expected)
+    public void The_body_length_does_not_trust_absurd_values(string header, int expected)
     {
         Assert.Equal(expected, MotionMetadataParser.ParseContentLength(header));
     }

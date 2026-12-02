@@ -6,12 +6,12 @@ using CamelotView.Services;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// Perché l'accesso all'interfaccia web del registratore fallisce, e cosa ne viene detto
-/// all'utente. Al posto del registratore risponde un finto gestore HTTP: nessuna rete.
+/// Why the login to the recorder's web interface fails, and what the user is told about it. A
+/// fake HTTP handler answers in place of the recorder: no network.
 /// </summary>
 public sealed class NvrApiLoginFailureTests
 {
-    /// <summary>Risponde alle richieste con una funzione e ricorda gli indirizzi chiesti.</summary>
+    /// <summary>Answers the requests with a function and remembers the requested paths.</summary>
     private sealed class FakeRecorder(Func<HttpRequestMessage, int, HttpResponseMessage> respond) : HttpMessageHandler
     {
         public List<string> Paths { get; } = [];
@@ -41,9 +41,9 @@ public sealed class NvrApiLoginFailureTests
     }
 
     [Fact]
-    public async Task Un_registratore_senza_questa_interfaccia_viene_riconosciuto()
+    public async Task A_recorder_without_this_interface_is_recognized()
     {
-        // Come i registratori della linea 2015-2016: l'indirizzo /digest/... non esiste
+        // Like the recorders of the 2015-2016 line: the /digest/... path does not exist
         var recorder = new FakeRecorder((_, _) => new HttpResponseMessage(HttpStatusCode.NotFound));
         using var api = NewApi(recorder);
 
@@ -56,7 +56,7 @@ public sealed class NvrApiLoginFailureTests
     }
 
     [Fact]
-    public async Task Una_pagina_al_posto_dei_dati_non_e_la_nostra_interfaccia()
+    public async Task A_page_instead_of_data_is_not_our_interface()
     {
         var recorder = new FakeRecorder((_, _) => new HttpResponseMessage(HttpStatusCode.OK)
         {
@@ -75,7 +75,7 @@ public sealed class NvrApiLoginFailureTests
     [InlineData("{\"Result\":null}")]
     [InlineData("[0]")]
     [InlineData("0")]
-    public async Task Una_risposta_di_accesso_di_forma_inattesa_e_un_accesso_fallito_non_un_errore(string body)
+    public async Task A_login_response_of_unexpected_shape_is_a_failed_login_not_an_error(string body)
     {
         var recorder = new FakeRecorder((_, _) => Json(body));
         using var api = NewApi(recorder);
@@ -85,9 +85,9 @@ public sealed class NvrApiLoginFailureTests
     }
 
     [Fact]
-    public async Task Un_registratore_che_non_risponde_viene_distinto()
+    public async Task A_recorder_that_does_not_answer_is_told_apart()
     {
-        var recorder = new FakeRecorder((_, _) => throw new HttpRequestException("connessione rifiutata"));
+        var recorder = new FakeRecorder((_, _) => throw new HttpRequestException("connection refused"));
         using var api = NewApi(recorder);
 
         var (success, message) = await api.TestConnectionAsync();
@@ -98,15 +98,15 @@ public sealed class NvrApiLoginFailureTests
     }
 
     [Fact]
-    public async Task Le_credenziali_rifiutate_vengono_distinte()
+    public async Task Refused_credentials_are_told_apart()
     {
-        // Sfida, poi ancora 401 con le credenziali
+        // Challenge, then 401 again with the credentials
         var refused = new FakeRecorder((_, n) => n == 1 ? Challenge() : new HttpResponseMessage(HttpStatusCode.Unauthorized));
         using var api = NewApi(refused);
         Assert.False((await api.TestConnectionAsync()).Success);
         Assert.Equal(NvrLoginFailure.WrongCredentials, api.LastLoginFailure);
 
-        // Sfida, poi risposta regolare che però dice di no
+        // Challenge, then a regular response that says no
         var denied = new FakeRecorder((_, n) => n == 1 ? Challenge() : Json("{\"Result\":-1,\"ErrorString\":\"password error\"}"));
         using var api2 = NewApi(denied);
         var (success, message) = await api2.TestConnectionAsync();
@@ -116,12 +116,12 @@ public sealed class NvrApiLoginFailureTests
     }
 
     [Fact]
-    public async Task La_ricerca_non_scambia_un_accesso_fallito_per_nessuna_registrazione()
+    public async Task The_search_does_not_mistake_a_failed_login_for_no_recordings()
     {
         var recorder = new FakeRecorder((_, _) => new HttpResponseMessage(HttpStatusCode.NotFound));
         using var api = NewApi(recorder);
 
-        // Nove canali = tre gruppi di richieste: l'accesso va tentato una volta sola
+        // Nine channels = three groups of requests: the login must be tried only once
         var ex = await Assert.ThrowsAsync<NvrUnavailableException>(() =>
             api.SearchRecordingsAsync(new DateOnly(2026, 11, 30), Enumerable.Range(1, 9)));
 
@@ -131,7 +131,7 @@ public sealed class NvrApiLoginFailureTests
     }
 
     [Fact]
-    public async Task Con_l_accesso_riuscito_un_giorno_senza_registrazioni_resta_un_elenco_vuoto()
+    public async Task With_a_successful_login_a_day_without_recordings_stays_an_empty_list()
     {
         var recorder = new FakeRecorder((request, n) => n switch
         {

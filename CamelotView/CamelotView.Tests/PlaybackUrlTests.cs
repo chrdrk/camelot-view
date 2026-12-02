@@ -8,7 +8,7 @@ public class PlaybackUrlTests
     private static readonly DateTime Stop = new(2026, 11, 27, 9, 5, 0);
 
     [Fact]
-    public void L_URL_veloce_cambia_solo_il_path()
+    public void The_fast_URL_changes_only_the_path()
     {
         var config = new AppConfig();
         var normal = config.GetPlaybackUrl(4, Start, Stop);
@@ -22,7 +22,7 @@ public class PlaybackUrlTests
     }
 
     [Fact]
-    public void Il_flusso_secondario_e_stream_1()
+    public void The_sub_stream_is_stream_1()
     {
         var config = new AppConfig();
         var main = config.GetFastPlaybackUrl(2, Start, Stop);
@@ -33,7 +33,7 @@ public class PlaybackUrlTests
     }
 
     [Fact]
-    public void Con_un_modello_di_URL_di_un_altro_produttore_il_modo_veloce_non_c_e()
+    public void With_a_URL_template_of_another_manufacturer_there_is_no_fast_mode()
     {
         var config = new AppConfig
         {
@@ -45,7 +45,7 @@ public class PlaybackUrlTests
     }
 
     [Fact]
-    public void Senza_il_parametro_stream_non_si_puo_chiedere_il_secondario()
+    public void Without_the_stream_parameter_the_sub_stream_cannot_be_requested()
     {
         var config = new AppConfig
         {

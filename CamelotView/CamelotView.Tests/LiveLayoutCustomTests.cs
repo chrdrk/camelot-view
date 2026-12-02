@@ -5,9 +5,9 @@ using CamelotView.ViewModels;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// La disposizione del dal vivo, terza parte: le personalizzate (scelta, avvio, scambi salvati
-/// nella personalizzata, vista singola e ritorno, fotografie), la barra e le scorciatoie, il
-/// ritorno dalla pagina «Disposizioni».
+/// The live view layout, part three: custom layouts (choice, start-up, swaps saved in the custom
+/// layout, single view and return, named layouts), the bar and the shortcuts, the return from
+/// the "Layouts" page.
 /// </summary>
 public class LiveLayoutCustomTests
 {
@@ -15,7 +15,7 @@ public class LiveLayoutCustomTests
 
     private static AppConfig Config(string current = "grid") => WithCustom(LiveLayoutViewModelTests.Config(current));
 
-    /// <summary>Le quattro telecamere di prova e una personalizzata 1 grande + 5 con CH3 grande, CH1 e CH2 piccole.</summary>
+    /// <summary>The four test cameras and a 1 large + 5 custom layout with CH3 large, CH1 and CH2 small.</summary>
     internal static AppConfig WithCustom(AppConfig config)
     {
         config.CustomLayouts.Add(new CustomLayout { Id = "k1", Name = "Cortile grande", Shape = "1+5", Channels = [3, 1, 2] });
@@ -24,10 +24,10 @@ public class LiveLayoutCustomTests
 
     private LiveLayoutViewModel Model(AppConfig config) => new(config, () => _saves++);
 
-    // ------------------------------------------------------------------ scelta e avvio
+    // ------------------------------------------------------------------ choice and start-up
 
     [Fact]
-    public void Una_personalizzata_scelta_dalla_barra_va_a_video_con_i_suoi_posti_e_si_riapre_all_avvio()
+    public void A_custom_layout_chosen_from_the_bar_goes_on_screen_with_its_slots_and_reopens_at_start_up()
     {
         var config = Config();
         var model = Model(config);
@@ -51,7 +51,7 @@ public class LiveLayoutCustomTests
     }
 
     [Fact]
-    public void La_personalizzata_già_a_video_non_cambia_niente()
+    public void The_custom_layout_already_on_screen_changes_nothing()
     {
         var model = Model(Config("custom:k1"));
         _saves = 0;
@@ -64,7 +64,7 @@ public class LiveLayoutCustomTests
     }
 
     [Fact]
-    public void All_avvio_una_personalizzata_che_non_c_è_più_lascia_la_griglia()
+    public void At_start_up_a_custom_layout_that_no_longer_exists_leaves_the_grid()
     {
         var model = Model(Config("custom:sparita"));
 
@@ -74,7 +74,7 @@ public class LiveLayoutCustomTests
     }
 
     [Fact]
-    public void Da_una_personalizzata_un_automatica_torna_a_video()
+    public void From_a_custom_layout_a_built_in_one_comes_back_on_screen()
     {
         var config = Config("custom:k1");
         var model = Model(config);
@@ -88,7 +88,7 @@ public class LiveLayoutCustomTests
     }
 
     [Fact]
-    public void Una_fotografia_si_sceglie_dalla_barra_per_chiave()
+    public void A_named_layout_is_chosen_from_the_bar_by_key()
     {
         var config = Config();
         var model = Model(config);
@@ -102,13 +102,13 @@ public class LiveLayoutCustomTests
     }
 
     [Fact]
-    public void Una_chiave_sconosciuta_non_cambia_niente()
+    public void An_unknown_key_changes_nothing()
     {
         Assert.Same(LayoutOutcome.Unchanged, Model(Config()).ChooseEntry("sconosciuta"));
     }
 
     [Fact]
-    public void Le_scorciatoie_scelgono_le_disposizioni_della_barra_nell_ordine()
+    public void Shortcuts_choose_the_layouts_of_the_bar_in_order()
     {
         var config = Config();
         config.LayoutBar = ["custom:k1", "focus"];
@@ -126,10 +126,10 @@ public class LiveLayoutCustomTests
         Assert.Equal("focus", model.ActiveKey);
     }
 
-    // ------------------------------------------------------------------ scambi
+    // ------------------------------------------------------------------ swaps
 
     [Fact]
-    public void In_una_personalizzata_due_posti_uguali_si_scambiano_spostando_solo_i_riquadri()
+    public void In_a_custom_layout_two_equal_slots_are_swapped_by_moving_only_the_tiles()
     {
         var config = Config("custom:k1");
         var model = Model(config);
@@ -139,12 +139,12 @@ public class LiveLayoutCustomTests
         Assert.Equal(new LayoutOutcome(true, LayoutRedraw.SwapTiles, "Scambiate: Ingresso <-> Cortile", 1, 2), outcome);
         Assert.Equal([3, 2, 1, null, null, null], config.CustomLayouts[0].Channels);
         Assert.Equal(1, _saves);
-        // Le posizioni delle automatiche non si toccano
+        // The positions of the built-in layouts are not touched
         Assert.Equal([0, 1, 2, 3], config.Cameras.Select(c => c.Position));
     }
 
     [Fact]
-    public void In_una_personalizzata_scambiare_con_il_posto_grande_ridisegna()
+    public void In_a_custom_layout_swapping_with_the_large_slot_redraws()
     {
         var config = Config("custom:k1");
         var model = Model(config);
@@ -154,7 +154,7 @@ public class LiveLayoutCustomTests
     }
 
     [Fact]
-    public void Con_una_telecamera_che_non_c_è_quella_prende_il_posto()
+    public void With_a_camera_that_is_not_there_that_camera_takes_the_slot()
     {
         var config = Config("custom:k1");
         var model = Model(config);
@@ -164,12 +164,12 @@ public class LiveLayoutCustomTests
     }
 
     [Fact]
-    public void In_una_personalizzata_uno_scambio_impossibile_o_bloccato_non_cambia_niente()
+    public void In_a_custom_layout_an_impossible_or_locked_swap_changes_nothing()
     {
         var config = Config("custom:k1");
         var model = Model(config);
 
-        Assert.Same(LayoutOutcome.Unchanged, model.Exchange(4, 1));     // CH4 non è a video
+        Assert.Same(LayoutOutcome.Unchanged, model.Exchange(4, 1));     // CH4 is not on screen
         Assert.Same(LayoutOutcome.Unchanged, model.Exchange(1, 1));
         Assert.Same(LayoutOutcome.Unchanged, model.Exchange(1, 9));
         model.SetLocked(true);
@@ -180,7 +180,7 @@ public class LiveLayoutCustomTests
     }
 
     [Fact]
-    public void In_una_personalizzata_si_scambia_con_tutte_le_telecamere_anche_nascoste()
+    public void In_a_custom_layout_swaps_are_offered_with_all_cameras_hidden_ones_included()
     {
         var config = Config();
         config.Cameras[3].Enabled = false;
@@ -191,10 +191,10 @@ public class LiveLayoutCustomTests
         Assert.Equal([1, 2, 3, 4], model.SwapCandidates.Select(c => c.Channel));
     }
 
-    // ------------------------------------------------------------------ vista singola
+    // ------------------------------------------------------------------ single view
 
     [Fact]
-    public void Dalla_personalizzata_il_doppio_clic_ingrandisce_e_il_secondo_ci_torna()
+    public void From_the_custom_layout_a_double_click_enlarges_and_the_second_goes_back_to_it()
     {
         var config = Config("custom:k1");
         var model = Model(config);
@@ -203,7 +203,7 @@ public class LiveLayoutCustomTests
         Assert.True(model.IsSingleView);
         Assert.Null(model.ActiveCustomId);
         Assert.Equal("custom:k1", config.Layout.ReturnLayout);
-        Assert.Equal("custom:k1", config.Layout.Current);           // all'avvio si riapre quella
+        Assert.Equal("custom:k1", config.Layout.Current);           // at start-up that one reopens
         Assert.Equal([2], model.BuildDefinition().Cells.Select(c => c.CameraChannel));
 
         model.ToggleSingleView(2);
@@ -215,7 +215,7 @@ public class LiveLayoutCustomTests
     }
 
     [Fact]
-    public void Dalla_personalizzata_il_pulsante_Singola_ricorda_e_il_doppio_clic_ci_torna()
+    public void From_the_custom_layout_the_Single_button_remembers_and_the_double_click_goes_back_to_it()
     {
         var config = Config("custom:k1");
         var model = Model(config);
@@ -229,7 +229,7 @@ public class LiveLayoutCustomTests
     }
 
     [Fact]
-    public void Una_personalizzata_eliminata_mentre_si_era_nella_vista_singola_lascia_la_griglia()
+    public void A_custom_layout_deleted_while_in_single_view_leaves_the_grid()
     {
         var config = Config("custom:k1");
         var model = Model(config);
@@ -244,7 +244,7 @@ public class LiveLayoutCustomTests
     }
 
     [Fact]
-    public void Chiuso_in_vista_singola_da_una_personalizzata_riparte_dalla_personalizzata()
+    public void Closed_in_single_view_from_a_custom_layout_restarts_from_the_custom_layout()
     {
         var config = Config("custom:k1");
         Model(config).ToggleSingleView(2);
@@ -255,10 +255,10 @@ public class LiveLayoutCustomTests
         Assert.Null(config.Layout.ReturnLayout);
     }
 
-    // ------------------------------------------------------------------ fotografie di una personalizzata
+    // ------------------------------------------------------------------ named layouts of a custom layout
 
     [Fact]
-    public void La_fotografia_di_una_personalizzata_la_rimette_a_video()
+    public void The_named_layout_of_a_custom_layout_puts_it_back_on_screen()
     {
         var config = Config("custom:k1");
         var model = Model(config);
@@ -274,7 +274,7 @@ public class LiveLayoutCustomTests
     }
 
     [Fact]
-    public void Tornando_dalla_vista_singola_si_riseleziona_la_fotografia_della_personalizzata()
+    public void Returning_from_single_view_reselects_the_named_layout_of_the_custom_layout()
     {
         var model = Model(Config("custom:k1"));
         model.SavePreset("Con il cortile");
@@ -287,7 +287,7 @@ public class LiveLayoutCustomTests
     }
 
     [Fact]
-    public void La_personalizzata_della_fotografia_a_video_scelta_dalla_barra_toglie_la_selezione()
+    public void The_custom_layout_of_the_named_layout_on_screen_chosen_from_the_bar_clears_the_selection()
     {
         var model = Model(Config("custom:k1"));
         model.SavePreset("Con il cortile");
@@ -298,7 +298,7 @@ public class LiveLayoutCustomTests
     }
 
     [Fact]
-    public void Una_fotografia_di_una_personalizzata_eliminata_ripiega_sulla_griglia()
+    public void A_named_layout_of_a_deleted_custom_layout_falls_back_to_the_grid()
     {
         var config = Config();
         config.LayoutPresets.Add(new LayoutPreset { Name = "Vecchia", LayoutType = "custom:sparita" });
@@ -311,10 +311,10 @@ public class LiveLayoutCustomTests
         Assert.Equal(LayoutType.Grid, model.Layout);
     }
 
-    // ------------------------------------------------------------------ ritorno dalla pagina «Disposizioni»
+    // ------------------------------------------------------------------ return from the "Layouts" page
 
     [Fact]
-    public void Tornando_al_dal_vivo_la_personalizzata_eliminata_lascia_la_griglia_e_si_salva()
+    public void Returning_to_live_view_a_deleted_custom_layout_leaves_the_grid_and_is_saved()
     {
         var config = Config("custom:k1");
         var model = Model(config);
@@ -329,7 +329,7 @@ public class LiveLayoutCustomTests
     }
 
     [Fact]
-    public void Tornando_al_dal_vivo_la_personalizzata_modificata_si_ridisegna_con_i_posti_nuovi()
+    public void Returning_to_live_view_a_changed_custom_layout_is_redrawn_with_the_new_slots()
     {
         var config = Config("custom:k1");
         var model = Model(config);

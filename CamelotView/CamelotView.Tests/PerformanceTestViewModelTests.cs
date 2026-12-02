@@ -7,15 +7,15 @@ using CamelotView.ViewModels;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// La prova prestazioni senza finestra: il modello con un orologio a mano, contatori inventati
-/// passati come farebbe il temporizzatore della finestra, e controlli dei flussi finti al posto
-/// delle sessioni RTSP. Le prove girano su un thread solo, come sull'interfaccia (<see cref="UiThread"/>).
+/// The performance test without a window: the model with a manual clock, invented counters
+/// passed as the window's timer would, and fake stream checks in place of the RTSP sessions.
+/// The tests run on a single thread, as on the interface (<see cref="UiThread"/>).
 /// </summary>
 public class PerformanceTestViewModelTests
 {
     private const string Gpu = "Scheda video: finta";
 
-    /// <summary>Un orologio che avanza solo quando lo dice la prova.</summary>
+    /// <summary>A clock that advances only when the test says so.</summary>
     internal sealed class ManualClock : TimeProvider
     {
         private long _ticks;
@@ -28,7 +28,7 @@ public class PerformanceTestViewModelTests
 
     internal static ContinuityResult WithJump() => new(true, null, 400, 20, 20, 1.0, [new ContinuityJump(8, 4)], 4, 0);
 
-    /// <summary>Le dipendenze finte: ricordano i controlli aperti, chiusi e il testo copiato.</summary>
+    /// <summary>The fake dependencies: they remember the checks opened, closed and the copied text.</summary>
     internal sealed class Fakes
     {
         public ManualClock Clock { get; } = new();
@@ -38,7 +38,7 @@ public class PerformanceTestViewModelTests
         public ConcurrentQueue<(string Url, double Seconds)> Probes { get; } = new();
         public int OpenProbes;
 
-        /// <summary>Se impostato, ogni controllo aspetta il via (o l'annullamento).</summary>
+        /// <summary>If set, every check waits for the go (or the cancellation).</summary>
         public ManualResetEventSlim? Gate { get; set; }
         public TaskCompletionSource ProbeReached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -93,9 +93,9 @@ public class PerformanceTestViewModelTests
     }
 
     /// <summary>
-    /// Attesa iniziale e primo tempo, un tic al secondo come il temporizzatore della finestra:
-    /// <paramref name="perSecond"/> dà i fotogrammi mostrati e persi di ogni flusso con contatori
-    /// (il canale 5 non ne ha). Restituisce il compito dell'ultimo tic, cioè il controllo dei flussi.
+    /// Initial wait and first half, one tick per second like the window's timer:
+    /// <paramref name="perSecond"/> gives the frames shown and lost of every stream with counters
+    /// (channel 5 has none). Returns the task of the last tick, that is the stream check.
     /// </summary>
     internal static Task RunFirstHalf(PerformanceTestViewModel model, ManualClock clock, Func<int, (int Shown, int Lost)> perSecond)
     {
@@ -129,7 +129,7 @@ public class PerformanceTestViewModelTests
     private static string Number(double value, string format) => value.ToString(format, CultureInfo.CurrentCulture);
 
     [Fact]
-    public void All_avvio_attende_i_flussi_e_non_ha_un_esito()
+    public void At_start_it_waits_for_the_streams_and_has_no_result()
     {
         var (_, model) = Open();
 
@@ -145,7 +145,7 @@ public class PerformanceTestViewModelTests
     }
 
     [Fact]
-    public void Dopo_dieci_secondi_misura_e_conta_alla_rovescia_su_tutti_e_due_i_tempi()
+    public void After_ten_seconds_it_measures_and_counts_down_over_both_halves()
     {
         var (fakes, model) = Open();
         var none = new Dictionary<int, StreamCounters>();
@@ -156,20 +156,20 @@ public class PerformanceTestViewModelTests
         Assert.Equal(PerformanceTestPhase.Measuring, model.Phase);
         Assert.True(model.IsSampling);
 
-        // Un tic senza tempo passato non conta
+        // A tick with no time elapsed does not count
         model.TickAsync(none);
         Assert.Equal("Attendo che i flussi siano a regime…", model.RemainingText);
 
         fakes.Clock.Advance(1);
         model.TickAsync(none);
         Assert.Equal("Carico del PC: restano 29 secondi", model.RemainingText);
-        // 4 telecamere = due gruppi di controllo: 30 s di misura su 30 + 2 × 20
+        // 4 cameras = two check groups: 30 s of measurement out of 30 + 2 × 20
         Assert.Equal(1.0 / 70, model.Progress, 6);
         Assert.Empty(fakes.Probes);
     }
 
     [Fact]
-    public void A_fine_misura_controlla_i_flussi_a_gruppi_di_tre_e_mostra_l_esito() => UiThread.Run(async () =>
+    public void At_the_end_of_the_measurement_it_checks_the_streams_in_groups_of_three_and_shows_the_result() => UiThread.Run(async () =>
     {
         var (fakes, model) = Open();
         fakes.Answers[fakes.Urls[2]] = WithJump();
@@ -183,7 +183,7 @@ public class PerformanceTestViewModelTests
         Assert.Equal("Flussi in arrivo: controllo Ingresso, Cortile, Retro", model.RemainingText);
         await fakes.ProbeReached.Task;
 
-        // La barra avanza con il tempo del controllo
+        // The bar advances with the time of the check
         fakes.Clock.Advance(10);
         for (int i = 0; i < 50 && model.Progress < 0.5; i++) await Task.Delay(100);
         Assert.Equal(40.0 / 70, model.Progress, 6);
@@ -191,7 +191,7 @@ public class PerformanceTestViewModelTests
         fakes.Gate.Set();
         await arrival;
 
-        // Primo gruppo: tre sessioni da 20 s; il secondo (Garage) non ha un flusso a video
+        // First group: three sessions of 20 s; the second (Garage) has no stream on screen
         Assert.Equal(fakes.Urls.Values.Order(StringComparer.Ordinal), fakes.Probes.Select(p => p.Url).Order(StringComparer.Ordinal));
         Assert.All(fakes.Probes, p => Assert.Equal(PerformanceTestViewModel.ContinuitySeconds, p.Seconds));
         Assert.Equal(0, fakes.OpenProbes);
@@ -216,7 +216,7 @@ public class PerformanceTestViewModelTests
         Assert.Equal(["principale", "secondario", "principale", "—"], rows.Select(r => r.Stream));
         Assert.Equal(new PerformanceStreamRow("Ingresso", "principale", Number(25, "0.0"), new TonedText("0%", TextTone.Primary), "0 s",
             new TonedText("completo", TextTone.Primary)), rows[0]);
-        // Flusso che arriva incompleto: i persi sono una conseguenza, in grigio
+        // Stream that arrives incomplete: the lost frames are a consequence, in gray
         Assert.Equal(TextTone.Muted, rows[1].Lost.Tone);
         Assert.Equal(new TonedText($"1 salto, mancano {Number(4, "0.#")} s", TextTone.Warning), rows[1].Received);
         Assert.Equal(new PerformanceStreamRow("Garage", "—", "non misurata", new TonedText("—", TextTone.Muted), "—",
@@ -224,7 +224,7 @@ public class PerformanceTestViewModelTests
     });
 
     [Fact]
-    public void Il_testo_da_copiare_ha_esito_flussi_scheda_video_e_flussi_ricevuti() => UiThread.Run(async () =>
+    public void The_text_to_copy_has_result_streams_graphics_card_and_received_streams() => UiThread.Run(async () =>
     {
         var (fakes, model) = Open();
         fakes.Answers[fakes.Urls[2]] = WithJump();
@@ -253,7 +253,7 @@ public class PerformanceTestViewModelTests
     });
 
     [Fact]
-    public void Un_PC_che_perde_fotogrammi_ha_l_esito_in_rosso() => UiThread.Run(async () =>
+    public void A_PC_that_loses_frames_has_the_result_in_red() => UiThread.Run(async () =>
     {
         var (fakes, model) = Open([(1, "Ingresso"), (3, "Retro")]);
 
@@ -266,38 +266,38 @@ public class PerformanceTestViewModelTests
     });
 
     [Fact]
-    public void Chiudendo_durante_il_controllo_dei_flussi_le_sessioni_si_chiudono_e_non_c_è_esito() => UiThread.Run(async () =>
+    public void Closing_during_the_stream_check_closes_the_sessions_and_gives_no_result() => UiThread.Run(async () =>
     {
         var (fakes, model) = Open();
         fakes.Gate = new ManualResetEventSlim(false);
 
         var arrival = RunFirstHalf(model, fakes.Clock, Regular);
         await fakes.ProbeReached.Task;
-        model.Dispose();                                        // la finestra si chiude
+        model.Dispose();                                        // the window closes
         await arrival;
 
         Assert.Equal(0, fakes.OpenProbes);
-        Assert.Equal(3, fakes.Probes.Count);                    // il secondo gruppo non parte
+        Assert.Equal(3, fakes.Probes.Count);                    // the second group does not start
         Assert.False(model.HasResult);
         Assert.Equal(TonedText.Empty, model.Verdict);
         Assert.Equal("", model.ResultText);
     });
 
     [Fact]
-    public void Chiudendo_durante_l_attesa_non_parte_nessun_controllo()
+    public void Closing_during_the_wait_starts_no_check()
     {
         var (fakes, model) = Open();
         for (int i = 0; i < 5; i++) model.TickAsync(new Dictionary<int, StreamCounters>());
 
         model.Dispose();
-        model.Dispose();                                        // una seconda chiusura non fa danni
+        model.Dispose();                                        // a second close does no harm
 
         Assert.Empty(fakes.Probes);
         Assert.False(model.HasResult);
     }
 
     [Fact]
-    public void Ripeti_riparte_da_capo_con_misure_nuove() => UiThread.Run(async () =>
+    public void Repeat_starts_over_with_new_measurements() => UiThread.Run(async () =>
     {
         var (fakes, model) = Open([(1, "Ingresso")]);
         await RunFirstHalf(model, fakes.Clock, _ => (21, 5));
@@ -314,7 +314,7 @@ public class PerformanceTestViewModelTests
         Assert.Equal("Attendo che i flussi siano a regime…", model.RemainingText);
         Assert.False(model.RepeatCommand.CanExecute(null));
 
-        // La seconda prova non porta con sé i fotogrammi persi della prima
+        // The second test does not carry over the lost frames of the first
         await RunFirstHalf(model, fakes.Clock, Regular);
         Assert.Equal(new TonedText("Questo PC regge senza scatti", TextTone.Success), model.Verdict);
         Assert.Equal(2, fakes.Probes.Count);

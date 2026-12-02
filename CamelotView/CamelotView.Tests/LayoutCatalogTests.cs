@@ -4,8 +4,8 @@ using CamelotView.Services;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// Le disposizioni sotto un solo nome: chiavi, elenco, barra del dal vivo, eliminazione, la
-/// geometria delle personalizzate e la forma più vicina a una disposizione calcolata.
+/// All layouts under one name: keys, list, live view bar, deletion, the geometry of custom
+/// layouts and the shape closest to a computed layout.
 /// </summary>
 public class LayoutCatalogTests
 {
@@ -19,7 +19,7 @@ public class LayoutCatalogTests
     }
 
     [Fact]
-    public void Le_chiavi_distinguono_le_tre_specie()
+    public void The_keys_tell_the_three_kinds_apart()
     {
         var config = Config();
 
@@ -37,14 +37,14 @@ public class LayoutCatalogTests
     }
 
     [Fact]
-    public void Le_automatiche_tengono_i_pulsanti_di_sempre_le_altre_un_identificativo_dalla_chiave()
+    public void Built_in_layouts_keep_their_usual_buttons_the_others_get_an_identifier_from_the_key()
     {
         Assert.Equal(["LayoutGridButton", "LayoutWideButton", "LayoutFocusButton", "LayoutFullscreenButton", "LayoutButton:custom:a1", "LayoutButton:custom:b2", "LayoutButton:preset:Notte"],
             LayoutCatalog.All(Config()).Select(e => e.ButtonId));
     }
 
     [Fact]
-    public void L_elenco_ha_le_automatiche_poi_le_personalizzate_poi_le_fotografie_per_nome()
+    public void The_list_has_the_built_in_layouts_then_the_custom_ones_then_the_named_ones_by_name()
     {
         var config = Config();
         config.LayoutPresets.Add(new LayoutPreset { Name = "alba" });
@@ -56,7 +56,7 @@ public class LayoutCatalogTests
     }
 
     [Fact]
-    public void Senza_una_scelta_la_barra_ha_le_quattro_automatiche()
+    public void Without_a_choice_the_bar_has_the_four_built_in_layouts()
     {
         var config = Config();
 
@@ -66,7 +66,7 @@ public class LayoutCatalogTests
     }
 
     [Fact]
-    public void La_barra_salta_le_chiavi_che_non_ci_sono_più_e_i_doppioni_e_ne_tiene_sei()
+    public void The_bar_skips_keys_that_no_longer_exist_and_duplicates_and_keeps_six()
     {
         var config = Config();
         config.LayoutPresets.Add(new LayoutPreset { Name = "Giorno" });
@@ -77,7 +77,7 @@ public class LayoutCatalogTests
     }
 
     [Fact]
-    public void Nella_barra_si_aggiunge_in_fondo_fino_a_sei_e_si_toglie()
+    public void The_bar_appends_at_the_end_up_to_six_and_removes()
     {
         var config = Config();
         config.LayoutPresets.Add(new LayoutPreset { Name = "Giorno" });
@@ -85,7 +85,7 @@ public class LayoutCatalogTests
         Assert.True(LayoutCatalog.SetInBar(config, "custom:a1", true));
         Assert.False(LayoutCatalog.SetInBar(config, "custom:a1", true));
         Assert.True(LayoutCatalog.SetInBar(config, "preset:notte", true));
-        Assert.False(LayoutCatalog.SetInBar(config, "custom:b2", true));        // piena
+        Assert.False(LayoutCatalog.SetInBar(config, "custom:b2", true));        // full
         Assert.False(LayoutCatalog.SetInBar(config, "custom:sparita", true));
         Assert.Equal(["grid", "wide", "focus", "fullscreen", "custom:a1", "preset:Notte"], config.LayoutBar);
 
@@ -96,7 +96,7 @@ public class LayoutCatalogTests
     }
 
     [Fact]
-    public void Nella_barra_si_sposta_avanti_e_indietro_entro_i_bordi()
+    public void The_bar_moves_forward_and_back_within_its_edges()
     {
         var config = Config();
 
@@ -106,11 +106,11 @@ public class LayoutCatalogTests
         Assert.Equal(["focus", "grid", "wide", "fullscreen"], config.LayoutBar);
         Assert.False(LayoutCatalog.Move(config, "focus", -1));
         Assert.False(LayoutCatalog.Move(config, "fullscreen", +1));
-        Assert.False(LayoutCatalog.Move(config, "custom:a1", -1));          // non sta nella barra
+        Assert.False(LayoutCatalog.Move(config, "custom:a1", -1));          // not in the bar
     }
 
     [Fact]
-    public void Si_eliminano_personalizzate_e_fotografie_anche_dalla_barra_le_automatiche_no()
+    public void Custom_and_named_layouts_are_deleted_also_from_the_bar_built_in_ones_are_not()
     {
         var config = Config();
         config.LayoutBar = ["grid", "custom:a1", "preset:Notte"];
@@ -126,7 +126,7 @@ public class LayoutCatalogTests
     }
 
     [Fact]
-    public void Una_personalizzata_mette_le_telecamere_nei_posti_e_una_ripetuta_solo_nel_primo()
+    public void A_custom_layout_puts_the_cameras_in_the_slots_and_a_repeated_one_only_in_the_first()
     {
         var layout = new CustomLayout { Name = "Doppia", Shape = "2x2", Channels = [3, 3, null, 1, 2] };
 
@@ -138,7 +138,7 @@ public class LayoutCatalogTests
     }
 
     [Fact]
-    public void Una_forma_sconosciuta_vale_due_per_due()
+    public void An_unknown_shape_counts_as_two_by_two()
     {
         var layout = new CustomLayout { Shape = "ritoccata", Channels = [1] };
 
@@ -147,7 +147,7 @@ public class LayoutCatalogTests
     }
 
     [Fact]
-    public void Le_miniature_mostrano_posti_grandi_e_posti_vuoti()
+    public void Thumbnails_show_large_slots_and_empty_slots()
     {
         var entry = LayoutCatalog.Find(Config(), "custom:b2")!;
 
@@ -159,7 +159,7 @@ public class LayoutCatalogTests
     }
 
     [Fact]
-    public void La_miniatura_di_una_fotografia_usa_le_posizioni_e_la_visibilità_fotografate()
+    public void The_thumbnail_of_a_named_layout_uses_the_captured_positions_and_visibility()
     {
         var config = Config();
         config.LayoutPresets[0] = new LayoutPreset { Name = "Due", LayoutType = "grid", Positions = { [1] = 0, [2] = 1, [3] = 2, [4] = 3 }, HiddenChannels = [3, 4] };
@@ -172,7 +172,7 @@ public class LayoutCatalogTests
     }
 
     [Fact]
-    public void La_fotografia_di_una_personalizzata_ha_la_sua_miniatura()
+    public void A_named_layout_of_a_custom_layout_has_its_thumbnail()
     {
         var config = Config();
         config.LayoutPresets[0].LayoutType = "custom:a1";
@@ -181,7 +181,7 @@ public class LayoutCatalogTests
     }
 
     [Fact]
-    public void I_nomi_si_confrontano_senza_maiuscole_e_un_nome_preso_riceve_un_numero()
+    public void Names_are_compared_ignoring_case_and_a_taken_name_gets_a_number()
     {
         var config = Config();
 
@@ -195,7 +195,7 @@ public class LayoutCatalogTests
     }
 
     [Fact]
-    public void Un_identificativo_nuovo_non_è_mai_già_usato()
+    public void A_new_identifier_is_never_already_used()
     {
         var config = Config();
         var id = LayoutCatalog.NewCustomId(config);
@@ -209,19 +209,19 @@ public class LayoutCatalogTests
     [InlineData("focus", "1+5")]
     [InlineData("grid", "2x2")]
     [InlineData("wide", "3x4")]
-    public void La_forma_più_vicina_a_un_automatica(string key, string shape)
+    public void The_shape_closest_to_a_built_in_layout(string key, string shape)
     {
         var config = Config();
         Assert.Equal(shape, LayoutCatalog.ShapeLike(LayoutCatalog.DefinitionOf(config, key)!).Id);
     }
 
     [Fact]
-    public void Con_tante_telecamere_la_forma_più_vicina_è_la_griglia_che_le_contiene()
+    public void With_many_cameras_the_closest_shape_is_the_grid_that_holds_them()
     {
         var nine = Enumerable.Range(1, 9).Select(i => new CameraConfig { Channel = i, Position = i }).ToList();
         Assert.Equal("3x3", LayoutCatalog.ShapeLike(LayoutDefinition.CreateGrid(nine)).Id);
 
-        // Dieci telecamere in griglia sono 3 righe per 4 colonne: la forma larga
+        // Ten cameras in a grid are 3 rows by 4 columns: the wide shape
         var ten = Enumerable.Range(1, 10).Select(i => new CameraConfig { Channel = i, Position = i }).ToList();
         Assert.Equal("3x4", LayoutCatalog.ShapeLike(LayoutDefinition.CreateGrid(ten)).Id);
         Assert.Equal("3x4", LayoutCatalog.ShapeLike(LayoutDefinition.CreateWide(ten)).Id);

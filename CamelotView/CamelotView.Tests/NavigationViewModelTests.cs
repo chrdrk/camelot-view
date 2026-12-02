@@ -2,17 +2,17 @@ using CamelotView.ViewModels;
 
 namespace CamelotView.Tests;
 
-/// <summary>La vista attiva della finestra principale e le regole per cambiarla.</summary>
+/// <summary>The active view of the main window and the rules for changing it.</summary>
 public class NavigationViewModelTests
 {
     [Fact]
-    public void Si_parte_dal_dal_vivo()
+    public void It_starts_from_live_view()
     {
         Assert.Equal(AppView.Live, new NavigationViewModel().CurrentView);
     }
 
     [Fact]
-    public void Un_cambio_dice_da_dove_si_esce_e_dove_si_entra()
+    public void A_change_says_where_it_leaves_from_and_where_it_enters()
     {
         var nav = new NavigationViewModel();
 
@@ -24,9 +24,9 @@ public class NavigationViewModelTests
     }
 
     [Fact]
-    public void La_vista_in_cui_si_è_già_non_cambia_niente()
+    public void The_view_already_active_changes_nothing()
     {
-        // È ciò che rende innocui gli eventi della barra laterale allineata dal codice
+        // This is what makes the events of the side bar aligned from code harmless
         var nav = new NavigationViewModel();
         Assert.Null(nav.Navigate(AppView.Live));
 
@@ -36,7 +36,7 @@ public class NavigationViewModelTests
     }
 
     [Fact]
-    public void Il_modello_avvisa_quando_cambia_la_vista()
+    public void The_model_announces_when_the_view_changes()
     {
         var nav = new NavigationViewModel();
         var changed = new List<string?>();
@@ -54,7 +54,7 @@ public class NavigationViewModelTests
     [InlineData(3, AppView.Settings)]
     [InlineData(4, AppView.Device)]
     [InlineData(5, AppView.Layouts)]
-    public void I_tasti_funzione_portano_alle_viste(int key, AppView expected)
+    public void Function_keys_lead_to_the_views(int key, AppView expected)
     {
         Assert.Equal(expected, NavigationViewModel.ViewForFunctionKey(key, fullscreen: false));
     }
@@ -65,7 +65,7 @@ public class NavigationViewModelTests
     [InlineData(3)]
     [InlineData(4)]
     [InlineData(5)]
-    public void A_tutto_schermo_i_tasti_funzione_non_cambiano_vista(int key)
+    public void In_full_screen_function_keys_do_not_change_view(int key)
     {
         Assert.Null(NavigationViewModel.ViewForFunctionKey(key, fullscreen: true));
     }
@@ -73,7 +73,7 @@ public class NavigationViewModelTests
     [Theory]
     [InlineData(0)]
     [InlineData(6)]
-    public void Gli_altri_tasti_non_portano_da_nessuna_parte(int key)
+    public void Other_keys_lead_nowhere(int key)
     {
         Assert.Null(NavigationViewModel.ViewForFunctionKey(key, fullscreen: false));
     }
@@ -83,7 +83,7 @@ public class NavigationViewModelTests
     [InlineData(AppView.Device)]
     [InlineData(AppView.Settings)]
     [InlineData(AppView.Layouts)]
-    public void Il_tutto_schermo_riporta_al_dal_vivo(AppView from)
+    public void Full_screen_brings_back_to_live_view(AppView from)
     {
         var nav = new NavigationViewModel();
         nav.Navigate(from);
@@ -92,13 +92,13 @@ public class NavigationViewModelTests
     }
 
     [Fact]
-    public void Dal_dal_vivo_il_tutto_schermo_non_cambia_vista()
+    public void From_live_view_full_screen_does_not_change_view()
     {
         Assert.Null(new NavigationViewModel().ViewForFullscreen());
     }
 
     [Fact]
-    public void Uscendo_dalle_impostazioni_si_torna_al_dal_vivo()
+    public void Leaving_settings_returns_to_live_view()
     {
         var nav = new NavigationViewModel();
         nav.Navigate(AppView.Settings);
@@ -107,7 +107,7 @@ public class NavigationViewModelTests
     }
 
     [Fact]
-    public void Ogni_vista_senza_video_ha_la_sua_scritta()
+    public void Every_view_without_video_has_its_caption()
     {
         Assert.Equal("Registrazioni: ricerca in sola lettura sull'NVR", NavigationViewModel.Caption(AppView.Recordings));
         Assert.Equal("Dispositivo: stato e configurazione dell'NVR in sola lettura", NavigationViewModel.Caption(AppView.Device));

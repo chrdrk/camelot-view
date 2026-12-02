@@ -4,8 +4,8 @@ using CamelotView.ViewModels;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// La disposizione del dal vivo, seconda parte: le disposizioni con nome (applicare, salvare con o
-/// senza conferma, eliminare), il blocco, gli scambi fra riquadri, il ritorno dalle Impostazioni.
+/// The live view layout, part two: named layouts (applying, saving with or without
+/// confirmation, deleting), the lock, the swaps between tiles, the return from Settings.
 /// </summary>
 public class LiveLayoutPresetsTests
 {
@@ -15,10 +15,10 @@ public class LiveLayoutPresetsTests
 
     private LiveLayoutViewModel Model(AppConfig config) => new(config, () => _saves++);
 
-    // ------------------------------------------------------------------ 3. disposizione con nome
+    // ------------------------------------------------------------------ 3. named layout
 
     [Fact]
-    public void Una_disposizione_con_nome_si_applica_dimentica_il_ritorno_e_resta_selezionata()
+    public void A_named_layout_is_applied_forgets_the_return_and_stays_selected()
     {
         var config = Config("grid", focus: 1);
         var model = Model(config);
@@ -44,12 +44,12 @@ public class LiveLayoutPresetsTests
     }
 
     [Fact]
-    public void Una_disposizione_con_la_principale_nascosta_ripiega_sulla_prima_visibile()
+    public void A_layout_with_the_main_camera_hidden_falls_back_to_the_first_visible_one()
     {
         var config = Config("focus", focus: 2);
         var model = Model(config);
         config.Cameras[1].Enabled = false;
-        model.SavePreset("Senza cortile");      // salvata con la principale nascosta
+        model.SavePreset("Senza cortile");      // saved with the main camera hidden
 
         model.SelectPreset(null);
         config.Cameras[1].Enabled = true;
@@ -59,7 +59,7 @@ public class LiveLayoutPresetsTests
     }
 
     [Fact]
-    public void La_disposizione_già_selezionata_e_il_segnaposto_ripetuto_non_cambiano_niente()
+    public void The_layout_already_selected_and_the_repeated_placeholder_change_nothing()
     {
         var model = Model(Config());
         model.SavePreset("Giorno");
@@ -74,7 +74,7 @@ public class LiveLayoutPresetsTests
     }
 
     [Fact]
-    public void Una_disposizione_che_non_c_è_più_non_si_applica()
+    public void A_layout_that_no_longer_exists_is_not_applied()
     {
         var model = Model(Config("wide"));
 
@@ -86,7 +86,7 @@ public class LiveLayoutPresetsTests
     }
 
     [Fact]
-    public void Salvare_un_nome_nuovo_lo_seleziona_senza_chiedere()
+    public void Saving_a_new_name_selects_it_without_asking()
     {
         var config = Config("focus", focus: 3);
         var model = Model(config);
@@ -103,11 +103,11 @@ public class LiveLayoutPresetsTests
     }
 
     [Fact]
-    public void Salvare_con_il_nome_di_un_altra_disposizione_chiede_conferma_quella_selezionata_no()
+    public void Saving_with_the_name_of_another_layout_asks_for_confirmation_the_selected_one_does_not()
     {
         var model = Model(Config());
         model.SavePreset("Giorno");
-        model.SavePreset("Notte");                       // selezionata: Notte
+        model.SavePreset("Notte");                       // selected: Notte
 
         Assert.Equal(new PresetSavePlan("giorno", "Giorno"), model.PlanPresetSave("giorno"));
         Assert.Equal(new PresetSavePlan("NOTTE", null), model.PlanPresetSave("NOTTE"));
@@ -117,7 +117,7 @@ public class LiveLayoutPresetsTests
     }
 
     [Fact]
-    public void Sovrascrivere_tiene_il_nome_com_era_scritto()
+    public void Overwriting_keeps_the_name_as_it_was_written()
     {
         var config = Config();
         var model = Model(config);
@@ -130,7 +130,7 @@ public class LiveLayoutPresetsTests
     }
 
     [Fact]
-    public void Eliminata_nella_pagina_tornando_al_dal_vivo_non_è_più_selezionata()
+    public void Deleted_in_the_page_it_is_no_longer_selected_on_returning_to_live_view()
     {
         var config = Config();
         var model = Model(config);
@@ -148,7 +148,7 @@ public class LiveLayoutPresetsTests
     }
 
     [Fact]
-    public void Tornando_al_dal_vivo_la_selezione_che_c_è_ancora_resta()
+    public void Returning_to_live_view_a_selection_that_still_exists_stays()
     {
         var model = Model(Config());
         model.SavePreset("Giorno");
@@ -157,10 +157,10 @@ public class LiveLayoutPresetsTests
         Assert.Equal("Giorno", model.ActivePresetName);
     }
 
-    // ------------------------------------------------------------------ blocco e scambi
+    // ------------------------------------------------------------------ lock and swaps
 
     [Fact]
-    public void Il_blocco_si_salva_e_cambia_il_pulsante()
+    public void The_lock_is_saved_and_changes_the_button()
     {
         var config = Config();
         var model = Model(config);
@@ -177,7 +177,7 @@ public class LiveLayoutPresetsTests
     }
 
     [Fact]
-    public void A_disposizione_bloccata_gli_scambi_non_avvengono()
+    public void With_the_layout_locked_swaps_do_not_happen()
     {
         var config = Config();
         var model = Model(config);
@@ -188,7 +188,7 @@ public class LiveLayoutPresetsTests
     }
 
     [Fact]
-    public void In_griglia_lo_scambio_sposta_solo_i_due_riquadri_e_deseleziona()
+    public void In_the_grid_a_swap_moves_only_the_two_tiles_and_deselects()
     {
         var config = Config("grid");
         var model = Model(config);
@@ -202,7 +202,7 @@ public class LiveLayoutPresetsTests
     }
 
     [Fact]
-    public void Con_una_principale_scambiare_con_lei_la_cambia_e_si_ridisegna()
+    public void With_a_main_camera_swapping_with_it_changes_it_and_redraws()
     {
         var config = Config("focus", focus: 1);
         var model = Model(config);
@@ -214,7 +214,7 @@ public class LiveLayoutPresetsTests
     }
 
     [Fact]
-    public void Uno_scambio_con_una_telecamera_sconosciuta_non_cambia_niente()
+    public void A_swap_with_an_unknown_camera_changes_nothing()
     {
         var model = Model(Config());
         _saves = 0;
@@ -223,10 +223,10 @@ public class LiveLayoutPresetsTests
         Assert.Equal(0, _saves);
     }
 
-    // ------------------------------------------------------------------ impostazioni
+    // ------------------------------------------------------------------ settings
 
     [Fact]
-    public void Salvate_le_impostazioni_la_disposizione_con_nome_si_deseleziona_e_la_principale_si_rivede()
+    public void After_saving_the_settings_the_named_layout_is_deselected_and_the_main_camera_is_revised()
     {
         var config = Config("focus", focus: 2);
         var model = Model(config);

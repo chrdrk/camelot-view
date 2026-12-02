@@ -10,18 +10,18 @@ using static CamelotView.Tests.BindingErrorTests;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// La pagina «Disposizioni» vera, creata su un thread STA con il tema del programma: nessun errore
-/// nei collegamenti ai dati e controlli legati al modello. Solo gesti che non aprono finestre
-/// (niente «Elimina» né «Salva la disposizione a video»). Nella collezione di
-/// <see cref="BindingErrorTests"/>: l'applicazione WPF è una sola e le prove che la usano non
-/// girano in parallelo.
+/// The real "Layouts" page, created on an STA thread with the program's theme: no data binding
+/// errors and controls bound to the model. Only gestures that open no windows (no "Delete" nor
+/// "Save the layout on screen"). In the collection of
+/// <see cref="BindingErrorTests"/>: there is only one WPF application and the tests that use it
+/// do not run in parallel.
 /// </summary>
 [Collection(WpfApplication)]
 public class LayoutsViewBindingTests
 {
     private int _saves;
 
-    /// <summary>La pagina con il suo modello sulla configurazione di prova, misurata dopo ogni gesto di <paramref name="gestures"/>.</summary>
+    /// <summary>The page with its model on the test configuration, measured after every gesture of <paramref name="gestures"/>.</summary>
     private LayoutsView OpenPage(AppConfig config, out List<string> errors, params Action<LayoutsView>[] gestures)
     {
         UseTheme();
@@ -49,12 +49,12 @@ public class LayoutsViewBindingTests
     }
 
     [Fact]
-    public void L_elenco_non_ha_collegamenti_sbagliati_e_la_spunta_scrive_nella_barra() => UiThread.RunSta(() =>
+    public void The_list_has_no_wrong_bindings_and_the_check_box_writes_to_the_bar() => UiThread.RunSta(() =>
     {
         var config = LayoutCatalogTests.Config();
         var view = OpenPage(config, out var errors,
-            v => Named<ListBox>(v, "LayoutList").SelectedIndex = 4,     // la personalizzata «Cancello»: l'editor
-            v => Named<ListBox>(v, "LayoutList").SelectedIndex = 0);    // la griglia: la spiegazione
+            v => Named<ListBox>(v, "LayoutList").SelectedIndex = 4,     // the custom layout "Cancello": the editor
+            v => Named<ListBox>(v, "LayoutList").SelectedIndex = 0);    // the grid: the explanation
 
         Assert.Empty(errors);
         var model = view.Model!;
@@ -65,7 +65,7 @@ public class LayoutsViewBindingTests
         Assert.Equal(Visibility.Collapsed, Named<Border>(view, "EditorPanel").Visibility);
         Assert.Equal(model.SelectedInfo, Named<TextBlock>(view, "SelectedInfoText").Text);
 
-        // La spunta «Nella barra» di una riga scrive nella barra del file
+        // The "In the bar" check box of a row writes to the bar in the file
         var row = (FrameworkElement)list.ItemContainerGenerator.ContainerFromItem(model.Entries.Single(e => e.Key == "custom:a1"));
         Assert.Equal("LayoutItem:custom:a1", AutomationProperties.GetAutomationId(row));
         var inBar = Assert.Single(Descendants<CheckBox>(row));
@@ -77,7 +77,7 @@ public class LayoutsViewBindingTests
     });
 
     [Fact]
-    public void L_editor_non_ha_collegamenti_sbagliati_e_lega_forma_e_posti_al_modello() => UiThread.RunSta(() =>
+    public void The_editor_has_no_wrong_bindings_and_binds_shape_and_slots_to_the_model() => UiThread.RunSta(() =>
     {
         var config = LayoutCatalogTests.Config();
         var view = OpenPage(config, out var errors, v => Named<Button>(v, "NewLayoutButton").Command.Execute(null));
@@ -92,7 +92,7 @@ public class LayoutsViewBindingTests
         Assert.Equal(editor.SelectedNormalShape, Named<ListBox>(view, "NormalShapesList").SelectedItem);
         Assert.Equal(4, Named<ItemsControl>(view, "SlotGrid").Items.Count);
 
-        // Ciò che si sceglie nei controlli arriva al modello
+        // What is chosen in the controls reaches the model
         Named<TextBox>(view, "LayoutNameBox").Text = "Dai controlli";
         Assert.Equal("Dai controlli", editor.Name);
         Named<ListBox>(view, "WideShapesList").SelectedIndex = 0;
@@ -112,7 +112,7 @@ public class LayoutsViewBindingTests
         Assert.Equal(1, _saves);
     });
 
-    /// <summary>I controlli di quel tipo dentro un elemento, dopo la misura.</summary>
+    /// <summary>The controls of that type inside an element, after measuring.</summary>
     private static List<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {
         var found = new List<T>();

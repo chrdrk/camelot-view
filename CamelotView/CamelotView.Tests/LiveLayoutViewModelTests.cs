@@ -4,9 +4,9 @@ using CamelotView.ViewModels;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// La disposizione del dal vivo: i modi di cambiarla (pulsante, doppio clic, ritorno dalla vista
-/// singola) con i loro effetti diversi, il recupero all'avvio, e gli eventi dei controlli allineati
-/// che non devono cambiare niente. Disposizioni con nome, blocco e scambi: LiveLayoutPresetsTests.
+/// The live view layout: the ways to change it (button, double click, return from single view)
+/// with their different effects, the recovery at start-up, and the events of the aligned controls
+/// that must change nothing. Named layouts, lock and swaps: LiveLayoutPresetsTests.
 /// </summary>
 public class LiveLayoutViewModelTests
 {
@@ -31,7 +31,7 @@ public class LiveLayoutViewModelTests
 
     private LiveLayoutViewModel Model(AppConfig config) => new(config, () => _saves++);
 
-    // ------------------------------------------------------------------ avvio
+    // ------------------------------------------------------------------ start-up
 
     [Theory]
     [InlineData("grid", LayoutType.Grid)]
@@ -41,13 +41,13 @@ public class LiveLayoutViewModelTests
     [InlineData("focus", LayoutType.Focus)]
     [InlineData("fullscreen", LayoutType.Fullscreen)]
     [InlineData("sconosciuta", LayoutType.Grid)]
-    public void All_avvio_la_disposizione_è_quella_salvata_anche_con_i_nomi_storici(string saved, LayoutType expected)
+    public void At_start_up_the_layout_is_the_saved_one_also_with_the_historical_names(string saved, LayoutType expected)
     {
         Assert.Equal(expected, Model(Config(saved)).Layout);
     }
 
     [Fact]
-    public void All_avvio_valgono_il_blocco_salvato_e_nessuna_disposizione_con_nome()
+    public void At_start_up_the_saved_lock_applies_and_no_named_layout()
     {
         var config = Config();
         config.Layout.Locked = true;
@@ -62,9 +62,9 @@ public class LiveLayoutViewModelTests
     }
 
     [Fact]
-    public void Chiuso_in_vista_singola_dal_doppio_clic_riparte_dalla_disposizione_di_prima_con_la_sua_principale()
+    public void Closed_in_single_view_from_a_double_click_restarts_from_the_previous_layout_with_its_main_camera()
     {
-        // Il doppio clic non tocca Layout.Current: resta «focus», con il ricordo della vista singola
+        // The double click does not touch Layout.Current: it stays "focus", with the single view memory
         var config = Config("focus", focus: 3);
         config.Layout.ReturnLayout = "focus";
         config.Layout.ReturnFocusCamera = 2;
@@ -78,7 +78,7 @@ public class LiveLayoutViewModelTests
     }
 
     [Fact]
-    public void Il_recupero_non_restituisce_una_principale_che_non_esiste_più()
+    public void The_recovery_does_not_restore_a_main_camera_that_no_longer_exists()
     {
         var config = Config("grid", focus: 3);
         config.Layout.ReturnLayout = "grid";
@@ -91,7 +91,7 @@ public class LiveLayoutViewModelTests
     }
 
     [Fact]
-    public void Chiuso_nella_vista_singola_scelta_dal_pulsante_riparte_lì_e_tiene_il_ricordo()
+    public void Closed_in_the_single_view_chosen_from_the_button_restarts_there_and_keeps_the_memory()
     {
         var config = Config("fullscreen", focus: 3);
         config.Layout.ReturnLayout = "wide";
@@ -105,7 +105,7 @@ public class LiveLayoutViewModelTests
     }
 
     [Fact]
-    public void La_principale_nascosta_ripiega_sulla_prima_visibile_in_ordine_di_posizione()
+    public void A_hidden_main_camera_falls_back_to_the_first_visible_one_in_position_order()
     {
         var config = Config(focus: 1);
         config.Cameras[0].Enabled = false;
@@ -120,13 +120,13 @@ public class LiveLayoutViewModelTests
         Assert.Equal("CH3: Garage", model.FocusChoices[0].Label);
     }
 
-    // ------------------------------------------------------------------ 1. pulsante
+    // ------------------------------------------------------------------ 1. button
 
     [Fact]
-    public void Il_pulsante_cambia_disposizione_la_salva_per_il_riavvio_e_dimentica_il_ritorno()
+    public void The_button_changes_layout_saves_it_for_the_restart_and_forgets_the_return()
     {
         var config = Config("focus");
-        config.Layout.ReturnLayout = "grid";     // ricordo rimasto da una vista singola scelta dal pulsante
+        config.Layout.ReturnLayout = "grid";     // memory left from a single view chosen from the button
         config.Layout.ReturnFocusCamera = 2;
         var model = Model(config);
         _saves = 0;
@@ -142,7 +142,7 @@ public class LiveLayoutViewModelTests
     }
 
     [Fact]
-    public void Il_pulsante_della_vista_singola_ricorda_da_dove_si_viene()
+    public void The_single_view_button_remembers_where_it_came_from()
     {
         var config = Config("focus", focus: 2);
         var model = Model(config);
@@ -155,7 +155,7 @@ public class LiveLayoutViewModelTests
     }
 
     [Fact]
-    public void Il_pulsante_deseleziona_la_disposizione_con_nome()
+    public void The_button_deselects_the_named_layout()
     {
         var config = Config();
         var model = Model(config);
@@ -168,7 +168,7 @@ public class LiveLayoutViewModelTests
     }
 
     [Fact]
-    public void Il_pulsante_della_disposizione_già_a_video_non_cambia_niente()
+    public void The_button_of_the_layout_already_on_screen_changes_nothing()
     {
         var model = Model(Config("wide"));
         _saves = 0;
@@ -177,10 +177,10 @@ public class LiveLayoutViewModelTests
         Assert.Equal(0, _saves);
     }
 
-    // ------------------------------------------------------------------ elenco «Telecamera»
+    // ------------------------------------------------------------------ "Camera" list
 
     [Fact]
-    public void Cambiare_la_principale_ridisegna_solo_dove_si_vede_e_deseleziona()
+    public void Changing_the_main_camera_redraws_only_where_it_shows_and_deselects()
     {
         var config = Config("focus", focus: 1);
         var model = Model(config);
@@ -198,7 +198,7 @@ public class LiveLayoutViewModelTests
     }
 
     [Fact]
-    public void Cambiare_la_principale_in_vista_singola_tiene_il_ricordo()
+    public void Changing_the_main_camera_in_single_view_keeps_the_memory()
     {
         var config = Config("grid", focus: 1);
         var model = Model(config);
@@ -210,10 +210,10 @@ public class LiveLayoutViewModelTests
         Assert.Equal(1, config.Layout.ReturnFocusCamera);
     }
 
-    // ------------------------------------------------------------------ 2. doppio clic e 4. ritorno
+    // ------------------------------------------------------------------ 2. double click and 4. return
 
     [Fact]
-    public void Il_doppio_clic_ingrandisce_ricorda_e_non_tocca_la_disposizione_da_riaprire()
+    public void The_double_click_enlarges_remembers_and_does_not_touch_the_layout_to_reopen()
     {
         var config = Config("focus", focus: 1);
         var model = Model(config);
@@ -231,7 +231,7 @@ public class LiveLayoutViewModelTests
     }
 
     [Fact]
-    public void Il_doppio_clic_deseleziona_la_disposizione_con_nome_ma_la_ricorda()
+    public void The_double_click_deselects_the_named_layout_but_remembers_it()
     {
         var config = Config("focus", focus: 1);
         var model = Model(config);
@@ -243,7 +243,7 @@ public class LiveLayoutViewModelTests
     }
 
     [Fact]
-    public void Il_secondo_doppio_clic_torna_alla_disposizione_di_prima_con_la_sua_principale()
+    public void The_second_double_click_returns_to_the_previous_layout_with_its_main_camera()
     {
         var config = Config("wide", focus: 2);
         var model = Model(config);
@@ -261,7 +261,7 @@ public class LiveLayoutViewModelTests
     }
 
     [Fact]
-    public void Tornando_si_riseleziona_la_disposizione_con_nome_se_a_video_c_è_ancora_quella()
+    public void Returning_reselects_the_named_layout_if_it_is_still_the_one_on_screen()
     {
         var config = Config("focus", focus: 2);
         var model = Model(config);
@@ -275,13 +275,13 @@ public class LiveLayoutViewModelTests
     }
 
     [Fact]
-    public void Tornando_non_si_riseleziona_la_disposizione_con_nome_se_nel_frattempo_è_cambiato_qualcosa()
+    public void Returning_does_not_reselect_the_named_layout_if_something_changed_in_the_meantime()
     {
         var config = Config("focus", focus: 2);
         var model = Model(config);
         model.SavePreset("Giorno");
         model.ToggleSingleView(3);
-        config.Cameras[3].Enabled = false;      // nascosta dalle impostazioni durante la vista singola
+        config.Cameras[3].Enabled = false;      // hidden from the settings during the single view
 
         model.ToggleSingleView(3);
 
@@ -289,7 +289,7 @@ public class LiveLayoutViewModelTests
     }
 
     [Fact]
-    public void La_principale_di_prima_nascosta_nel_frattempo_non_torna()
+    public void The_previous_main_camera_hidden_in_the_meantime_does_not_come_back()
     {
         var config = Config("focus", focus: 2);
         var model = Model(config);
@@ -299,13 +299,13 @@ public class LiveLayoutViewModelTests
         model.ToggleSingleView(3);
 
         Assert.Equal(LayoutType.Focus, model.Layout);
-        Assert.Equal(3, config.Layout.FocusCamera);     // resta quella ingrandita, che è visibile
+        Assert.Equal(3, config.Layout.FocusCamera);     // the enlarged one stays, which is visible
     }
 
     [Fact]
-    public void Senza_ricordo_dalla_vista_singola_si_torna_alla_griglia()
+    public void Without_memory_single_view_returns_to_the_grid()
     {
-        // Programma avviato già in vista singola, senza ricordo
+        // Program started already in single view, without memory
         var config = Config("fullscreen", focus: 3);
         var model = Model(config);
 
@@ -317,7 +317,7 @@ public class LiveLayoutViewModelTests
     }
 
     [Fact]
-    public void Dopo_una_disposizione_scelta_a_mano_il_doppio_clic_ingrandisce_invece_di_tornare()
+    public void After_a_layout_chosen_by_hand_the_double_click_enlarges_instead_of_returning()
     {
         var config = Config("grid", focus: 1);
         var model = Model(config);
@@ -331,13 +331,13 @@ public class LiveLayoutViewModelTests
     }
 
     [Fact]
-    public void Un_secondo_ingresso_in_vista_singola_non_sovrascrive_il_ricordo()
+    public void A_second_entry_into_single_view_does_not_overwrite_the_memory()
     {
         var config = Config("wide", focus: 1);
         var model = Model(config);
         model.ToggleSingleView(2);
 
-        model.ChooseLayout(LayoutType.Fullscreen);     // già lì: nessun effetto
+        model.ChooseLayout(LayoutType.Fullscreen);     // already there: no effect
         model.ChooseFocusCamera(3);
 
         Assert.Equal("wide", config.Layout.ReturnLayout);
@@ -345,10 +345,10 @@ public class LiveLayoutViewModelTests
     }
 
     [Fact]
-    public void Tornando_da_una_vista_singola_richiamata_per_nome_l_elenco_torna_sul_segnaposto()
+    public void Returning_from_a_single_view_recalled_by_name_the_list_goes_back_to_the_placeholder()
     {
-        // Difetto del codice di prima: la disposizione con nome restava selezionata anche se a video
-        // c'era la griglia
+        // Defect of the previous code: the named layout stayed selected even though the grid was
+        // on screen
         var config = Config("grid", focus: 1);
         var model = Model(config);
         model.ChooseLayout(LayoutType.Fullscreen);
@@ -364,13 +364,13 @@ public class LiveLayoutViewModelTests
         Assert.Null(model.ActivePresetName);
     }
 
-    // ------------------------------------------------------------------ al posto delle guardie
+    // ------------------------------------------------------------------ instead of the guards
 
     [Fact]
-    public void Gli_eventi_dei_controlli_allineati_dopo_un_doppio_clic_non_cambiano_niente()
+    public void The_events_of_the_controls_aligned_after_a_double_click_change_nothing()
     {
-        // Dopo il doppio clic la finestra seleziona «Singola», la telecamera e il segnaposto:
-        // i loro eventi tornano qui e non devono ridisegnare né toccare il ricordo
+        // After the double click the window selects "Single", the camera and the placeholder:
+        // their events come back here and must neither redraw nor touch the memory
         var config = Config("focus", focus: 1);
         var model = Model(config);
         model.SavePreset("Giorno");
@@ -385,13 +385,13 @@ public class LiveLayoutViewModelTests
         Assert.Equal("focus", config.Layout.Current);
         Assert.Equal("focus", config.Layout.ReturnLayout);
 
-        // e il ritorno trova ancora la disposizione con nome da riselezionare
+        // and the return still finds the named layout to reselect
         model.ToggleSingleView(3);
         Assert.Equal("Giorno", model.ActivePresetName);
     }
 
     [Fact]
-    public void Gli_eventi_dei_controlli_allineati_dopo_una_disposizione_con_nome_non_la_deselezionano()
+    public void The_events_of_the_controls_aligned_after_a_named_layout_do_not_deselect_it()
     {
         var config = Config("grid", focus: 1);
         var model = Model(config);
@@ -402,20 +402,20 @@ public class LiveLayoutViewModelTests
 
         model.SelectPreset("Sera");
 
-        // La barra seleziona il pulsante della disposizione con nome: il suo evento non cambia niente
+        // The bar selects the button of the named layout: its event changes nothing
         Assert.Same(LayoutOutcome.Unchanged, model.ChooseEntry(model.ActiveKey));
         Assert.Same(LayoutOutcome.Unchanged, model.ChooseFocusCamera(2));
         Assert.Same(LayoutOutcome.Unchanged, model.SelectPreset("Sera"));
         Assert.Equal("Sera", model.ActivePresetName);
 
-        // Il pulsante dell'automatica che le sta sotto, scelto dall'utente, la deseleziona senza ridisegnare
+        // The button of the built-in layout underneath it, chosen by the user, deselects it without redrawing
         Assert.Equal(LayoutOutcome.StateOnly(), model.ChooseLayout(LayoutType.Focus));
         Assert.Null(model.ActivePresetName);
         Assert.Equal("focus", model.ActiveKey);
     }
 
     [Fact]
-    public void Il_modello_avvisa_dei_cambi_per_i_collegamenti_futuri()
+    public void The_model_announces_changes_for_future_bindings()
     {
         var model = Model(Config("grid"));
         var changed = new List<string?>();

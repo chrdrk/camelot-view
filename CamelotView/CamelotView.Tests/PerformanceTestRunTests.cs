@@ -3,17 +3,17 @@ using CamelotView.Services;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// La valutazione della prova prestazioni, su letture inventate: un PC che regge, uno con il
-/// processore saturo, uno che perde fotogrammi senza processore saturo, e i casi in cui i
-/// dati non arrivano proprio (telecamera, registratore o rete), che non vanno addebitati al PC.
+/// The evaluation of the performance test, on invented readings: a PC that copes, one with the
+/// processor saturated, one that loses frames without a saturated processor, and the cases where
+/// the data does not arrive at all (camera, recorder or network), which must not be blamed on the PC.
 /// </summary>
 public class PerformanceTestRunTests
 {
     private const long UsualBytes = 500_000;
 
     /// <summary>
-    /// Simula <paramref name="seconds"/> letture di un secondo. <paramref name="perSecond"/> dà
-    /// fotogrammi mostrati e persi; <paramref name="bytes"/> i byte arrivati (di norma regolari).
+    /// Simulates <paramref name="seconds"/> readings of one second. <paramref name="perSecond"/> gives
+    /// frames shown and lost; <paramref name="bytes"/> the bytes arrived (regular by default).
     /// </summary>
     private static PerformanceReport Run(int seconds, Func<int, int, (int Shown, int Lost)> perSecond, int channels = 2,
         double systemCpu = 20, double freeMemory = 50, Func<int, int, long>? bytes = null)
@@ -40,9 +40,9 @@ public class PerformanceTestRunTests
     }
 
     [Fact]
-    public void Flussi_regolari_e_PC_scarico_danno_esito_buono()
+    public void Regular_streams_and_an_idle_PC_give_a_good_result()
     {
-        // I contatori di LibVLC oscillano di qualche fotogramma da un secondo all'altro
+        // The LibVLC counters swing by a few frames from one second to the next
         var report = Run(30, (c, s) => (s % 2 == 0 ? 27 : 23, 0));
 
         Assert.Equal(PerformanceLevel.Good, report.Level);
@@ -52,7 +52,7 @@ public class PerformanceTestRunTests
     }
 
     [Fact]
-    public void Fotogrammi_persi_con_processore_saturo_danno_esito_insufficiente_e_indicano_il_processore()
+    public void Lost_frames_with_a_saturated_processor_give_an_insufficient_result_and_point_to_the_processor()
     {
         var report = Run(30, (c, s) => (21, 5), systemCpu: 96);
 
@@ -62,7 +62,7 @@ public class PerformanceTestRunTests
     }
 
     [Fact]
-    public void Fotogrammi_persi_senza_processore_saturo_indicano_la_scheda_video()
+    public void Lost_frames_without_a_saturated_processor_point_to_the_graphics_card()
     {
         var report = Run(30, (c, s) => (22, 3), systemCpu: 30);
 
@@ -71,9 +71,9 @@ public class PerformanceTestRunTests
     }
 
     [Fact]
-    public void Scatti_con_i_dati_che_arrivano_regolari_sono_a_carico_del_PC_anche_senza_fotogrammi_persi()
+    public void Stutters_with_data_arriving_regularly_are_blamed_on_the_PC_even_without_lost_frames()
     {
-        // Un secondo su tre a video va un terzo dei fotogrammi, ma dalla rete arriva tutto
+        // One second in three only a third of the frames reach the screen, but everything arrives from the network
         var report = Run(30, (c, s) => (s % 3 == 0 ? 8 : 25, 0));
 
         Assert.Equal(PerformanceLevel.Insufficient, report.Level);
@@ -82,10 +82,10 @@ public class PerformanceTestRunTests
     }
 
     [Fact]
-    public void Una_sola_telecamera_che_perde_fotogrammi_fra_tante_regolari_non_e_colpa_del_PC()
+    public void A_single_camera_losing_frames_among_many_regular_ones_is_not_the_PC_s_fault()
     {
-        // Sei telecamere, processore scarico: solo la seconda perde il 5% (come una telecamera
-        // con il flusso irregolare). Un PC in affanno li perderebbe su tutte
+        // Six cameras, idle processor: only the second loses 5% (like a camera with an
+        // irregular stream). A struggling PC would lose them on all of them
         var report = Run(30, (c, s) => c == 1 ? (20, s % 2 == 0 ? 2 : 0) : (25, 0), channels: 6, systemCpu: 12);
 
         Assert.Equal(PerformanceLevel.Good, report.Level);
@@ -94,10 +94,10 @@ public class PerformanceTestRunTests
     }
 
     [Fact]
-    public void I_fotogrammi_persi_su_flussi_che_arrivano_gia_incompleti_non_sono_colpa_del_PC()
+    public void Frames_lost_on_streams_that_already_arrive_incomplete_are_not_the_PC_s_fault()
     {
-        // Tre telecamere su sei perdono fotogrammi, ma il controllo dei tempi dice che i loro
-        // flussi arrivano rallentati: il PC non c'entra (caso misurato su un impianto)
+        // Three cameras out of six lose frames, but the timing check says their streams
+        // arrive slowed down: the PC has nothing to do with it (case measured on an installation)
         var run = new PerformanceTestRun();
         var totals = new int[6, 2];
         run.Add(Sample(0));
@@ -121,7 +121,7 @@ public class PerformanceTestRunTests
     }
 
     [Fact]
-    public void Molte_telecamere_che_perdono_fotogrammi_restano_colpa_del_PC()
+    public void Many_cameras_losing_frames_remain_the_PC_s_fault()
     {
         var report = Run(30, (c, s) => c < 3 ? (21, 3) : (25, 0), channels: 6, systemCpu: 12);
 
@@ -129,9 +129,9 @@ public class PerformanceTestRunTests
     }
 
     [Fact]
-    public void Pochi_fotogrammi_persi_danno_esito_al_limite()
+    public void Few_lost_frames_give_a_borderline_result()
     {
-        // 4% di persi sul primo canale: sopra il rumore di fondo, sotto la soglia degli scatti evidenti
+        // 4% lost on the first channel: above the background noise, below the threshold of visible stutters
         var report = Run(50, (c, s) => (c == 0 && s % 2 == 0 ? 23 : 25, c == 0 && s % 2 == 0 ? 2 : 0));
 
         Assert.Equal(PerformanceLevel.Borderline, report.Level);
@@ -140,9 +140,9 @@ public class PerformanceTestRunTests
     }
 
     [Fact]
-    public void Il_rumore_di_fondo_dei_fotogrammi_persi_non_abbassa_l_esito()
+    public void The_background_noise_of_lost_frames_does_not_lower_the_result()
     {
-        // Un fotogramma perso ogni quattro secondi (1%): succede anche a PC scarico
+        // One frame lost every four seconds (1%): it happens even on an idle PC
         var report = Run(40, (c, s) => (25, s % 4 == 0 ? 1 : 0), channels: 6);
 
         Assert.Equal(PerformanceLevel.Good, report.Level);
@@ -150,10 +150,10 @@ public class PerformanceTestRunTests
     }
 
     [Fact]
-    public void Una_telecamera_a_cui_non_arrivano_i_dati_non_e_colpa_del_PC()
+    public void A_camera_whose_data_does_not_arrive_is_not_the_PC_s_fault()
     {
-        // Il canale 1 resta tre secondi senza dati, poi li riceve tutti insieme e ne scarta
-        // dieci perché ormai in ritardo: né il buco né quella coda vanno addebitati al PC
+        // Channel 1 stays three seconds without data, then receives it all at once and discards
+        // ten frames because they are late by now: neither the gap nor that tail is blamed on the PC
         var report = Run(30,
             (c, s) => c == 0 && s is >= 10 and <= 12 ? (0, 0) : c == 0 && s == 13 ? (25, 10) : (25, 0),
             bytes: (c, s) => c == 0 && s is >= 10 and <= 12 ? 0 : UsualBytes);
@@ -167,7 +167,7 @@ public class PerformanceTestRunTests
     }
 
     [Fact]
-    public void Dati_che_non_arrivano_da_piu_telecamere_negli_stessi_secondi_indicano_il_registratore()
+    public void Data_missing_from_several_cameras_in_the_same_seconds_points_to_the_recorder()
     {
         var report = Run(30,
             (c, s) => s is 10 or 11 ? (2, 0) : (25, 0),
@@ -181,19 +181,19 @@ public class PerformanceTestRunTests
     }
 
     [Fact]
-    public void Processore_molto_impegnato_o_memoria_quasi_finita_abbassano_un_esito_buono()
+    public void A_very_busy_processor_or_almost_exhausted_memory_lowers_a_good_result()
     {
         Assert.Equal(PerformanceLevel.Borderline, Run(20, (c, s) => (25, 0), systemCpu: 78).Level);
         Assert.Equal(PerformanceLevel.Borderline, Run(20, (c, s) => (25, 0), freeMemory: 6).Level);
     }
 
     [Fact]
-    public void Un_flusso_riconnesso_durante_la_prova_non_produce_numeri_negativi()
+    public void A_stream_reconnected_during_the_test_does_not_produce_negative_numbers()
     {
         var run = new PerformanceTestRun();
         run.Add(new PerformanceSample(0, new Dictionary<int, StreamCounters> { [1] = new(1000, 0, 0, 0) }, 0, 0, 0, 100));
         run.Add(new PerformanceSample(1, new Dictionary<int, StreamCounters> { [1] = new(1025, 0, 0, 0) }, 10, 20, 800, 50));
-        run.Add(new PerformanceSample(1, new Dictionary<int, StreamCounters> { [1] = new(3, 0, 0, 0) }, 10, 20, 800, 50));      // ripartito da zero
+        run.Add(new PerformanceSample(1, new Dictionary<int, StreamCounters> { [1] = new(3, 0, 0, 0) }, 10, 20, 800, 50));      // restarted from zero
         run.Add(new PerformanceSample(1, new Dictionary<int, StreamCounters> { [1] = new(28, 0, 0, 0) }, 10, 20, 800, 50));
 
         var stream = Assert.Single(run.Evaluate().Streams);
@@ -202,7 +202,7 @@ public class PerformanceTestRunTests
     }
 
     [Fact]
-    public void Senza_flussi_misurabili_l_esito_dice_che_la_prova_non_e_riuscita()
+    public void Without_measurable_streams_the_result_says_the_test_did_not_succeed()
     {
         var run = new PerformanceTestRun();
         run.Add(new PerformanceSample(0, new Dictionary<int, StreamCounters>(), 0, 0, 0, 100));
