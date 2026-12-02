@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using CamelotView.Localization;
 using CamelotView.Models;
 using CamelotView.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -8,7 +9,8 @@ namespace CamelotView.ViewModels;
 /// <summary>Una voce delle caselle dei posti: una telecamera, o il posto vuoto.</summary>
 public sealed record CameraChoice(int? Channel, string Label)
 {
-    public static CameraChoice Empty { get; } = new(null, "— vuoto —");
+    /// <summary>Il posto vuoto: una voce nuova a ogni lettura, uguale per valore alle altre (record).</summary>
+    public static CameraChoice Empty => new(null, LayoutsText.EmptySlotChoice);
 
     /// <summary>Il testo della voce, anche per UI Automation.</summary>
     public override string ToString() => Label;
@@ -46,7 +48,7 @@ public sealed partial class SlotViewModel : ObservableObject
 
     public bool IsLarge { get; }
 
-    public string Label => IsLarge ? $"Posto {Number} (grande)" : $"Posto {Number}";
+    public string Label => TextLookup.Format(IsLarge ? LayoutsText.SlotLabelLarge : LayoutsText.SlotLabel, Number);
 
     public IReadOnlyList<CameraChoice> Choices { get; }
 
@@ -95,7 +97,7 @@ public sealed partial class CustomLayoutEditorViewModel : ObservableObject
 
     public bool IsNew => Key == null;
 
-    public string Title => IsNew ? "Nuova disposizione personalizzata" : "Disposizione personalizzata";
+    public string Title => IsNew ? LayoutsText.EditorTitleNewLayout : LayoutsText.EditorTitle;
 
     [ObservableProperty]
     public partial string Name { get; set; }

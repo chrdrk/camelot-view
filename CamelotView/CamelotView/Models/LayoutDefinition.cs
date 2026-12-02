@@ -1,3 +1,5 @@
+using CamelotView.Localization;
+
 namespace CamelotView.Models;
 
 /// <summary>
@@ -81,7 +83,7 @@ public class LayoutDefinition
             return new LayoutDefinition
             {
                 Type = LayoutType.Grid,
-                Name = "Griglia",
+                Name = LayoutsText.AutomaticGrid,
                 Rows = 1,
                 Columns = 1,
                 Cells = new List<CellDefinition> { new(0, 0, null, 0) }
@@ -106,7 +108,7 @@ public class LayoutDefinition
         return new LayoutDefinition
         {
             Type = LayoutType.Grid,
-            Name = "Griglia",
+            Name = LayoutsText.AutomaticGrid,
             Rows = rows,
             Columns = cols,
             Cells = cells
@@ -133,7 +135,7 @@ public class LayoutDefinition
             return new LayoutDefinition
             {
                 Type = LayoutType.Wide,
-                Name = "Wide",
+                Name = LayoutsText.DefinitionWide,
                 Rows = 1,
                 Columns = 1,
                 Cells = new List<CellDefinition> { new(0, 0, null, 0) }
@@ -167,7 +169,7 @@ public class LayoutDefinition
         return new LayoutDefinition
         {
             Type = LayoutType.Wide,
-            Name = "Wide",
+            Name = LayoutsText.DefinitionWide,
             Rows = rows,
             Columns = cols,
             Cells = cells
@@ -207,7 +209,7 @@ public class LayoutDefinition
         return new LayoutDefinition
         {
             Type = LayoutType.Focus,
-            Name = "Focus",
+            Name = LayoutsText.DefinitionFocus,
             Rows = 3,
             Columns = 3,
             Cells = new List<CellDefinition>
@@ -244,7 +246,7 @@ public class LayoutDefinition
         return new LayoutDefinition
         {
             Type = LayoutType.Fullscreen,
-            Name = "Fullscreen",
+            Name = LayoutsText.DefinitionFullscreen,
             Rows = 1,
             Columns = 1,
             Cells = new List<CellDefinition>

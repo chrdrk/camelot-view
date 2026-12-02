@@ -1,4 +1,5 @@
 using System.Globalization;
+using CamelotView.Localization;
 using CamelotView.Models;
 
 namespace CamelotView.Services;
@@ -22,9 +23,9 @@ public sealed record LayoutEntry(string Key, string Name, LayoutSpecies Kind, La
 {
     public string KindText => Kind switch
     {
-        LayoutSpecies.Automatic => "Automatica",
-        LayoutSpecies.Photo => "Fotografia",
-        _ => "Personalizzata",
+        LayoutSpecies.Automatic => LayoutsText.KindAutomatic,
+        LayoutSpecies.Photo => LayoutsText.KindPhoto,
+        _ => LayoutsText.KindCustom,
     };
 
     /// <summary>
@@ -52,12 +53,13 @@ public static class LayoutCatalog
     public const string CustomPrefix = "custom:";
     public const string PhotoPrefix = "preset:";
 
-    private static readonly (LayoutType Type, string Name, string ButtonId)[] Automatics =
+    // Il nome si legge quando si mostra, nella lingua dell'interfaccia
+    private static readonly (LayoutType Type, Func<string> Name, string ButtonId)[] Automatics =
     [
-        (LayoutType.Grid, "Griglia", "LayoutGridButton"),
-        (LayoutType.Wide, "Due file", "LayoutWideButton"),
-        (LayoutType.Focus, "Principale + altre", "LayoutFocusButton"),
-        (LayoutType.Fullscreen, "Singola", "LayoutFullscreenButton"),
+        (LayoutType.Grid, () => LayoutsText.AutomaticGrid, "LayoutGridButton"),
+        (LayoutType.Wide, () => LayoutsText.AutomaticWide, "LayoutWideButton"),
+        (LayoutType.Focus, () => LayoutsText.AutomaticFocus, "LayoutFocusButton"),
+        (LayoutType.Fullscreen, () => LayoutsText.AutomaticFullscreen, "LayoutFullscreenButton"),
     ];
 
     // ------------------------------------------------------------------ chiavi
@@ -104,7 +106,7 @@ public static class LayoutCatalog
     public static List<LayoutEntry> All(AppConfig config)
     {
         var entries = Automatics
-            .Select(a => new LayoutEntry(AutomaticKey(a.Type), a.Name, LayoutSpecies.Automatic,
+            .Select(a => new LayoutEntry(AutomaticKey(a.Type), a.Name(), LayoutSpecies.Automatic,
                 LayoutPreview.FromDefinition(AutomaticDefinition(config.Cameras, a.Type, config.Layout.FocusCamera))))
             .ToList();
         entries.AddRange(config.CustomLayouts.Select(l =>

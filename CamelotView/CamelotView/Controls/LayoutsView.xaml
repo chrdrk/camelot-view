@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:vm="clr-namespace:CamelotView.ViewModels"
              xmlns:controls="clr-namespace:CamelotView.Controls"
+             xmlns:loc="clr-namespace:CamelotView.Localization"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:LayoutsViewModel}"
              Background="{StaticResource Brush.Bg.Window}">
@@ -41,23 +42,23 @@
                 BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1" Padding="20,12">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button x:Name="NewLayoutButton" Content="Nuova" Style="{StaticResource Button.Default}" Margin="0,0,8,0"
-                            ToolTip="Una disposizione personalizzata: scegli una forma e le telecamere posto per posto"
+                    <Button x:Name="NewLayoutButton" Content="{x:Static loc:LayoutsText.NewButton}" Style="{StaticResource Button.Default}" Margin="0,0,8,0"
+                            ToolTip="{x:Static loc:LayoutsText.NewButtonTip}"
                             Command="{Binding NewCommand}"/>
-                    <Button x:Name="DuplicateLayoutButton" Content="Duplica" Style="{StaticResource Button.Default}" Margin="0,0,8,0"
-                            ToolTip="Una personalizzata nuova a partire dalla disposizione selezionata"
+                    <Button x:Name="DuplicateLayoutButton" Content="{x:Static loc:LayoutsText.DuplicateButton}" Style="{StaticResource Button.Default}" Margin="0,0,8,0"
+                            ToolTip="{x:Static loc:LayoutsText.DuplicateButtonTip}"
                             Command="{Binding DuplicateCommand}"/>
-                    <Button x:Name="DeleteLayoutButton" Content="Elimina" Style="{StaticResource Button.Default}" Margin="0,0,8,0"
-                            ToolTip="Elimina la disposizione selezionata (le automatiche restano)"
+                    <Button x:Name="DeleteLayoutButton" Content="{x:Static loc:LayoutsText.DeleteButton}" Style="{StaticResource Button.Default}" Margin="0,0,8,0"
+                            ToolTip="{x:Static loc:LayoutsText.DeleteButtonTip}"
                             Command="{Binding DeleteCommand}"/>
-                    <Button x:Name="SavePhotoButton" Content="Salva la disposizione a video" Style="{StaticResource Button.Default}"
-                            ToolTip="Una fotografia di come erano le telecamere nel dal vivo: disposizione, posizioni, telecamere nascoste, principale"
+                    <Button x:Name="SavePhotoButton" Content="{x:Static loc:LayoutsText.SavePhotoButton}" Style="{StaticResource Button.Default}"
+                            ToolTip="{x:Static loc:LayoutsText.SavePhotoButtonTip}"
                             Command="{Binding SavePhotoCommand}"/>
                 </StackPanel>
                 <StackPanel>
-                    <TextBlock Text="Disposizioni" Style="{StaticResource Text.Title}"/>
+                    <TextBlock Text="{x:Static loc:LayoutsText.PageTitle}" Style="{StaticResource Text.Title}"/>
                     <TextBlock Style="{StaticResource Text.Help}" TextWrapping="Wrap"
-                               Text="Quelle nella barra del dal vivo si scelgono con un clic o con Ctrl+1…6; le altre da «Altre ▾»."/>
+                               Text="{x:Static loc:LayoutsText.PageHelp}"/>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -76,7 +77,7 @@
                            Style="{StaticResource Text.Status}" Margin="0,8,0,0" TextWrapping="Wrap"/>
                 <ListBox x:Name="LayoutList" ItemsSource="{Binding Entries}" SelectedItem="{Binding Selected}"
                          Style="{StaticResource List.Box}" ItemContainerStyle="{StaticResource EntryItem}"
-                         AutomationProperties.Name="Disposizioni"
+                         AutomationProperties.Name="{x:Static loc:LayoutsText.LayoutList}"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:LayoutEntryViewModel}">
@@ -96,24 +97,24 @@
                                         <TextBlock Text="{Binding Shortcut}" Style="{StaticResource Text.Help}" Margin="8,0,0,0"/>
                                     </StackPanel>
                                 </StackPanel>
-                                <CheckBox Grid.Column="2" Content="Nella barra" Style="{StaticResource Input.CheckBox}"
+                                <CheckBox Grid.Column="2" Content="{x:Static loc:LayoutsText.InBarCheckBox}" Style="{StaticResource Input.CheckBox}"
                                           VerticalAlignment="Center" Margin="8,0"
                                           IsChecked="{Binding BarChecked}"
                                           AutomationProperties.AutomationId="{Binding Key, StringFormat='LayoutInBar:{0}'}"
-                                          ToolTip="Un pulsante nella barra del dal vivo (al massimo 6)"/>
+                                          ToolTip="{x:Static loc:LayoutsText.InBarCheckBoxTip}"/>
                                 <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                                     <Button Content="▲" Style="{StaticResource Button.Default}" Padding="6,2" Margin="0,0,2,0"
                                             IsEnabled="{Binding CanMoveUp}"
                                             Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                             CommandParameter="{Binding}"
                                             AutomationProperties.AutomationId="{Binding Key, StringFormat='LayoutUp:{0}'}"
-                                            AutomationProperties.Name="Sposta prima nella barra" ToolTip="Sposta prima nella barra"/>
+                                            AutomationProperties.Name="{x:Static loc:LayoutsText.MoveUpInBar}" ToolTip="{x:Static loc:LayoutsText.MoveUpInBar}"/>
                                     <Button Content="▼" Style="{StaticResource Button.Default}" Padding="6,2"
                                             IsEnabled="{Binding CanMoveDown}"
                                             Command="{Binding DataContext.MoveDownCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                             CommandParameter="{Binding}"
                                             AutomationProperties.AutomationId="{Binding Key, StringFormat='LayoutDown:{0}'}"
-                                            AutomationProperties.Name="Sposta dopo nella barra" ToolTip="Sposta dopo nella barra"/>
+                                            AutomationProperties.Name="{x:Static loc:LayoutsText.MoveDownInBar}" ToolTip="{x:Static loc:LayoutsText.MoveDownInBar}"/>
                                 </StackPanel>
                             </Grid>
                         </DataTemplate>
@@ -141,36 +142,36 @@
                         <StackPanel>
                             <DockPanel Margin="0,0,0,10">
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                    <Button x:Name="EditorCancelButton" Content="Annulla" Style="{StaticResource Button.Default}" Margin="0,0,8,0"
+                                    <Button x:Name="EditorCancelButton" Content="{x:Static loc:LayoutsText.Cancel}" Style="{StaticResource Button.Default}" Margin="0,0,8,0"
                                             Command="{Binding DataContext.CancelEditorCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
-                                    <Button x:Name="EditorSaveButton" Content="Salva" Style="{StaticResource Button.Accent}"
+                                    <Button x:Name="EditorSaveButton" Content="{x:Static loc:LayoutsText.Save}" Style="{StaticResource Button.Accent}"
                                             Command="{Binding DataContext.SaveEditorCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
                                 </StackPanel>
                                 <TextBlock Text="{Binding Title}" Style="{StaticResource Text.Section}" VerticalAlignment="Center"/>
                             </DockPanel>
 
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                                <TextBlock Text="Nome" Style="{StaticResource Text.Label}"/>
+                                <TextBlock Text="{x:Static loc:LayoutsText.NameLabel}" Style="{StaticResource Text.Label}"/>
                                 <TextBox x:Name="LayoutNameBox" Width="260" Style="{StaticResource Input.TextBox}"
                                          Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
-                                         AutomationProperties.Name="Nome della disposizione"/>
+                                         AutomationProperties.Name="{x:Static loc:LayoutsText.NameBox}"/>
                             </StackPanel>
                             <TextBlock x:Name="EditorErrorText" Text="{Binding Error}" Style="{StaticResource Text.Error}" Margin="0,0,0,4"/>
 
-                            <TextBlock Text="Forma per schermi normali" Style="{StaticResource Text.Label}" Margin="0,10,0,4"/>
+                            <TextBlock Text="{x:Static loc:LayoutsText.NormalShapesLabel}" Style="{StaticResource Text.Label}" Margin="0,10,0,4"/>
                             <ListBox x:Name="NormalShapesList" ItemsSource="{Binding NormalShapes}" SelectedItem="{Binding SelectedNormalShape}"
                                      Style="{StaticResource List.Gallery}" ItemContainerStyle="{StaticResource ShapeItem}" ItemTemplate="{StaticResource ShapeTemplate}"
-                                     AutomationProperties.Name="Forme per schermi normali"/>
-                            <TextBlock Text="Forma per schermi larghi" Style="{StaticResource Text.Label}" Margin="0,10,0,4"/>
+                                     AutomationProperties.Name="{x:Static loc:LayoutsText.NormalShapesList}"/>
+                            <TextBlock Text="{x:Static loc:LayoutsText.WideShapesLabel}" Style="{StaticResource Text.Label}" Margin="0,10,0,4"/>
                             <ListBox x:Name="WideShapesList" ItemsSource="{Binding WideShapes}" SelectedItem="{Binding SelectedWideShape}"
                                      Style="{StaticResource List.Gallery}" ItemContainerStyle="{StaticResource ShapeItem}" ItemTemplate="{StaticResource ShapeTemplate}"
-                                     AutomationProperties.Name="Forme per schermi larghi"/>
+                                     AutomationProperties.Name="{x:Static loc:LayoutsText.WideShapesList}"/>
 
-                            <TextBlock Text="Telecamere, posto per posto" Style="{StaticResource Text.Label}" Margin="0,14,0,2"/>
+                            <TextBlock Text="{x:Static loc:LayoutsText.SlotsLabel}" Style="{StaticResource Text.Label}" Margin="0,14,0,2"/>
                             <TextBlock Style="{StaticResource Text.Help}" TextWrapping="Wrap" Margin="0,0,0,6"
-                                       Text="Una telecamera scelta in un posto esce da quello in cui era. Le modifiche valgono da «Salva»."/>
+                                       Text="{x:Static loc:LayoutsText.SlotsHelp}"/>
                             <ItemsControl x:Name="SlotGrid" ItemsSource="{Binding Slots}" Height="380" MaxWidth="720" HorizontalAlignment="Left"
-                                          AutomationProperties.Name="Posti della disposizione">
+                                          AutomationProperties.Name="{x:Static loc:LayoutsText.SlotGrid}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <controls:SlotPanel Rows="{Binding Rows}" Columns="{Binding Columns}"/>

@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="PageTitle" xml:space="preserve">
+    <value>Disposizioni</value>
+  </data>
+  <data name="PageHelp" xml:space="preserve">
+    <value>Quelle nella barra del dal vivo si scelgono con un clic o con Ctrl+1…6; le altre da «Altre ▾».</value>
+  </data>
+  <data name="NewButton" xml:space="preserve">
+    <value>Nuova</value>
+  </data>
+  <data name="NewButtonTip" xml:space="preserve">
+    <value>Una disposizione personalizzata: scegli una forma e le telecamere posto per posto</value>
+  </data>
+  <data name="DuplicateButton" xml:space="preserve">
+    <value>Duplica</value>
+  </data>
+  <data name="DuplicateButtonTip" xml:space="preserve">
+    <value>Una personalizzata nuova a partire dalla disposizione selezionata</value>
+  </data>
+  <data name="DeleteButton" xml:space="preserve">
+    <value>Elimina</value>
+  </data>
+  <data name="DeleteButtonTip" xml:space="preserve">
+    <value>Elimina la disposizione selezionata (le automatiche restano)</value>
+  </data>
+  <data name="SavePhotoButton" xml:space="preserve">
+    <value>Salva la disposizione a video</value>
+  </data>
+  <data name="SavePhotoButtonTip" xml:space="preserve">
+    <value>Una fotografia di come erano le telecamere nel dal vivo: disposizione, posizioni, telecamere nascoste, principale</value>
+  </data>
+  <data name="LayoutList" xml:space="preserve">
+    <value>Disposizioni</value>
+  </data>
+  <data name="InBarCheckBox" xml:space="preserve">
+    <value>Nella barra</value>
+  </data>
+  <data name="InBarCheckBoxTip" xml:space="preserve">
+    <value>Un pulsante nella barra del dal vivo (al massimo 6)</value>
+  </data>
+  <data name="MoveUpInBar" xml:space="preserve">
+    <value>Sposta prima nella barra</value>
+  </data>
+  <data name="MoveDownInBar" xml:space="preserve">
+    <value>Sposta dopo nella barra</value>
+  </data>
+  <data name="BarSummary" xml:space="preserve">
+    <value>Nella barra del dal vivo: {0} su {1}</value>
+  </data>
+  <data name="InfoAutomatic" xml:space="preserve">
+    <value>Disposizione automatica: si calcola dalle telecamere visibili (Impostazioni, scheda Telecamere) e non si modifica. Per una disposizione tua, con le telecamere che scegli posto per posto, usa «Duplica».</value>
+  </data>
+  <data name="InfoPhoto" xml:space="preserve">
+    <value>Fotografia: ricorda disposizione, posizioni, telecamere nascoste e telecamera principale del momento in cui è stata salvata. Per cambiarla, applicala nel dal vivo, sistema e salva di nuovo con lo stesso nome.</value>
+  </data>
+  <data name="EditorTitleNewLayout" xml:space="preserve">
+    <value>Nuova disposizione personalizzata</value>
+  </data>
+  <data name="EditorTitle" xml:space="preserve">
+    <value>Disposizione personalizzata</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Annulla</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Salva</value>
+  </data>
+  <data name="NameLabel" xml:space="preserve">
+    <value>Nome</value>
+  </data>
+  <data name="NameBox" xml:space="preserve">
+    <value>Nome della disposizione</value>
+  </data>
+  <data name="NormalShapesLabel" xml:space="preserve">
+    <value>Forma per schermi normali</value>
+  </data>
+  <data name="NormalShapesList" xml:space="preserve">
+    <value>Forme per schermi normali</value>
+  </data>
+  <data name="WideShapesLabel" xml:space="preserve">
+    <value>Forma per schermi larghi</value>
+  </data>
+  <data name="WideShapesList" xml:space="preserve">
+    <value>Forme per schermi larghi</value>
+  </data>
+  <data name="SlotsLabel" xml:space="preserve">
+    <value>Telecamere, posto per posto</value>
+  </data>
+  <data name="SlotsHelp" xml:space="preserve">
+    <value>Una telecamera scelta in un posto esce da quello in cui era. Le modifiche valgono da «Salva».</value>
+  </data>
+  <data name="SlotGrid" xml:space="preserve">
+    <value>Posti della disposizione</value>
+  </data>
+  <data name="SlotLabel" xml:space="preserve">
+    <value>Posto {0}</value>
+  </data>
+  <data name="SlotLabelLarge" xml:space="preserve">
+    <value>Posto {0} (grande)</value>
+  </data>
+  <data name="EmptySlotChoice" xml:space="preserve">
+    <value>— vuoto —</value>
+  </data>
+  <data name="AddedToBar" xml:space="preserve">
+    <value>«{0}» aggiunta alla barra</value>
+  </data>
+  <data name="RemovedFromBar" xml:space="preserve">
+    <value>«{0}» tolta dalla barra</value>
+  </data>
+  <data name="BarFull" xml:space="preserve">
+    <value>La barra tiene al massimo {0} disposizioni: togline prima una</value>
+  </data>
+  <data name="NewLayoutName" xml:space="preserve">
+    <value>Nuova disposizione</value>
+  </data>
+  <data name="CopyName" xml:space="preserve">
+    <value>{0} (copia)</value>
+  </data>
+  <data name="ChooseShapeAndCameras" xml:space="preserve">
+    <value>Scegli forma e telecamere, poi «Salva»</value>
+  </data>
+  <data name="DeleteTitle" xml:space="preserve">
+    <value>Elimina disposizione</value>
+  </data>
+  <data name="DeleteQuestion" xml:space="preserve">
+    <value>Eliminare la disposizione «{0}»?</value>
+  </data>
+  <data name="Deleted" xml:space="preserve">
+    <value>Disposizione «{0}» eliminata</value>
+  </data>
+  <data name="SavePhotoTitle" xml:space="preserve">
+    <value>Salva la disposizione a video</value>
+  </data>
+  <data name="SavePhotoPrompt" xml:space="preserve">
+    <value>Nome della fotografia (un nome esistente la sovrascrive):</value>
+  </data>
+  <data name="NameTakenChooseAnother" xml:space="preserve">
+    <value>Il nome «{0}» è già di un'altra disposizione: scegline un altro</value>
+  </data>
+  <data name="OverwriteQuestion" xml:space="preserve">
+    <value>La disposizione «{0}» esiste già. Vuoi sovrascriverla?</value>
+  </data>
+  <data name="ErrorNameRequired" xml:space="preserve">
+    <value>Scrivi un nome</value>
+  </data>
+  <data name="ErrorNameTaken" xml:space="preserve">
+    <value>Il nome «{0}» è già di un'altra disposizione</value>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>Disposizione «{0}» salvata</value>
+  </data>
+  <data name="ChangesDiscarded" xml:space="preserve">
+    <value>Modifiche annullate</value>
+  </data>
+  <data name="KindAutomatic" xml:space="preserve">
+    <value>Automatica</value>
+  </data>
+  <data name="KindPhoto" xml:space="preserve">
+    <value>Fotografia</value>
+  </data>
+  <data name="KindCustom" xml:space="preserve">
+    <value>Personalizzata</value>
+  </data>
+  <data name="AutomaticGrid" xml:space="preserve">
+    <value>Griglia</value>
+  </data>
+  <data name="AutomaticWide" xml:space="preserve">
+    <value>Due file</value>
+  </data>
+  <data name="AutomaticFocus" xml:space="preserve">
+    <value>Principale + altre</value>
+  </data>
+  <data name="AutomaticFullscreen" xml:space="preserve">
+    <value>Singola</value>
+  </data>
+  <data name="DefinitionWide" xml:space="preserve">
+    <value>Wide</value>
+  </data>
+  <data name="DefinitionFocus" xml:space="preserve">
+    <value>Focus</value>
+  </data>
+  <data name="DefinitionFullscreen" xml:space="preserve">
+    <value>Fullscreen</value>
+  </data>
+  <data name="ShapeOneLargeFive" xml:space="preserve">
+    <value>1 grande + 5</value>
+  </data>
+  <data name="ShapeOneLargeSeven" xml:space="preserve">
+    <value>1 grande + 7</value>
+  </data>
+  <data name="ShapeTwoLargeEight" xml:space="preserve">
+    <value>2 grandi + 8</value>
+  </data>
+  <data name="ShapeOneLargeCenterTwelve" xml:space="preserve">
+    <value>1 grande al centro + 12</value>
+  </data>
+  <data name="ShapeWideOneLargeThree" xml:space="preserve">
+    <value>Largo: 1 grande + 3</value>
+  </data>
+  <data name="ShapeWideTwoLargeFour" xml:space="preserve">
+    <value>Largo: 2 grandi + 4</value>
+  </data>
+  <data name="ShapeWideFourMediumThree" xml:space="preserve">
+    <value>Largo: 4 medi + 3</value>
+  </data>
+  <data name="ShapeWideOneLargeEight" xml:space="preserve">
+    <value>Largo: 1 grande + 8</value>
+  </data>
+  <data name="ShapeWideThreeByFour" xml:space="preserve">
+    <value>Largo: 3×4</value>
+  </data>
+</root>

@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="PageTitle" xml:space="preserve">
+    <value>Layouts</value>
+  </data>
+  <data name="PageHelp" xml:space="preserve">
+    <value>Layouts in the live view bar are chosen with a click or with Ctrl+1…6; the others from “More ▾”.</value>
+  </data>
+  <data name="NewButton" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="NewButtonTip" xml:space="preserve">
+    <value>A custom layout: choose a shape and the camera for each slot</value>
+  </data>
+  <data name="DuplicateButton" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="DuplicateButtonTip" xml:space="preserve">
+    <value>A new custom layout based on the selected layout</value>
+  </data>
+  <data name="DeleteButton" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="DeleteButtonTip" xml:space="preserve">
+    <value>Delete the selected layout (built-in layouts stay)</value>
+  </data>
+  <data name="SavePhotoButton" xml:space="preserve">
+    <value>Save the layout on screen</value>
+  </data>
+  <data name="SavePhotoButtonTip" xml:space="preserve">
+    <value>Records how the cameras were in the live view: layout, positions, hidden cameras, main camera</value>
+  </data>
+  <data name="LayoutList" xml:space="preserve">
+    <value>Layouts</value>
+  </data>
+  <data name="InBarCheckBox" xml:space="preserve">
+    <value>In the bar</value>
+  </data>
+  <data name="InBarCheckBoxTip" xml:space="preserve">
+    <value>A button in the live view bar (at most 6)</value>
+  </data>
+  <data name="MoveUpInBar" xml:space="preserve">
+    <value>Move earlier in the bar</value>
+  </data>
+  <data name="MoveDownInBar" xml:space="preserve">
+    <value>Move later in the bar</value>
+  </data>
+  <data name="BarSummary" xml:space="preserve">
+    <value>In the live view bar: {0} of {1}</value>
+  </data>
+  <data name="InfoAutomatic" xml:space="preserve">
+    <value>Built-in layout: it is computed from the visible cameras (Settings, Cameras tab) and cannot be changed. For a layout of your own, with the cameras you choose slot by slot, use “Duplicate”.</value>
+  </data>
+  <data name="InfoPhoto" xml:space="preserve">
+    <value>Named layout: it remembers the layout, positions, hidden cameras and main camera of the moment it was saved. To change it, apply it in the live view, adjust and save again with the same name.</value>
+  </data>
+  <data name="EditorTitleNewLayout" xml:space="preserve">
+    <value>New custom layout</value>
+  </data>
+  <data name="EditorTitle" xml:space="preserve">
+    <value>Custom layout</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="NameLabel" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="NameBox" xml:space="preserve">
+    <value>Layout name</value>
+  </data>
+  <data name="NormalShapesLabel" xml:space="preserve">
+    <value>Shape for standard screens</value>
+  </data>
+  <data name="NormalShapesList" xml:space="preserve">
+    <value>Shapes for standard screens</value>
+  </data>
+  <data name="WideShapesLabel" xml:space="preserve">
+    <value>Shape for wide screens</value>
+  </data>
+  <data name="WideShapesList" xml:space="preserve">
+    <value>Shapes for wide screens</value>
+  </data>
+  <data name="SlotsLabel" xml:space="preserve">
+    <value>Cameras, slot by slot</value>
+  </data>
+  <data name="SlotsHelp" xml:space="preserve">
+    <value>A camera chosen for a slot leaves the slot it was in. Changes take effect on “Save”.</value>
+  </data>
+  <data name="SlotGrid" xml:space="preserve">
+    <value>Layout slots</value>
+  </data>
+  <data name="SlotLabel" xml:space="preserve">
+    <value>Slot {0}</value>
+  </data>
+  <data name="SlotLabelLarge" xml:space="preserve">
+    <value>Slot {0} (large)</value>
+  </data>
+  <data name="EmptySlotChoice" xml:space="preserve">
+    <value>— empty —</value>
+  </data>
+  <data name="AddedToBar" xml:space="preserve">
+    <value>“{0}” added to the bar</value>
+  </data>
+  <data name="RemovedFromBar" xml:space="preserve">
+    <value>“{0}” removed from the bar</value>
+  </data>
+  <data name="BarFull" xml:space="preserve">
+    <value>The bar holds at most {0} layouts: remove one first</value>
+  </data>
+  <data name="NewLayoutName" xml:space="preserve">
+    <value>New layout</value>
+  </data>
+  <data name="CopyName" xml:space="preserve">
+    <value>{0} (copy)</value>
+  </data>
+  <data name="ChooseShapeAndCameras" xml:space="preserve">
+    <value>Choose shape and cameras, then “Save”</value>
+  </data>
+  <data name="DeleteTitle" xml:space="preserve">
+    <value>Delete layout</value>
+  </data>
+  <data name="DeleteQuestion" xml:space="preserve">
+    <value>Delete the layout “{0}”?</value>
+  </data>
+  <data name="Deleted" xml:space="preserve">
+    <value>Layout “{0}” deleted</value>
+  </data>
+  <data name="SavePhotoTitle" xml:space="preserve">
+    <value>Save the layout on screen</value>
+  </data>
+  <data name="SavePhotoPrompt" xml:space="preserve">
+    <value>Name of the named layout (an existing name overwrites it):</value>
+  </data>
+  <data name="NameTakenChooseAnother" xml:space="preserve">
+    <value>The name “{0}” is already used by another layout: choose another one</value>
+  </data>
+  <data name="OverwriteQuestion" xml:space="preserve">
+    <value>The layout “{0}” already exists. Do you want to overwrite it?</value>
+  </data>
+  <data name="ErrorNameRequired" xml:space="preserve">
+    <value>Enter a name</value>
+  </data>
+  <data name="ErrorNameTaken" xml:space="preserve">
+    <value>The name “{0}” is already used by another layout</value>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>Layout “{0}” saved</value>
+  </data>
+  <data name="ChangesDiscarded" xml:space="preserve">
+    <value>Changes discarded</value>
+  </data>
+  <data name="KindAutomatic" xml:space="preserve">
+    <value>Built-in</value>
+  </data>
+  <data name="KindPhoto" xml:space="preserve">
+    <value>Named</value>
+  </data>
+  <data name="KindCustom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="AutomaticGrid" xml:space="preserve">
+    <value>Grid</value>
+  </data>
+  <data name="AutomaticWide" xml:space="preserve">
+    <value>Two rows</value>
+  </data>
+  <data name="AutomaticFocus" xml:space="preserve">
+    <value>Main + others</value>
+  </data>
+  <data name="AutomaticFullscreen" xml:space="preserve">
+    <value>Single</value>
+  </data>
+  <data name="DefinitionWide" xml:space="preserve">
+    <value>Two rows</value>
+  </data>
+  <data name="DefinitionFocus" xml:space="preserve">
+    <value>Main + others</value>
+  </data>
+  <data name="DefinitionFullscreen" xml:space="preserve">
+    <value>Single</value>
+  </data>
+  <data name="ShapeOneLargeFive" xml:space="preserve">
+    <value>1 large + 5</value>
+  </data>
+  <data name="ShapeOneLargeSeven" xml:space="preserve">
+    <value>1 large + 7</value>
+  </data>
+  <data name="ShapeTwoLargeEight" xml:space="preserve">
+    <value>2 large + 8</value>
+  </data>
+  <data name="ShapeOneLargeCenterTwelve" xml:space="preserve">
+    <value>1 large in the center + 12</value>
+  </data>
+  <data name="ShapeWideOneLargeThree" xml:space="preserve">
+    <value>Wide: 1 large + 3</value>
+  </data>
+  <data name="ShapeWideTwoLargeFour" xml:space="preserve">
+    <value>Wide: 2 large + 4</value>
+  </data>
+  <data name="ShapeWideFourMediumThree" xml:space="preserve">
+    <value>Wide: 4 medium + 3</value>
+  </data>
+  <data name="ShapeWideOneLargeEight" xml:space="preserve">
+    <value>Wide: 1 large + 8</value>
+  </data>
+  <data name="ShapeWideThreeByFour" xml:space="preserve">
+    <value>Wide: 3×4</value>
+  </data>
+</root>

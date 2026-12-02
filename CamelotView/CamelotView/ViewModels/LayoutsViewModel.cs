@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using CamelotView.Localization;
 using CamelotView.Models;
 using CamelotView.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -57,8 +58,8 @@ public sealed partial class LayoutsViewModel : ObservableObject
     /// <summary>Cosa si può fare con la disposizione selezionata, se non è una personalizzata.</summary>
     public string SelectedInfo => Selected?.Entry.Kind switch
     {
-        LayoutSpecies.Automatic => "Disposizione automatica: si calcola dalle telecamere visibili (Impostazioni, scheda Telecamere) e non si modifica. Per una disposizione tua, con le telecamere che scegli posto per posto, usa «Duplica».",
-        LayoutSpecies.Photo => "Fotografia: ricorda disposizione, posizioni, telecamere nascoste e telecamera principale del momento in cui è stata salvata. Per cambiarla, applicala nel dal vivo, sistema e salva di nuovo con lo stesso nome.",
+        LayoutSpecies.Automatic => LayoutsText.InfoAutomatic,
+        LayoutSpecies.Photo => LayoutsText.InfoPhoto,
         _ => string.Empty,
     };
 
@@ -107,7 +108,7 @@ public sealed partial class LayoutsViewModel : ObservableObject
             row.CanMoveUp = position > 0;
             row.CanMoveDown = position >= 0 && position < bar.Count - 1;
         }
-        BarSummary = $"Nella barra del dal vivo: {bar.Count} su {LayoutCatalog.MaxInBar}";
+        BarSummary = TextLookup.Format(LayoutsText.BarSummary, bar.Count, LayoutCatalog.MaxInBar);
     }
 
     private LayoutEntryViewModel? Row(string key) => Entries.FirstOrDefault(r => LayoutCatalog.SameKey(r.Key, key));
@@ -133,11 +134,11 @@ public sealed partial class LayoutsViewModel : ObservableObject
         if (LayoutCatalog.SetInBar(_config, row.Key, !row.InBar))
         {
             _save();
-            Message.Set(row.InBar ? $"«{row.Name}» tolta dalla barra" : $"«{row.Name}» aggiunta alla barra");
+            Message.Set(TextLookup.Format(row.InBar ? LayoutsText.RemovedFromBar : LayoutsText.AddedToBar, row.Name));
         }
         else if (!row.InBar)
         {
-            Message.Set($"La barra tiene al massimo {LayoutCatalog.MaxInBar} disposizioni: togline prima una", error: true);
+            Message.Set(TextLookup.Format(LayoutsText.BarFull, LayoutCatalog.MaxInBar), error: true);
         }
         Refresh();
         // La casella si è già girata da sé al clic: torna allo stato del modello anche quando non cambia
@@ -164,7 +165,7 @@ public sealed partial class LayoutsViewModel : ObservableObject
     private void New()
     {
         var channels = _config.Cameras.Where(c => c.Enabled).OrderBy(c => c.Position).Select(c => (int?)c.Channel);
-        OpenDraft(LayoutCatalog.UniqueName(_config, "Nuova disposizione"), "2x2", channels);
+        OpenDraft(LayoutCatalog.UniqueName(_config, LayoutsText.NewLayoutName), "2x2", channels);
     }
 
     /// <summary>
@@ -175,7 +176,7 @@ public sealed partial class LayoutsViewModel : ObservableObject
     private void Duplicate()
     {
         if (Selected == null) return;
-        var name = LayoutCatalog.UniqueName(_config, $"{Selected.Name} (copia)");
+        var name = LayoutCatalog.UniqueName(_config, TextLookup.Format(LayoutsText.CopyName, Selected.Name));
         if (LayoutCatalog.FindCustom(_config, Selected.Key) is { } custom)
         {
             OpenDraft(name, custom.Shape, custom.Channels);
@@ -193,7 +194,7 @@ public sealed partial class LayoutsViewModel : ObservableObject
     {
         Selected = null;
         Editor = new CustomLayoutEditorViewModel(null, name, shapeId, channels, _config.Cameras);
-        Message.Set("Scegli forma e telecamere, poi «Salva»");
+        Message.Set(LayoutsText.ChooseShapeAndCameras);
     }
 
     /// <summary>«Elimina»: una personalizzata o una fotografia, dopo la conferma. Le automatiche restano.</summary>
@@ -202,14 +203,14 @@ public sealed partial class LayoutsViewModel : ObservableObject
     {
         if (Selected == null || Selected.IsAutomatic) return;
         var name = Selected.Name;
-        if (!_effects.Confirm("Elimina disposizione", $"Eliminare la disposizione «{name}»?")) return;
+        if (!_effects.Confirm(LayoutsText.DeleteTitle, TextLookup.Format(LayoutsText.DeleteQuestion, name))) return;
 
         if (!LayoutCatalog.Remove(_config, Selected.Key)) return;
         _save();
         Log.Info("Disposizioni", $"Eliminata «{name}»");
         Selected = null;
         Refresh();
-        Message.Set($"Disposizione «{name}» eliminata");
+        Message.Set(TextLookup.Format(LayoutsText.Deleted, name));
     }
 
     private bool CanDelete() => Selected is { IsAutomatic: false };
@@ -222,17 +223,17 @@ public sealed partial class LayoutsViewModel : ObservableObject
     [RelayCommand]
     private void SavePhoto()
     {
-        var plan = _live.PlanPresetSave(_effects.AskName("Salva la disposizione a video",
-            "Nome della fotografia (un nome esistente la sovrascrive):", _live.SuggestedPresetName));
+        var plan = _live.PlanPresetSave(_effects.AskName(LayoutsText.SavePhotoTitle,
+            LayoutsText.SavePhotoPrompt, _live.SuggestedPresetName));
         if (plan == null) return;
 
         if (LayoutCatalog.All(_config).Any(e => e.Kind != LayoutSpecies.Photo && string.Equals(e.Name, plan.Name, StringComparison.OrdinalIgnoreCase)))
         {
-            Message.Set($"Il nome «{plan.Name}» è già di un'altra disposizione: scegline un altro", error: true);
+            Message.Set(TextLookup.Format(LayoutsText.NameTakenChooseAnother, plan.Name), error: true);
             return;
         }
         if (plan.Overwrites != null
-            && !_effects.Confirm("Salva la disposizione a video", $"La disposizione «{plan.Overwrites}» esiste già. Vuoi sovrascriverla?"))
+            && !_effects.Confirm(LayoutsText.SavePhotoTitle, TextLookup.Format(LayoutsText.OverwriteQuestion, plan.Overwrites)))
             return;
 
         var outcome = _live.SavePreset(plan.Name);
@@ -250,8 +251,8 @@ public sealed partial class LayoutsViewModel : ObservableObject
         var editor = Editor;
         if (editor == null) return;
         var name = editor.Name.Trim();
-        editor.Error = name.Length == 0 ? "Scrivi un nome"
-            : LayoutCatalog.IsNameTaken(_config, name, editor.Key) ? $"Il nome «{name}» è già di un'altra disposizione"
+        editor.Error = name.Length == 0 ? LayoutsText.ErrorNameRequired
+            : LayoutCatalog.IsNameTaken(_config, name, editor.Key) ? TextLookup.Format(LayoutsText.ErrorNameTaken, name)
             : string.Empty;
         if (editor.Error.Length > 0)
         {
@@ -274,7 +275,7 @@ public sealed partial class LayoutsViewModel : ObservableObject
         Editor = CustomLayoutEditorViewModel.For(layout, _config.Cameras);
         Refresh();
         Selected = Row(LayoutCatalog.CustomKey(layout.Id));
-        Message.Set($"Disposizione «{name}» salvata");
+        Message.Set(TextLookup.Format(LayoutsText.Saved, name));
     }
 
     /// <summary>«Annulla» dell'editor: una nuova sparisce, una salvata torna com'era.</summary>
@@ -283,6 +284,6 @@ public sealed partial class LayoutsViewModel : ObservableObject
     {
         var custom = LayoutCatalog.FindCustom(_config, Editor?.Key);
         Editor = custom == null ? null : CustomLayoutEditorViewModel.For(custom, _config.Cameras);
-        Message.Set("Modifiche annullate");
+        Message.Set(LayoutsText.ChangesDiscarded);
     }
 }
