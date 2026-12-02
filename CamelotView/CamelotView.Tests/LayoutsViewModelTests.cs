@@ -139,7 +139,8 @@ public class LayoutsViewModelTests
         Assert.Null(page.Editor);
         Assert.True(page.ShowsInfo);
         Assert.StartsWith("Built-in layout", page.SelectedInfo, StringComparison.Ordinal);
-        Assert.False(page.DeleteCommand.CanExecute(null));
+        Assert.EndsWith("“Restore built-in layouts” brings it back.", page.SelectedInfo, StringComparison.Ordinal);
+        Assert.True(page.DeleteCommand.CanExecute(null));
         Assert.True(page.DuplicateCommand.CanExecute(null));
 
         page.Selected = page.Entries.Single(e => e.Key == "preset:Notte");
@@ -413,16 +414,113 @@ public class LayoutsViewModelTests
     }
 
     [Fact]
-    public void Built_in_layouts_are_not_deleted()
+    public void A_built_in_layout_is_deleted_after_a_question_that_says_how_to_bring_it_back()
     {
         var config = Config();
         var page = Page(config);
-        page.Selected = page.Entries[0];
+        page.Selected = page.Entries.Single(e => e.Key == "wide");
+        Assert.False(page.RestoreAutomaticsCommand.CanExecute(null));
+        Assert.Equal("No built-in layout has been deleted", page.RestoreTip);
+        _answers.Enqueue(true);
 
         page.DeleteCommand.Execute(null);
 
-        Assert.Empty(_questions);
-        Assert.Equal(7, page.Entries.Count);
+        Assert.Equal(["Delete the built-in layout “Two rows”? “Restore built-in layouts” brings it back."], _questions);
+        Assert.Equal(["wide"], config.RemovedLayouts);
+        Assert.Equal(["grid", "focus", "fullscreen", "custom:a1", "custom:b2", "preset:Notte"], Keys(page));
+        Assert.Equal("Layout “Two rows” deleted", page.Message.Text);
+        Assert.Equal("In the live view bar: 3 of 6", page.BarSummary);
+        Assert.True(page.RestoreAutomaticsCommand.CanExecute(null));
+        Assert.Equal("Brings back the deleted built-in layouts", page.RestoreTip);
+        Assert.Equal(1, _saves);
+    }
+
+    [Fact]
+    public void The_last_layout_cannot_be_deleted_and_the_tooltip_says_why()
+    {
+        var config = Config();
+        config.LayoutPresets.Clear();
+        config.CustomLayouts.RemoveAt(1);
+        var page = Page(config);
+        Assert.Equal("Select a layout in the list to delete it", page.DeleteTip);
+        Assert.False(page.DeleteCommand.CanExecute(null));
+
+        foreach (var key in new[] { "grid", "wide", "focus", "fullscreen" })
+        {
+            page.Selected = page.Entries.Single(e => e.Key == key);
+            Assert.Equal("Deletes the selected layout; a deleted built-in layout comes back with “Restore built-in layouts”", page.DeleteTip);
+            _answers.Enqueue(true);
+            page.DeleteCommand.Execute(null);
+        }
+
+        // Only the custom one is left: it stays, and the button says why it is disabled
+        page.Selected = Assert.Single(page.Entries);
+        Assert.Equal("custom:a1", page.Selected.Key);
+        Assert.False(page.DeleteCommand.CanExecute(null));
+        Assert.Equal("It is the only layout left: the live view always needs one", page.DeleteTip);
+        page.DeleteCommand.Execute(null);
+        Assert.Single(config.CustomLayouts);
+        Assert.Equal(4, _questions.Count);
+    }
+
+    [Fact]
+    public void Restore_brings_back_the_deleted_built_in_layouts_and_tells_how_many()
+    {
+        var config = Config();
+        config.LayoutBar = ["custom:a1", "grid"];
+        config.RemovedLayouts = ["wide", "fullscreen"];
+        var page = Page(config);
+        Assert.Equal(["custom:a1", "grid", "focus", "custom:b2", "preset:Notte"], Keys(page));
+        var changed = new List<string?>();
+        page.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        page.RestoreAutomaticsCommand.Execute(null);
+
+        Assert.Null(config.RemovedLayouts);
+        // Not in the chosen bar: they come back among the others, like any layout outside the bar
+        Assert.Equal(["custom:a1", "grid", "wide", "focus", "fullscreen", "custom:b2", "preset:Notte"], Keys(page));
+        Assert.Equal(["custom:a1", "grid"], config.LayoutBar);
+        Assert.Equal("2 built-in layouts restored", page.Message.Text);
+        Assert.False(page.RestoreAutomaticsCommand.CanExecute(null));
+        Assert.Contains(nameof(LayoutsViewModel.RestoreTip), changed);
+        Assert.Equal(1, _saves);
+
+        // One only: the singular
+        config.RemovedLayouts = ["focus"];
+        page.Load();
+        page.RestoreAutomaticsCommand.Execute(null);
+        Assert.Equal("1 built-in layout restored", page.Message.Text);
+    }
+
+    [Fact]
+    public void With_the_bar_never_chosen_a_restored_built_in_layout_goes_back_in_the_bar()
+    {
+        var config = Config();
+        var page = Page(config);
+        page.Selected = page.Entries.Single(e => e.Key == "focus");
+        _answers.Enqueue(true);
+        page.DeleteCommand.Execute(null);
+        Assert.Null(config.LayoutBar);
+        Assert.Equal(["grid", "wide", "fullscreen"], LayoutCatalog.BarKeys(config));
+
+        page.RestoreAutomaticsCommand.Execute(null);
+
+        Assert.Equal(["grid", "wide", "focus", "fullscreen"], LayoutCatalog.BarKeys(config));
+        Assert.Equal("Ctrl+3", page.Entries.Single(e => e.Key == "focus").Shortcut);
+    }
+
+    [Fact]
+    public void The_name_of_a_deleted_built_in_layout_stays_taken()
+    {
+        var config = Config();
+        config.RemovedLayouts = ["grid"];
+        var page = Page(config);
+
+        page.NewCommand.Execute(null);
+        page.Editor!.Name = "grid";
+        page.SaveEditorCommand.Execute(null);
+
+        Assert.Equal("The name “grid” is already used by another layout", page.Editor.Error);
     }
 
     // ------------------------------------------------------------------ save the layout on screen

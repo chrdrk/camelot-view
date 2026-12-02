@@ -67,6 +67,10 @@ public static class LayoutsPage
     public static List<string>? Bar(AppSession app) =>
         TestConfig.Read(app.ConfigPath)["layoutBar"]?.AsArray().Select(k => k!.GetValue<string>()).ToList();
 
+    /// <summary>The deleted built-in layouts written in the file, or null if the field is not there.</summary>
+    public static List<string>? Removed(AppSession app) =>
+        TestConfig.Read(app.ConfigPath)["removedLayouts"]?.AsArray().Select(k => k!.GetValue<string>()).ToList();
+
     /// <summary>The layout on screen written in the file.</summary>
     public static string? Current(AppSession app) => TestConfig.Read(app.ConfigPath)["layout"]?["current"]?.GetValue<string>();
 }

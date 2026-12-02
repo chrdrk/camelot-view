@@ -74,7 +74,7 @@ below come from failures actually observed, not from generic caution.
   `RecordingExportText` (names and texts of the exports); for the main window
   `LiveLayoutViewModel` (layout,
   main camera, single view and return, lock, named layouts: one method per requester,
-  outcome in `LayoutOutcome`), `NavigationViewModel` (active view and its rules) and
+  outcome in `LayoutOutcome`; saving named layouts in `LiveLayoutViewModel.Presets.cs`), `NavigationViewModel` (active view and its rules) and
   `StatusBarViewModel` (status bar); `StatusLine`, `OutcomeLine` and `TonedText` (on-screen
   states: the color is set by the theme styles `Text.Status`, `Text.Outcome`, `Text.Error`,
   `Text.Tone`)
@@ -181,11 +181,18 @@ below come from failures actually observed, not from generic caution.
 - **Layouts**: every layout has a key, the same in the live view bar (`layoutBar`) and in the
   layout on screen: the name for the four built-in ones (`grid`, `wide`, `focus`,
   `fullscreen`), `custom:<id>` for custom ones, `preset:<name>` for named ones. Keys, list
-  and bar are read and changed only through `LayoutCatalog`. What comes from the file is not
+  and bar are read and changed only through `LayoutCatalog`. Every layout can be deleted,
+  built-in ones included, except the last one: the live view always has a layout. A deleted
+  built-in layout leaves list, bar, "More" and shortcuts and is listed in `removedLayouts`
+  (optional field, missing = none; "Restore built-in layouts" empties it); the single view of
+  a double click and the main camera are functions of the live view, not entries, and keep
+  working when "Single" or "Main + others" is deleted. What comes from the file is not
   taken at face value: a key that no longer exists is skipped, an unknown shape counts as
-  2×2, a repeated channel stays only in the first slot (a channel has only one tile), and if
-  the layout on screen has been deleted the live view goes back to the grid. Without
-  `layoutBar` the bar has the four built-in ones.
+  2×2, a repeated channel stays only in the first slot (a channel has only one tile), a
+  `removedLayouts` that would leave no layout at all is ignored, and if the layout on screen
+  (or the one saved for the start-up) no longer exists the live view shows the first layout
+  of the bar, or failing that the first of the catalog (`LayoutCatalog.FallbackKey`).
+  Without `layoutBar` the bar has the built-in ones not deleted.
 - **Localization**: English is the neutral language (resources in the main assembly), Italian a
   satellite (`it\CamelotView.resources.dll`). Every text on screen lives in a text class
   `Localization/<Area>Text.cs` with `<Area>Text.resx` (English) and `<Area>Text.it.resx`
@@ -233,7 +240,7 @@ below come from failures actually observed, not from generic caution.
   computation of the window position; texts in both languages and their plural forms; evaluation of the performance test and of stream continuity; neutral configuration; reasons for a failed login to the recorder; verdict on the firmware; video check; resync of the list to the recorder; reading of motion events; reading of RTSP sessions; detection by frame comparison; recovery of a broken configuration; view models and main window models, and data bindings of the views that have them; log; project rules) and,
   against a fake RTSP recorder listening only on this PC (`FakeRtspRecorder`), the sessions
   opened by hand: fast playback, stream check, motion events, video check
-  (826 tests in all, about 4 seconds) with synthetic data: no real recordings enter the
+  (850 tests in all, about 4 seconds) with synthetic data: no real recordings enter the
   repo. They are run with `dotnet test` from the solution folder; if the program is open (it
   locks `bin\Debug`) add `-o <folder>`.
   Whoever touches those components adds or updates the tests. The real devices have no
@@ -281,7 +288,7 @@ below come from failures actually observed, not from generic caution.
 | On commit, with the hook enabled | Formatting of the C# files being committed (`dotnet format --verify-no-changes`: whitespace, line endings, encoding, order of the `using` directives) | Yes; fixed with `dotnet format CamelotView/CamelotView.sln` |
 | On commit, with the hook enabled | Build and xUnit tests, if the commit touches the code | Yes |
 | By hand (`dotnet test` from the solution folder) | The same tests, during work | — |
-| By hand, with `CAMELOTVIEW_UI_TESTS=1` (`dotnet test CamelotView.UiTests`) | The UI in the real program: startup, resolution measurement, layouts, navigation, reconnection, named layouts, Layouts page, motion, Settings, Device, Recordings (search, playback, seeks, exports, snapshot), first-run wizard, full screen, scheduled exit, interface in Italian | — (41 UI tests, 7 to 15 minutes; opens windows) |
+| By hand, with `CAMELOTVIEW_UI_TESTS=1` (`dotnet test CamelotView.UiTests`) | The UI in the real program: startup, resolution measurement, layouts, navigation, reconnection, named layouts, Layouts page, motion, Settings, Device, Recordings (search, playback, seeks, exports, snapshot), first-run wizard, full screen, scheduled exit, interface in Italian | — (42 UI tests, 7 to 15 minutes; opens windows) |
 
 The hook is `.githooks/pre-commit`. Git does not enable a repository's hooks by itself: once,
 after cloning, run `git config core.hooksPath .githooks`. It builds in a separate folder

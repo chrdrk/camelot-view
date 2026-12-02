@@ -86,8 +86,8 @@ public sealed partial class LiveLayoutViewModel : ObservableObject
         _config = config;
         _save = save;
         RecoverAfterRestart();
-        Layout = ParseLayout(config.Layout.Current);
-        ActiveCustomId = LayoutCatalog.FindCustom(config, config.Layout.Current)?.Id;
+        if (LayoutCatalog.Find(config, LayoutCatalog.CanonicalKey(config.Layout.Current)) is { } saved) Show(saved.Key);
+        else ShowFallback("At start-up the saved layout does not exist");
         IsLocked = config.Layout.Locked;
     }
 
@@ -226,23 +226,33 @@ public sealed partial class LiveLayoutViewModel : ObservableObject
     /// <summary>
     /// Return to the live view from another view: in the "Layouts" page the layout on screen, or
     /// the selected named one, may have been changed or deleted. The one that no longer exists
-    /// gives way to the grid; the tiles are rebuilt anyway (on leaving the live view they were closed).
+    /// gives way to <see cref="LayoutCatalog.FallbackKey"/>; the tiles are rebuilt anyway (on leaving
+    /// the live view they were closed). The single view of a double click stays: it is not an entry
+    /// of the list, and leaving it finds its way back.
     /// </summary>
     public LayoutOutcome EnterLive()
     {
         if (ActivePresetName != null && LayoutPresets.Find(_config, ActivePresetName) == null)
             ActivePresetName = null;
-        if (ActiveCustomId != null && ActiveCustom == null)
+        if (IsOnScreenGone)
         {
-            Log.Info("MainWindow", "The custom layout on screen no longer exists: back to the grid");
-            ActiveCustomId = null;
-            Layout = LayoutType.Grid;
-            _config.Layout.Current = ToConfigName(Layout);
+            ShowFallback("The layout on screen no longer exists");
             _save();
         }
         ReviewFocusCamera();
         return LayoutOutcome.Redrawn();
     }
+
+    /// <summary>
+    /// True if what is on screen was deleted: the custom layout, or the saved layout when it is
+    /// what is on screen (no named layout selected, no double click on a tile).
+    /// </summary>
+    private bool IsOnScreenGone => ActiveCustomId != null
+        ? ActiveCustom == null
+        : ActivePresetName == null && !IsEnlargedTile && LayoutCatalog.Find(_config, LayoutCatalog.CanonicalKey(_config.Layout.Current)) == null;
+
+    /// <summary>The single view of a double click: on screen, but the layout to reopen stays the previous one.</summary>
+    private bool IsEnlargedTile => IsSingleView && LayoutCatalog.CanonicalKey(_config.Layout.Current) != ToConfigName(LayoutType.Fullscreen);
 
     // ------------------------------------------------------------------ who asks for a change
 
@@ -253,12 +263,14 @@ public sealed partial class LiveLayoutViewModel : ObservableObject
     public LayoutOutcome ChooseEntry(string key)
     {
         if (LayoutCatalog.SameKey(key, ActiveKey)) return LayoutOutcome.Unchanged;
+        if (LayoutCatalog.Find(_config, key) == null)
+        {
+            Log.Warning("MainWindow", $"Layout \"{key}\" not found");
+            return LayoutOutcome.Unchanged;
+        }
         if (LayoutCatalog.AutomaticOf(key) is LayoutType layout) return ChooseLayout(layout);
         if (LayoutCatalog.FindCustom(_config, key) is { } custom) return ChooseCustom(custom.Id);
-        if (LayoutCatalog.FindPhoto(_config, key) is { } photo) return SelectPreset(photo.Name);
-
-        Log.Warning("MainWindow", $"Layout \"{key}\" not found");
-        return LayoutOutcome.Unchanged;
+        return SelectPreset(LayoutCatalog.FindPhoto(_config, key)!.Name);
     }
 
     /// <summary>Ctrl+1 … Ctrl+9: the layout in that position of the bar; nothing if there is none.</summary>
@@ -339,12 +351,15 @@ public sealed partial class LiveLayoutViewModel : ObservableObject
         return LayoutOutcome.Redrawn();
     }
 
-    /// <summary>Leaves the single view: the remembered layout, or the grid if there is none.</summary>
+    /// <summary>
+    /// Leaves the single view: the remembered layout; if there is none, or it was deleted in the
+    /// meantime, the first of the bar other than the single view (<see cref="LayoutCatalog.FallbackKey"/>).
+    /// </summary>
     private LayoutOutcome ReturnFromSingleView()
     {
-        var custom = LayoutCatalog.FindCustom(_config, _config.Layout.ReturnLayout);
-        var layout = ParseLayout(_config.Layout.ReturnLayout);
-        if (layout == LayoutType.Fullscreen) layout = LayoutType.Grid;
+        var single = ToConfigName(LayoutType.Fullscreen);
+        var remembered = LayoutCatalog.Find(_config, LayoutCatalog.CanonicalKey(_config.Layout.ReturnLayout));
+        var key = remembered != null && remembered.Key != single ? remembered.Key : LayoutCatalog.FallbackKey(_config, except: single);
         var focus = _config.Layout.ReturnFocusCamera;
         var presetName = _returnPresetName;
         ForgetReturn();
@@ -352,21 +367,14 @@ public sealed partial class LiveLayoutViewModel : ObservableObject
         // The previous camera may have been removed or hidden by the settings
         if (focus is int channel && _config.Cameras.Any(c => c.Channel == channel && c.Enabled))
             _config.Layout.FocusCamera = channel;
-        if (custom != null)
-        {
-            ShowCustom(custom);
-        }
-        else
-        {
-            _config.Layout.Current = ToConfigName(layout);
-            Layout = layout;
-        }
+        ActivePresetName = null;
+        Show(key);
         Log.Info("MainWindow", $"Leaving the single view: back to {LogName}");
         ReviewFocusCamera();
         _save();
 
         // The named layout is selected again only if it really is the one on screen
-        var preset = LayoutPresets.Find(_config, presetName);
+        var preset = LayoutPresets.Find(_config, ActivePresetName ?? presetName);
         ActivePresetName = preset != null && MatchesCurrentState(preset) ? preset.Name : null;
         return LayoutOutcome.Redrawn();
     }
@@ -396,20 +404,9 @@ public sealed partial class LiveLayoutViewModel : ObservableObject
                           $"main=CH{preset.FocusCamera}, {preset.Positions.Count} positions, " +
                           $"{preset.HiddenChannels.Count} hidden channels");
 
-        ActivePresetName = preset.Name;
         // A layout chosen by hand replaces everything: nothing to return to
         ForgetReturn();
-        LayoutPresets.Apply(_config, preset);
-        if (LayoutCatalog.FindCustom(_config, preset.LayoutType) is { } custom)
-        {
-            ShowCustom(custom);
-        }
-        else
-        {
-            ActiveCustomId = null;
-            Layout = ParseLayout(preset.LayoutType);
-            _config.Layout.Current = ToConfigName(Layout);
-        }
+        Show(LayoutCatalog.PhotoKey(preset.Name));
         ReviewFocusCamera();
         _save();
         return LayoutOutcome.Redrawn(TextLookup.Format(LiveText.PresetApplied, preset.Name));
@@ -492,44 +489,46 @@ public sealed partial class LiveLayoutViewModel : ObservableObject
             : LiveText.LayoutUnlocked);
     }
 
-    // ------------------------------------------------------------------ named layouts: saving
-
-    /// <summary>The name proposed when saving: that of the selected layout.</summary>
-    public string SuggestedPresetName => ActivePresetName ?? string.Empty;
-
-    /// <summary>
-    /// Checks the name typed by the user. Null if it is empty (nothing to save). Replacing a
-    /// layout other than the selected one has to be confirmed; the selected one is overwritten
-    /// without asking (the name was already proposed: the intent is explicit).
-    /// </summary>
-    public PresetSavePlan? PlanPresetSave(string? input)
-    {
-        if (string.IsNullOrWhiteSpace(input)) return null;
-        var name = input.Trim();
-        var existing = LayoutPresets.Find(_config, name);
-        bool isActive = existing != null && string.Equals(existing.Name, ActivePresetName, StringComparison.OrdinalIgnoreCase);
-        return new PresetSavePlan(name, existing != null && !isActive ? existing.Name : null);
-    }
-
-    /// <summary>
-    /// Saves the state on screen with that name (a layout with the same name is replaced) and
-    /// selects it. With a custom layout on screen the named layout remembers that one.
-    /// </summary>
-    public LayoutOutcome SavePreset(string name)
-    {
-        var preset = LayoutPresets.Save(_config, name, CurrentCode);
-        _save();
-        ActivePresetName = preset.Name;
-        Log.Info("Preset", $"Saved \"{preset.Name}\": layout={preset.LayoutType}, " +
-                          $"main=CH{preset.FocusCamera}, {preset.Positions.Count} positions, " +
-                          $"{preset.HiddenChannels.Count} hidden channels");
-        return LayoutOutcome.StateOnly(TextLookup.Format(LiveText.PresetSaved, preset.Name));
-    }
-
     // ------------------------------------------------------------------ internals
 
     private List<CameraConfig> EnabledCameras() =>
         _config.Cameras.Where(c => c.Enabled).OrderBy(c => c.Position).ToList();
+
+    /// <summary>
+    /// Brings on screen the layout of a key of the catalog and marks it as the one to reopen at
+    /// start-up: a built-in one, a custom one, or a named one applied (positions, visibility, main
+    /// camera, and its layout; a custom one that no longer exists counts as the grid).
+    /// </summary>
+    private void Show(string key)
+    {
+        if (LayoutCatalog.FindPhoto(_config, key) is { } photo)
+        {
+            ActivePresetName = photo.Name;
+            LayoutPresets.Apply(_config, photo);
+            key = photo.LayoutType;
+        }
+        if (LayoutCatalog.FindCustom(_config, key) is { } custom)
+        {
+            ShowCustom(custom);
+            return;
+        }
+        ActiveCustomId = null;
+        Layout = ParseLayout(key);
+        _config.Layout.Current = ToConfigName(Layout);
+    }
+
+    /// <summary>
+    /// The layout on screen (or the one saved for the start-up) is not there any more: the first of the
+    /// bar, or failing that the first of the catalog. Nothing to return to; the caller saves.
+    /// </summary>
+    private void ShowFallback(string reason)
+    {
+        var key = LayoutCatalog.FallbackKey(_config);
+        Log.Info("MainWindow", $"{reason} (\"{_config.Layout.Current}\"): showing \"{key}\"");
+        ForgetReturn();
+        ActivePresetName = null;
+        Show(key);
+    }
 
     /// <summary>Brings a custom layout on screen and marks it as the one to reopen at start-up.</summary>
     private void ShowCustom(CustomLayout custom)
@@ -557,19 +556,4 @@ public sealed partial class LiveLayoutViewModel : ObservableObject
         _config.Layout.ReturnFocusCamera = null;
         _returnPresetName = null;
     }
-
-    /// <summary>The layout on screen was modified and no longer matches the selected named one.</summary>
-    private void ClearPreset()
-    {
-        if (ActivePresetName == null) return;
-        Log.Info("Preset", $"Layout modified: deselecting \"{ActivePresetName}\"");
-        ActivePresetName = null;
-    }
-
-    /// <summary>True if the state on screen is exactly that of the named layout.</summary>
-    private bool MatchesCurrentState(LayoutPreset preset) =>
-        (LayoutCatalog.FindCustom(_config, preset.LayoutType) is { } custom
-            ? custom.Id == ActiveCustomId
-            : ActiveCustomId == null && ParseLayout(preset.LayoutType) == Layout)
-        && LayoutPresets.Matches(_config, preset);
 }

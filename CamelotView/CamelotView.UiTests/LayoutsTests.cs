@@ -7,7 +7,8 @@ namespace CamelotView.UiTests;
 
 /// <summary>
 /// The layouts chosen by the user: the "Layouts" page (custom layout created from the
-/// slot combo boxes, put in the bar), "More ▾" with the layouts outside the bar, a configuration
+/// slot combo boxes, put in the bar), deleting a custom and a built-in layout and restoring the
+/// built-in ones, "More ▾" with the layouts outside the bar, a configuration
 /// file from before that starts with the usual bar. Tile swaps and going back from the
 /// single view are done only with the mouse (drag, right-click menu, double click):
 /// the view model tests cover them.
@@ -121,6 +122,60 @@ public sealed partial class LayoutsTests(ITestOutputHelper output)
         Wait.For(() => recorder.Rtsp.Count("TEARDOWN received") - teardowns >= 2, TimeSpan.FromSeconds(10),
             () => "the streams that left the layout were not closed");
         Wait.For(() => LayoutsPage.Current(app) == "custom:k1", TimeSpan.FromSeconds(5), () => "the custom layout is not the saved layout");
+
+        app.CloseAndVerify();
+    }
+
+    [UiFact]
+    public void Any_layout_is_deleted_from_the_page_and_the_built_in_ones_come_back_with_restore()
+    {
+        using var recorder = new FakeRecorder();
+        using var app = AppSession.Start(output, recorder, TestConfig.For(recorder));
+        app.WaitForMainWindow();
+        app.WaitForStreams(4);
+
+        // A custom layout, saved and then deleted with "Delete" after the confirmation
+        LayoutsPage.Open(app);
+        Assert.False(app.Find("RestoreLayoutsButton").IsEnabled());
+        app.Find("NewLayoutButton").Invoke();
+        app.Find("LayoutNameBox").SetValue("Da eliminare");
+        app.Find("Shape:2x2").Select();
+        app.Find("EditorSaveButton").Invoke();
+        LayoutsPage.WaitForMessage(app, "Layout “Da eliminare” saved");
+        var key = "custom:" + LayoutsPage.Custom(app, "Da eliminare")["id"]!.GetValue<string>();
+        Assert.True(app.Find("LayoutItem:" + key).IsSelected());
+
+        app.Find("DeleteLayoutButton").Invoke();
+        Assert.Contains("Da eliminare", app.AnswerMessageBox("6"), StringComparison.Ordinal);
+        LayoutsPage.WaitForMessage(app, "Layout “Da eliminare” deleted");
+        Assert.Empty(TestConfig.Read(app.ConfigPath)["customLayouts"]!.AsArray());
+        Assert.Null(app.TryFind("LayoutItem:" + key));
+
+        // A built-in one: the question says how to bring it back, and "Restore" becomes available
+        app.Find("LayoutItem:wide").Select();
+        app.Find("DeleteLayoutButton").Invoke();
+        Assert.Contains("Restore built-in layouts", app.AnswerMessageBox("6"), StringComparison.Ordinal);
+        LayoutsPage.WaitForMessage(app, "Layout “Two rows” deleted");
+        Assert.Equal(["wide"], LayoutsPage.Removed(app));
+        Assert.Null(app.TryFind("LayoutItem:wide"));
+        Assert.True(app.Find("RestoreLayoutsButton").IsEnabled());
+
+        // The live view bar has lost it, and it is not under "More" either
+        LayoutsPage.BackToLive(app, 4);
+        Assert.Equal(["LayoutGridButton", "LayoutFocusButton", "LayoutFullscreenButton"], LayoutsPage.ShownLeftToRight(app, Automatics));
+        Assert.Null(app.TryFind("LayoutMoreButton"));
+        Assert.True(app.Find("LayoutGridButton").IsSelected());
+
+        // Restored, it is back in the list, in the file and in the bar (never chosen: the built-in ones are in it)
+        LayoutsPage.Open(app);
+        app.Find("RestoreLayoutsButton").Invoke();
+        LayoutsPage.WaitForMessage(app, "1 built-in layout restored");
+        Assert.Null(LayoutsPage.Removed(app));
+        Assert.NotNull(app.TryFind("LayoutItem:wide"));
+        Assert.False(app.Find("RestoreLayoutsButton").IsEnabled());
+
+        LayoutsPage.BackToLive(app, 4);
+        Assert.Equal(Automatics, LayoutsPage.ShownLeftToRight(app, Automatics));
 
         app.CloseAndVerify();
     }

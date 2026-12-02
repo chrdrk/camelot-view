@@ -34,7 +34,22 @@
     <value>Elimina</value>
   </data>
   <data name="DeleteButtonTip" xml:space="preserve">
-    <value>Elimina la disposizione selezionata (le automatiche restano)</value>
+    <value>Elimina la disposizione selezionata; un'automatica eliminata torna con «Ripristina le automatiche»</value>
+  </data>
+  <data name="DeleteButtonTipNoSelection" xml:space="preserve">
+    <value>Seleziona nell'elenco la disposizione da eliminare</value>
+  </data>
+  <data name="DeleteButtonTipLast" xml:space="preserve">
+    <value>È l'unica disposizione rimasta: il dal vivo deve averne sempre una</value>
+  </data>
+  <data name="RestoreButton" xml:space="preserve">
+    <value>Ripristina le automatiche</value>
+  </data>
+  <data name="RestoreButtonTip" xml:space="preserve">
+    <value>Riporta le disposizioni automatiche eliminate</value>
+  </data>
+  <data name="RestoreButtonTipNothing" xml:space="preserve">
+    <value>Nessuna disposizione automatica è stata eliminata</value>
   </data>
   <data name="SavePhotoButton" xml:space="preserve">
     <value>Salva la disposizione a video</value>
@@ -61,7 +76,7 @@
     <value>Nella barra del dal vivo: {0} su {1}</value>
   </data>
   <data name="InfoAutomatic" xml:space="preserve">
-    <value>Disposizione automatica: si calcola dalle telecamere visibili (Impostazioni, scheda Telecamere) e non si modifica. Per una disposizione tua, con le telecamere che scegli posto per posto, usa «Duplica».</value>
+    <value>Disposizione automatica: si calcola dalle telecamere visibili (Impostazioni, scheda Telecamere) e non si modifica. «Duplica» ne fa una copia che puoi modificare, con le telecamere che scegli posto per posto. Se la elimini, «Ripristina le automatiche» la riporta.</value>
   </data>
   <data name="InfoPhoto" xml:space="preserve">
     <value>Fotografia: ricorda disposizione, posizioni, telecamere nascoste e telecamera principale del momento in cui è stata salvata. Per cambiarla, applicala nel dal vivo, sistema e salva di nuovo con lo stesso nome.</value>
@@ -138,8 +153,17 @@
   <data name="DeleteQuestion" xml:space="preserve">
     <value>Eliminare la disposizione «{0}»?</value>
   </data>
+  <data name="DeleteAutomaticQuestion" xml:space="preserve">
+    <value>Eliminare la disposizione automatica «{0}»? «Ripristina le automatiche» la riporta.</value>
+  </data>
   <data name="Deleted" xml:space="preserve">
     <value>Disposizione «{0}» eliminata</value>
+  </data>
+  <data name="RestoredOne" xml:space="preserve">
+    <value>{0} disposizione automatica ripristinata</value>
+  </data>
+  <data name="RestoredMany" xml:space="preserve">
+    <value>{0} disposizioni automatiche ripristinate</value>
   </data>
   <data name="SavePhotoTitle" xml:space="preserve">
     <value>Salva la disposizione a video</value>

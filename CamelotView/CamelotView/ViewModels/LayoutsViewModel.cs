@@ -40,7 +40,7 @@ public sealed partial class LayoutsViewModel : ObservableObject
     public ObservableCollection<LayoutEntryViewModel> Entries { get; } = new();
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SelectedInfo), nameof(ShowsInfo))]
+    [NotifyPropertyChangedFor(nameof(SelectedInfo), nameof(ShowsInfo), nameof(DeleteTip))]
     [NotifyCanExecuteChangedFor(nameof(DuplicateCommand), nameof(DeleteCommand))]
     public partial LayoutEntryViewModel? Selected { get; set; }
 
@@ -62,6 +62,16 @@ public sealed partial class LayoutsViewModel : ObservableObject
         LayoutSpecies.Photo => LayoutsText.InfoPhoto,
         _ => string.Empty,
     };
+
+    /// <summary>The tooltip of "Delete": what it does, or why it cannot (shown also when it is disabled).</summary>
+    public string DeleteTip => Entries.Count <= 1 ? LayoutsText.DeleteButtonTipLast
+        : Selected == null ? LayoutsText.DeleteButtonTipNoSelection
+        : LayoutsText.DeleteButtonTip;
+
+    /// <summary>The tooltip of "Restore built-in layouts": what it does, or why there is nothing to do.</summary>
+    public string RestoreTip => LayoutCatalog.HasRemovedAutomatics(_config)
+        ? LayoutsText.RestoreButtonTip
+        : LayoutsText.RestoreButtonTipNothing;
 
     /// <summary>How many layouts are in the bar.</summary>
     [ObservableProperty]
@@ -109,6 +119,12 @@ public sealed partial class LayoutsViewModel : ObservableObject
             row.CanMoveDown = position >= 0 && position < bar.Count - 1;
         }
         BarSummary = TextLookup.Format(LayoutsText.BarSummary, bar.Count, LayoutCatalog.MaxInBar);
+
+        // Deleting depends on how many layouts are left, restoring on the deleted built-in ones
+        DeleteCommand.NotifyCanExecuteChanged();
+        RestoreAutomaticsCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(DeleteTip));
+        OnPropertyChanged(nameof(RestoreTip));
     }
 
     private LayoutEntryViewModel? Row(string key) => Entries.FirstOrDefault(r => LayoutCatalog.SameKey(r.Key, key));
@@ -197,13 +213,17 @@ public sealed partial class LayoutsViewModel : ObservableObject
         Message.Set(LayoutsText.ChooseShapeAndCameras);
     }
 
-    /// <summary>"Delete": a custom or a named layout, after confirmation. The built-in ones stay.</summary>
+    /// <summary>
+    /// "Delete": any layout but the last one, after confirmation. A built-in one comes back with
+    /// "Restore built-in layouts", and the question says so.
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanDelete))]
     private void Delete()
     {
-        if (Selected == null || Selected.IsAutomatic) return;
-        var name = Selected.Name;
-        if (!_effects.Confirm(LayoutsText.DeleteTitle, TextLookup.Format(LayoutsText.DeleteQuestion, name))) return;
+        if (!CanDelete()) return;
+        var name = Selected!.Name;
+        var question = Selected.IsAutomatic ? LayoutsText.DeleteAutomaticQuestion : LayoutsText.DeleteQuestion;
+        if (!_effects.Confirm(LayoutsText.DeleteTitle, TextLookup.Format(question, name))) return;
 
         if (!LayoutCatalog.Remove(_config, Selected.Key)) return;
         _save();
@@ -213,7 +233,21 @@ public sealed partial class LayoutsViewModel : ObservableObject
         Message.Set(TextLookup.Format(LayoutsText.Deleted, name));
     }
 
-    private bool CanDelete() => Selected is { IsAutomatic: false };
+    private bool CanDelete() => Selected != null && Entries.Count > 1;
+
+    /// <summary>"Restore built-in layouts": the deleted built-in layouts come back into the list.</summary>
+    [RelayCommand(CanExecute = nameof(CanRestoreAutomatics))]
+    private void RestoreAutomatics()
+    {
+        int count = LayoutCatalog.RestoreAutomatics(_config);
+        if (count == 0) return;
+        _save();
+        Log.Info("Layouts", $"Restored {count} built-in layouts");
+        Refresh();
+        Message.Set(TextLookup.FormatCount(count, LayoutsText.RestoredOne, LayoutsText.RestoredMany));
+    }
+
+    private bool CanRestoreAutomatics() => LayoutCatalog.HasRemovedAutomatics(_config);
 
     /// <summary>
     /// "Save the layout on screen": a snapshot of what the live view was showing. A name already
@@ -227,7 +261,8 @@ public sealed partial class LayoutsViewModel : ObservableObject
             LayoutsText.SavePhotoPrompt, _live.SuggestedPresetName));
         if (plan == null) return;
 
-        if (LayoutCatalog.All(_config).Any(e => e.Kind != LayoutSpecies.Photo && string.Equals(e.Name, plan.Name, StringComparison.OrdinalIgnoreCase)))
+        // The name of a layout of another kind (built-in ones included, also when deleted) is not replaced
+        if (LayoutCatalog.IsNameTaken(_config, plan.Name, LayoutCatalog.PhotoKey(plan.Name)))
         {
             Message.Set(TextLookup.Format(LayoutsText.NameTakenChooseAnother, plan.Name), error: true);
             return;

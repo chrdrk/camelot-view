@@ -45,12 +45,16 @@
                     <Button x:Name="NewLayoutButton" Content="{x:Static loc:LayoutsText.NewButton}" Style="{StaticResource Button.Default}" Margin="0,0,8,0"
                             ToolTip="{x:Static loc:LayoutsText.NewButtonTip}"
                             Command="{Binding NewCommand}"/>
+                    <!-- A disabled button still shows its tooltip: it says why -->
                     <Button x:Name="DuplicateLayoutButton" Content="{x:Static loc:LayoutsText.DuplicateButton}" Style="{StaticResource Button.Default}" Margin="0,0,8,0"
-                            ToolTip="{x:Static loc:LayoutsText.DuplicateButtonTip}"
+                            ToolTip="{x:Static loc:LayoutsText.DuplicateButtonTip}" ToolTipService.ShowOnDisabled="True"
                             Command="{Binding DuplicateCommand}"/>
                     <Button x:Name="DeleteLayoutButton" Content="{x:Static loc:LayoutsText.DeleteButton}" Style="{StaticResource Button.Default}" Margin="0,0,8,0"
-                            ToolTip="{x:Static loc:LayoutsText.DeleteButtonTip}"
+                            ToolTip="{Binding DeleteTip}" ToolTipService.ShowOnDisabled="True"
                             Command="{Binding DeleteCommand}"/>
+                    <Button x:Name="RestoreLayoutsButton" Content="{x:Static loc:LayoutsText.RestoreButton}" Style="{StaticResource Button.Default}" Margin="0,0,8,0"
+                            ToolTip="{Binding RestoreTip}" ToolTipService.ShowOnDisabled="True"
+                            Command="{Binding RestoreAutomaticsCommand}"/>
                     <Button x:Name="SavePhotoButton" Content="{x:Static loc:LayoutsText.SavePhotoButton}" Style="{StaticResource Button.Default}"
                             ToolTip="{x:Static loc:LayoutsText.SavePhotoButtonTip}"
                             Command="{Binding SavePhotoCommand}"/>

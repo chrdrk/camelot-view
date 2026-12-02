@@ -20,6 +20,11 @@ public static class LayoutsText
     public static string DuplicateButtonTip => Get();
     public static string DeleteButton => Get();
     public static string DeleteButtonTip => Get();
+    public static string DeleteButtonTipNoSelection => Get();
+    public static string DeleteButtonTipLast => Get();
+    public static string RestoreButton => Get();
+    public static string RestoreButtonTip => Get();
+    public static string RestoreButtonTipNothing => Get();
     public static string SavePhotoButton => Get();
     public static string SavePhotoButtonTip => Get();
 
@@ -71,7 +76,13 @@ public static class LayoutsText
     /// <summary>{0} = layout name.</summary>
     public static string DeleteQuestion => Get();
     /// <summary>{0} = layout name.</summary>
+    public static string DeleteAutomaticQuestion => Get();
+    /// <summary>{0} = layout name.</summary>
     public static string Deleted => Get();
+    /// <summary>{0} = how many built-in layouts came back (1).</summary>
+    public static string RestoredOne => Get();
+    /// <summary>{0} = how many built-in layouts came back.</summary>
+    public static string RestoredMany => Get();
     public static string SavePhotoTitle => Get();
     public static string SavePhotoPrompt => Get();
     /// <summary>{0} = the name typed.</summary>

@@ -110,19 +110,112 @@ public class LayoutCatalogTests
     }
 
     [Fact]
-    public void Custom_and_named_layouts_are_deleted_also_from_the_bar_built_in_ones_are_not()
+    public void Layouts_of_every_kind_are_deleted_also_from_the_bar()
     {
         var config = Config();
-        config.LayoutBar = ["grid", "custom:a1", "preset:Notte"];
+        config.LayoutBar = ["grid", "custom:a1", "preset:Notte", "wide"];
 
         Assert.True(LayoutCatalog.Remove(config, "custom:a1"));
         Assert.True(LayoutCatalog.Remove(config, "preset:NOTTE"));
+        Assert.True(LayoutCatalog.Remove(config, "grid"));
         Assert.False(LayoutCatalog.Remove(config, "grid"));
         Assert.False(LayoutCatalog.Remove(config, "custom:a1"));
+        Assert.False(LayoutCatalog.Remove(config, "3x3"));
 
         Assert.Equal(["Grande"], config.CustomLayouts.Select(l => l.Name));
         Assert.Empty(config.LayoutPresets);
-        Assert.Equal(["grid"], config.LayoutBar);
+        Assert.Equal(["grid"], config.RemovedLayouts);
+        Assert.Equal(["wide"], config.LayoutBar);
+        Assert.Equal(["wide", "focus", "fullscreen", "custom:b2"], LayoutCatalog.All(config).Select(e => e.Key));
+        Assert.Null(LayoutCatalog.Find(config, "grid"));
+        Assert.True(LayoutCatalog.HasRemovedAutomatics(config));
+    }
+
+    [Fact]
+    public void A_deleted_built_in_layout_leaves_the_bar_never_chosen_and_comes_back_with_restore()
+    {
+        var config = Config();
+
+        Assert.True(LayoutCatalog.Remove(config, "fullscreen"));
+        Assert.True(LayoutCatalog.Remove(config, "wide"));
+
+        Assert.Null(config.LayoutBar);
+        Assert.Equal(["grid", "focus"], LayoutCatalog.BarKeys(config));
+        Assert.Equal(["fullscreen", "wide"], config.RemovedLayouts);
+        Assert.DoesNotContain(LayoutCatalog.OtherEntries(config), e => e.Kind == LayoutSpecies.Automatic);
+
+        Assert.Equal(2, LayoutCatalog.RestoreAutomatics(config));
+        Assert.Null(config.RemovedLayouts);
+        Assert.Equal(["grid", "wide", "focus", "fullscreen"], LayoutCatalog.BarKeys(config));
+        Assert.Equal(0, LayoutCatalog.RestoreAutomatics(config));
+        Assert.False(LayoutCatalog.HasRemovedAutomatics(config));
+    }
+
+    [Fact]
+    public void The_last_layout_is_never_deleted()
+    {
+        var config = LiveLayoutViewModelTests.Config();
+
+        Assert.True(LayoutCatalog.Remove(config, "grid"));
+        Assert.True(LayoutCatalog.Remove(config, "wide"));
+        Assert.True(LayoutCatalog.Remove(config, "focus"));
+        Assert.False(LayoutCatalog.Remove(config, "fullscreen"));
+
+        Assert.Equal(["fullscreen"], LayoutCatalog.All(config).Select(e => e.Key));
+        Assert.Equal(["fullscreen"], LayoutCatalog.BarKeys(config));
+    }
+
+    [Fact]
+    public void A_file_that_deletes_every_layout_is_not_believed()
+    {
+        var config = LiveLayoutViewModelTests.Config();
+        config.RemovedLayouts = ["grid", "wide", "focus", "fullscreen", "fullscreen", "unknown", null!];
+
+        Assert.Equal(["grid", "wide", "focus", "fullscreen"], LayoutCatalog.All(config).Select(e => e.Key));
+        Assert.False(LayoutCatalog.HasRemovedAutomatics(config));
+
+        // Deleting one starts from what is believed, not from the list in the file
+        Assert.True(LayoutCatalog.Remove(config, "grid"));
+        Assert.Equal(["grid"], config.RemovedLayouts);
+
+        // With a layout of another kind the list holds: that one is left
+        config.RemovedLayouts = ["grid", "wide", "focus", "fullscreen"];
+        config.CustomLayouts.Add(new CustomLayout { Id = "a1", Name = "Cancello", Shape = "2x2", Channels = [1] });
+        Assert.Equal(["custom:a1"], LayoutCatalog.All(config).Select(e => e.Key));
+        Assert.Empty(LayoutCatalog.BarKeys(config));
+    }
+
+    [Fact]
+    public void The_fallback_is_the_first_of_the_bar_then_the_first_of_the_catalog()
+    {
+        var config = Config();
+        Assert.Equal("grid", LayoutCatalog.FallbackKey(config));
+
+        config.LayoutBar = ["preset:Notte", "custom:a1"];
+        Assert.Equal("preset:Notte", LayoutCatalog.FallbackKey(config));
+
+        config.LayoutBar = [];
+        config.RemovedLayouts = ["grid", "wide"];
+        Assert.Equal("focus", LayoutCatalog.FallbackKey(config));
+
+        // Leaving the single view skips it, unless it is the only layout
+        config.LayoutBar = ["fullscreen", "custom:b2"];
+        Assert.Equal("custom:b2", LayoutCatalog.FallbackKey(config, except: "fullscreen"));
+        var single = LiveLayoutViewModelTests.Config();
+        single.RemovedLayouts = ["grid", "wide", "focus"];
+        Assert.Equal("fullscreen", LayoutCatalog.FallbackKey(single, except: "fullscreen"));
+    }
+
+    [Theory]
+    [InlineData("3x3", "grid")]
+    [InlineData("5x2", "wide")]
+    [InlineData("WIDE", "wide")]
+    [InlineData("custom:A1", "custom:A1")]
+    [InlineData("preset:Notte", "preset:Notte")]
+    [InlineData(null, null)]
+    public void The_canonical_key_reads_the_historical_names(string? saved, string? expected)
+    {
+        Assert.Equal(expected, LayoutCatalog.CanonicalKey(saved));
     }
 
     [Fact]

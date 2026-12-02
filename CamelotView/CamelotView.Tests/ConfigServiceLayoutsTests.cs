@@ -73,6 +73,8 @@ public sealed class ConfigServiceLayoutsTests : IDisposable
         service.Save(config);
         var text = File.ReadAllText(ConfigPath);
         Assert.DoesNotContain("layoutBar", text, StringComparison.Ordinal);
+        Assert.Null(config.RemovedLayouts);
+        Assert.DoesNotContain("removedLayouts", text, StringComparison.Ordinal);
         Assert.Contains("\"customLayouts\": []", text, StringComparison.Ordinal);
         var again = NewService().Load();
         Assert.Equal("Notte", Assert.Single(again.LayoutPresets).Name);
@@ -99,6 +101,40 @@ public sealed class ConfigServiceLayoutsTests : IDisposable
         Assert.Equal("custom:a1b2c3d4", reloaded.Layout.Current);
         Assert.Equal("custom:a1b2c3d4", reloaded.Layout.ReturnLayout);
         Assert.Equal(1, AppConfig.CurrentVersion);
+    }
+
+    [Fact]
+    public void The_deleted_built_in_layouts_make_the_round_trip_without_changing_the_format()
+    {
+        var service = NewService();
+        var config = service.Load();
+        Assert.True(LayoutCatalog.Remove(config, "wide"));
+        Assert.True(LayoutCatalog.Remove(config, "fullscreen"));
+        service.Save(config);
+
+        var reloaded = NewService().Load();
+
+        Assert.Equal(["wide", "fullscreen"], reloaded.RemovedLayouts);
+        Assert.Equal(["grid", "focus"], LayoutCatalog.All(reloaded).Select(e => e.Key));
+        Assert.Equal(1, reloaded.Version);
+
+        // Restored, the field leaves the file
+        LayoutCatalog.RestoreAutomatics(reloaded);
+        service.Save(reloaded);
+        Assert.DoesNotContain("removedLayouts", File.ReadAllText(ConfigPath), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_file_that_deletes_every_layout_starts_with_the_four_built_in_ones()
+    {
+        WriteFile(OldFile.Replace("\"layoutPresets\": [", "\"removedLayouts\": [\"grid\", \"wide\", \"focus\", \"fullscreen\"], \"x\": [", StringComparison.Ordinal));
+
+        var config = NewService().Load();
+
+        Assert.Empty(config.LayoutPresets);
+        Assert.Equal(4, config.RemovedLayouts?.Count);
+        Assert.Equal(["grid", "wide", "focus", "fullscreen"], LayoutCatalog.BarKeys(config));
+        Assert.Equal(LayoutType.Focus, new LiveLayoutViewModel(config, () => { }).Layout);
     }
 
     [Fact]

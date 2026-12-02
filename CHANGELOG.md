@@ -15,7 +15,9 @@ First public version. What the program does at this point:
   or two large tiles with the others around them, for normal and wide screens), with the
   camera of each tile chosen one by one. The page also decides which layouts sit in the
   live bar (up to six, the others under "More") and in which order; Ctrl+1…9 switches
-  between them.
+  between them. Any layout can be deleted, the built-in ones too, except the last one
+  left; deleted built-in layouts come back with "Restore built-in layouts". When the
+  layout on screen is deleted, the live view shows the first one of the bar.
 - Automatic reconnection; every RTSP session is closed with TEARDOWN on exit.
 - Changing layout or swapping two tiles keeps the streams that stay on screen: only the
   cameras that enter or leave the view are connected or disconnected.

@@ -229,18 +229,23 @@ public class LiveLayoutCustomTests
     }
 
     [Fact]
-    public void A_custom_layout_deleted_while_in_single_view_leaves_the_grid()
+    public void A_custom_layout_deleted_while_in_single_view_gives_way_to_the_first_of_the_bar()
     {
         var config = Config("custom:k1");
+        config.LayoutBar = ["focus", "grid"];
         var model = Model(config);
         model.ToggleSingleView(2);
         LayoutCatalog.Remove(config, "custom:k1");
 
+        // Back from the "Layouts" page the single view of the double click stays
+        Assert.Equal(LayoutOutcome.Redrawn(), model.EnterLive());
+        Assert.True(model.IsSingleView);
+
         model.ToggleSingleView(2);
 
         Assert.Null(model.ActiveCustomId);
-        Assert.Equal(LayoutType.Grid, model.Layout);
-        Assert.Equal("grid", config.Layout.Current);
+        Assert.Equal(LayoutType.Focus, model.Layout);
+        Assert.Equal("focus", config.Layout.Current);
     }
 
     [Fact]
@@ -314,9 +319,10 @@ public class LiveLayoutCustomTests
     // ------------------------------------------------------------------ return from the "Layouts" page
 
     [Fact]
-    public void Returning_to_live_view_a_deleted_custom_layout_leaves_the_grid_and_is_saved()
+    public void Returning_to_live_view_a_deleted_custom_layout_gives_way_to_the_first_of_the_bar_and_is_saved()
     {
         var config = Config("custom:k1");
+        config.LayoutBar = ["custom:k1", "wide", "grid"];
         var model = Model(config);
         LayoutCatalog.Remove(config, "custom:k1");
         _saves = 0;
@@ -324,8 +330,83 @@ public class LiveLayoutCustomTests
         Assert.Equal(LayoutOutcome.Redrawn(), model.EnterLive());
 
         Assert.Null(model.ActiveCustomId);
-        Assert.Equal("grid", config.Layout.Current);
+        Assert.Equal(LayoutType.Wide, model.Layout);
+        Assert.Equal("wide", config.Layout.Current);
         Assert.Equal(1, _saves);
+    }
+
+    [Fact]
+    public void Returning_to_live_view_a_deleted_built_in_layout_gives_way_to_the_first_of_the_bar()
+    {
+        var config = Config("wide");
+        var model = Model(config);
+        model.ChooseFocusCamera(3);
+        LayoutCatalog.Remove(config, "grid");
+        LayoutCatalog.Remove(config, "wide");
+        _saves = 0;
+
+        Assert.Equal(LayoutOutcome.Redrawn(), model.EnterLive());
+
+        Assert.Equal(LayoutType.Focus, model.Layout);
+        Assert.Equal("focus", config.Layout.Current);
+        Assert.Equal("focus", model.ActiveKey);
+        Assert.Equal(3, model.FocusCamera);
+        Assert.Equal(1, _saves);
+
+        // What is on screen and still there stays as it is
+        Assert.Equal(LayoutOutcome.Redrawn(), model.EnterLive());
+        Assert.Equal(1, _saves);
+    }
+
+    [Fact]
+    public void When_the_first_of_the_bar_is_a_named_layout_the_fallback_applies_it()
+    {
+        var config = Config("wide");
+        config.LayoutPresets.Add(new LayoutPreset { Name = "Notte", LayoutType = "custom:k1", FocusCamera = 2, Positions = { [4] = 0 }, HiddenChannels = [4] });
+        config.LayoutBar = ["preset:Notte", "grid"];
+        var model = Model(config);
+        LayoutCatalog.Remove(config, "wide");
+
+        model.EnterLive();
+
+        Assert.Equal("Notte", model.ActivePresetName);
+        Assert.Equal("k1", model.ActiveCustomId);
+        Assert.Equal("custom:k1", config.Layout.Current);
+        Assert.False(config.Cameras[3].Enabled);
+    }
+
+    [Fact]
+    public void At_start_up_a_saved_layout_that_no_longer_exists_gives_way_to_the_first_of_the_bar()
+    {
+        var config = Config("custom:sparita");
+        config.LayoutBar = ["custom:k1", "grid"];
+
+        var model = Model(config);
+
+        Assert.Equal("k1", model.ActiveCustomId);
+        Assert.Equal("custom:k1", config.Layout.Current);
+
+        // A deleted built-in layout counts as one that no longer exists
+        var removed = Config("focus");
+        removed.RemovedLayouts = ["focus"];
+        removed.LayoutBar = [];
+        Assert.Equal(LayoutType.Grid, Model(removed).Layout);
+        Assert.Equal(0, _saves);
+    }
+
+    [Fact]
+    public void A_removed_built_in_layout_is_not_chosen_from_the_bar_or_the_shortcuts()
+    {
+        var config = Config();
+        LayoutCatalog.Remove(config, "wide");
+        var model = Model(config);
+
+        Assert.Equal(["grid", "focus", "fullscreen"], model.BarEntries.Select(e => e.Key));
+        Assert.Equal(["custom:k1"], model.OtherEntries.Select(e => e.Key));
+        Assert.Same(LayoutOutcome.Unchanged, model.ChooseEntry("wide"));
+        Assert.Equal(LayoutOutcome.Redrawn(), model.ChooseShortcut(2));
+        Assert.Equal(LayoutType.Focus, model.Layout);
+        Assert.Same(LayoutOutcome.Unchanged, model.ChooseShortcut(4));
     }
 
     [Fact]

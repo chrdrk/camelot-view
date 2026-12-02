@@ -303,17 +303,97 @@ public class LiveLayoutViewModelTests
     }
 
     [Fact]
-    public void Without_memory_single_view_returns_to_the_grid()
+    public void Without_memory_single_view_returns_to_the_first_of_the_bar_that_is_not_the_single_view()
     {
         // Program started already in single view, without memory
         var config = Config("fullscreen", focus: 3);
+        config.LayoutBar = ["fullscreen", "wide", "grid"];
         var model = Model(config);
 
         model.ToggleSingleView(3);
 
-        Assert.Equal(LayoutType.Grid, model.Layout);
-        Assert.Equal("grid", config.Layout.Current);
+        Assert.Equal(LayoutType.Wide, model.Layout);
+        Assert.Equal("wide", config.Layout.Current);
         Assert.Equal(3, config.Layout.FocusCamera);
+    }
+
+    // ------------------------------------------------------------------ deleted built-in layouts
+
+    [Fact]
+    public void With_single_removed_the_double_click_still_enlarges_and_returns()
+    {
+        var config = Config("wide", focus: 2);
+        Services.LayoutCatalog.Remove(config, "fullscreen");
+        var model = Model(config);
+        Assert.DoesNotContain(model.BarEntries, e => e.Key == "fullscreen");
+
+        Assert.Equal(LayoutOutcome.Redrawn(), model.ToggleSingleView(4));
+        Assert.True(model.IsSingleView);
+        Assert.True(model.HasMainCamera);
+        Assert.Equal(4, model.FocusCamera);
+        Assert.Equal([4], model.BuildDefinition().Cells.Select(c => c.CameraChannel));
+
+        // Going to another page and back does not leave the single view: it is not the deleted entry
+        Assert.Equal(LayoutOutcome.Redrawn(), model.EnterLive());
+        Assert.True(model.IsSingleView);
+        Assert.Equal("wide", config.Layout.Current);
+
+        Assert.Equal(LayoutOutcome.Redrawn(), model.ToggleSingleView(4));
+        Assert.Equal(LayoutType.Wide, model.Layout);
+        Assert.Equal(2, model.FocusCamera);
+        Assert.False(model.HasReturnLayout);
+    }
+
+    [Fact]
+    public void With_single_removed_a_program_closed_while_enlarged_restarts_from_the_previous_layout()
+    {
+        var config = Config("focus", focus: 1);
+        Services.LayoutCatalog.Remove(config, "fullscreen");
+        Model(config).ToggleSingleView(3);
+
+        var restarted = Model(config);
+
+        Assert.Equal(LayoutType.Focus, restarted.Layout);
+        Assert.Equal(1, restarted.FocusCamera);
+        Assert.False(restarted.HasReturnLayout);
+    }
+
+    [Fact]
+    public void Single_chosen_from_the_button_and_then_removed_gives_way_to_the_first_of_the_bar()
+    {
+        var config = Config("grid", focus: 1);
+        var model = Model(config);
+        model.ChooseEntry("fullscreen");
+        Services.LayoutCatalog.Remove(config, "fullscreen");
+
+        model.EnterLive();
+
+        Assert.Equal(LayoutType.Grid, model.Layout);
+        Assert.False(model.IsSingleView);
+        Assert.False(model.HasReturnLayout);
+    }
+
+    [Fact]
+    public void With_main_plus_others_removed_the_main_camera_behaves_as_in_any_other_layout()
+    {
+        var config = Config("grid", focus: 1);
+        Services.LayoutCatalog.Remove(config, "focus");
+        var model = Model(config);
+
+        Assert.False(model.HasMainCamera);
+        Assert.Equal(LayoutOutcome.StateOnly(), model.ChooseFocusCamera(2));
+        Assert.Equal(2, model.FocusCamera);
+        Assert.Equal(LayoutType.Grid, model.Layout);
+
+        // The single view still shows the camera list, and a named layout of "Main + others" still applies
+        model.ToggleSingleView(3);
+        Assert.True(model.HasMainCamera);
+        Assert.Equal(LayoutOutcome.Redrawn(), model.ChooseFocusCamera(4));
+        model.ToggleSingleView(4);
+        config.LayoutPresets.Add(new LayoutPreset { Name = "Vecchia", LayoutType = "focus", FocusCamera = 2 });
+        model.SelectPreset("Vecchia");
+        Assert.Equal(LayoutType.Focus, model.Layout);
+        Assert.True(model.HasMainCamera);
     }
 
     [Fact]

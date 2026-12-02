@@ -383,11 +383,20 @@ public class AppConfig
 
     /// <summary>
     /// The layouts in the buttons of the live view bar, in order (at most six; the keys
-    /// are written and read by <c>LayoutCatalog</c>). Null = never chosen: the four built-in ones.
+    /// are written and read by <c>LayoutCatalog</c>). Null = never chosen: the built-in ones not deleted.
     /// </summary>
     [JsonPropertyName("layoutBar")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? LayoutBar { get; set; }
+
+    /// <summary>
+    /// The built-in layouts deleted by the user ("grid", "wide", "focus", "fullscreen"; read and
+    /// written by <c>LayoutCatalog</c>, which ignores the list if it would leave no layout at all).
+    /// Null = none deleted. Optional field: older files do not have it and it does not change the format.
+    /// </summary>
+    [JsonPropertyName("removedLayouts")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? RemovedLayouts { get; set; }
 
     /// <summary>
     /// Starts the application in full screen mode (kiosk). Equivalent to the

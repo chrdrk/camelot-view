@@ -44,6 +44,12 @@ public sealed record LayoutEntry(string Key, string Name, LayoutSpecies Kind, La
 /// configuration ("grid", "wide", "focus", "fullscreen"), the custom ones
 /// <c>custom:</c> plus the identifier, the named ones <c>preset:</c> plus the name (named layouts are
 /// recognized by name, case-insensitively, as in <see cref="LayoutPresets"/>).
+///
+/// Every layout can be deleted except the last one: the live view always has a layout. A deleted
+/// built-in one is remembered in <see cref="AppConfig.RemovedLayouts"/> and comes back with
+/// <see cref="RestoreAutomatics"/>; a list that would leave no layout at all (file edited by hand)
+/// is not believed. When the layout on screen is not there any more, the live view shows
+/// <see cref="FallbackKey"/>.
 /// </summary>
 public static class LayoutCatalog
 {
@@ -79,6 +85,18 @@ public static class LayoutCatalog
         _ => LayoutType.Grid
     };
 
+    /// <summary>
+    /// The key as the catalog writes it: the historical names of the built-in layouts ("3x3", "5x2") and
+    /// their names in any case become the current key; the other keys stay as they are.
+    /// </summary>
+    public static string? CanonicalKey(string? key) => key?.ToLowerInvariant() switch
+    {
+        "3x3" => AutomaticKey(LayoutType.Grid),
+        "5x2" => AutomaticKey(LayoutType.Wide),
+        var lower when AutomaticOf(lower) != null => lower,
+        _ => key,
+    };
+
     /// <summary>The built-in layout of that key, or null if the key is of another kind.</summary>
     public static LayoutType? AutomaticOf(string? key) =>
         Automatics.Select(a => (LayoutType?)a.Type).FirstOrDefault(t => string.Equals(AutomaticKey(t!.Value), key, StringComparison.Ordinal));
@@ -105,7 +123,9 @@ public static class LayoutCatalog
     /// </summary>
     public static List<LayoutEntry> All(AppConfig config)
     {
+        var removed = RemovedAutomatics(config);
         var entries = Automatics
+            .Where(a => !removed.Contains(AutomaticKey(a.Type)))
             .Select(a => new LayoutEntry(AutomaticKey(a.Type), a.Name(), LayoutSpecies.Automatic,
                 LayoutPreview.FromDefinition(AutomaticDefinition(config.Cameras, a.Type, config.Layout.FocusCamera))))
             .ToList();
@@ -129,10 +149,12 @@ public static class LayoutCatalog
 
     /// <summary>
     /// True if the name already belongs to a layout other than the one with the key
-    /// <paramref name="exceptKey"/> (case does not matter).
+    /// <paramref name="exceptKey"/> (case does not matter). The names of the deleted built-in layouts
+    /// stay taken: restoring them never makes two layouts with the same name.
     /// </summary>
     public static bool IsNameTaken(AppConfig config, string name, string? exceptKey) =>
-        All(config).Any(e => !SameKey(e.Key, exceptKey) && string.Equals(e.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
+        All(config).Any(e => !SameKey(e.Key, exceptKey) && string.Equals(e.Name, name.Trim(), StringComparison.OrdinalIgnoreCase))
+        || Automatics.Any(a => string.Equals(a.Name(), name.Trim(), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The given name if it is free, otherwise the same with a number: "Name 2", "Name 3"…</summary>
     public static string UniqueName(AppConfig config, string name)
@@ -155,27 +177,71 @@ public static class LayoutCatalog
         }
     }
 
-    /// <summary>Removes a custom or named layout (also from the bar). Built-in layouts cannot be removed: returns false.</summary>
+    /// <summary>
+    /// Deletes a layout of any kind, also from the bar: a built-in one goes into the list of the
+    /// deleted ones. False if the layout is not there or it is the last one.
+    /// </summary>
     public static bool Remove(AppConfig config, string key)
     {
-        if (FindCustom(config, key) is { } custom) config.CustomLayouts.Remove(custom);
+        var all = All(config);
+        if (all.Count <= 1 || !all.Any(e => SameKey(e.Key, key))) return false;
+
+        if (AutomaticOf(key) is LayoutType type) config.RemovedLayouts = [.. RemovedAutomatics(config), AutomaticKey(type)];
+        else if (FindCustom(config, key) is { } custom) config.CustomLayouts.Remove(custom);
         else if (FindPhoto(config, key) is { } photo) config.LayoutPresets.Remove(photo);
-        else return false;
 
         if (config.LayoutBar != null) config.LayoutBar = config.LayoutBar.Where(k => !SameKey(k, key)).ToList();
         return true;
+    }
+
+    /// <summary>True if at least one built-in layout is deleted.</summary>
+    public static bool HasRemovedAutomatics(AppConfig config) => RemovedAutomatics(config).Count > 0;
+
+    /// <summary>
+    /// Brings back all the deleted built-in layouts. They go back in the bar as any layout that is
+    /// not in <see cref="AppConfig.LayoutBar"/>: with the bar never chosen they are in it, otherwise
+    /// they are under "More". Returns how many came back.
+    /// </summary>
+    public static int RestoreAutomatics(AppConfig config)
+    {
+        int count = RemovedAutomatics(config).Count;
+        config.RemovedLayouts = null;
+        return count;
+    }
+
+    /// <summary>
+    /// The deleted built-in layouts, in catalog order: the keys of <see cref="AppConfig.RemovedLayouts"/>
+    /// that name one, none if they would leave no layout at all (a file edited by hand).
+    /// </summary>
+    private static List<string> RemovedAutomatics(AppConfig config)
+    {
+        var listed = config.RemovedLayouts ?? [];
+        var removed = Automatics.Select(a => AutomaticKey(a.Type)).Where(k => listed.Contains(k, StringComparer.Ordinal)).ToList();
+        bool nothingElse = config.CustomLayouts.Count == 0 && config.LayoutPresets.Count == 0;
+        return nothingElse && removed.Count == Automatics.Length ? [] : removed;
+    }
+
+    /// <summary>
+    /// The layout the live view shows when the one on screen is not there any more: the first of
+    /// the bar, or failing that the first of the catalog. <paramref name="except"/> is skipped if there
+    /// is another one (the single view, on leaving it).
+    /// </summary>
+    public static string FallbackKey(AppConfig config, string? except = null)
+    {
+        var all = All(config).Select(e => e.Key).ToList();
+        return BarKeys(config).Concat(all).FirstOrDefault(k => !SameKey(k, except)) ?? all[0];
     }
 
     // ------------------------------------------------------------------ live view bar
 
     /// <summary>
     /// The keys of the bar, in order: those chosen by the user that still exist (at most
-    /// <see cref="MaxInBar"/>), or the four built-in ones if the user never chose.
+    /// <see cref="MaxInBar"/>), or the built-in ones not deleted if the user never chose.
     /// </summary>
     public static List<string> BarKeys(AppConfig config)
     {
-        if (config.LayoutBar == null) return Automatics.Select(a => AutomaticKey(a.Type)).ToList();
         var all = All(config);
+        if (config.LayoutBar == null) return all.Where(e => e.Kind == LayoutSpecies.Automatic).Select(e => e.Key).ToList();
         var keys = new List<string>();
         foreach (var key in config.LayoutBar)
         {
