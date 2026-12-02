@@ -325,7 +325,7 @@ dotnet test --collect "Code Coverage;Format=cobertura" --results-directory <fold
 python tools/coverage_report.py <folder>
 ```
 
-Last measurement: 53.8% of the executable lines overall, 56.3% in the services, 97.9% in the
+Last measurement: 57.4% of the executable lines overall, 56.3% in the services, 97.9% in the
 view models, 0% in the code of the three views with video (main window, tile, Recordings).
 The measurement counts only the unit tests: the UI tests run in another process and do not
 enter it. The overall number says little: what matters is that the logic without UI sits in
