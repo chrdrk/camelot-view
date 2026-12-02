@@ -1,6 +1,6 @@
-# Convenzioni del progetto, lette da Visual Studio, VS Code, Rider e dal compilatore.
-# Le regole con severità «warning» valgono anche in compilazione (EnforceCodeStyleInBuild
-# nel csproj) e, dato che gli avvisi sono trattati come errori, la bloccano.
+# Project conventions, read by Visual Studio, VS Code, Rider and the compiler.
+# Rules with severity «warning» also apply at build time (EnforceCodeStyleInBuild
+# in the csproj) and, since warnings are treated as errors, they block it.
 root = true
 
 [*]
@@ -18,23 +18,23 @@ indent_size = 2
 trim_trailing_whitespace = false
 
 [*.cs]
-# --- Codice morto e sviste: bloccano la compilazione
-dotnet_diagnostic.IDE0051.severity = warning   # membro privato mai usato
-dotnet_diagnostic.IDE0052.severity = warning   # membro privato scritto ma mai letto
-dotnet_diagnostic.IDE0059.severity = warning   # valore assegnato e mai usato
-dotnet_diagnostic.IDE0060.severity = warning   # parametro mai usato
-dotnet_diagnostic.IDE0044.severity = warning   # campo che potrebbe essere readonly
-dotnet_diagnostic.IDE0035.severity = warning   # codice irraggiungibile
+# --- Dead code and oversights: they block the build
+dotnet_diagnostic.IDE0051.severity = warning   # private member never used
+dotnet_diagnostic.IDE0052.severity = warning   # private member written but never read
+dotnet_diagnostic.IDE0059.severity = warning   # value assigned and never used
+dotnet_diagnostic.IDE0060.severity = warning   # parameter never used
+dotnet_diagnostic.IDE0044.severity = warning   # field that could be readonly
+dotnet_diagnostic.IDE0035.severity = warning   # unreachable code
 
-# --- Complessità: bloccano la compilazione (soglie in CamelotView/CodeMetricsConfig.txt)
-dotnet_diagnostic.CA1502.severity = warning   # metodo con troppi rami: va spezzato
-dotnet_diagnostic.CA1505.severity = warning   # codice poco mantenibile (indice sotto 10)
-dotnet_diagnostic.CA1506.severity = warning   # classe o metodo che dipende da troppi tipi
+# --- Complexity: they block the build (thresholds in CamelotView/CodeMetricsConfig.txt)
+dotnet_diagnostic.CA1502.severity = warning   # method with too many branches: split it
+dotnet_diagnostic.CA1505.severity = warning   # hardly maintainable code (index below 10)
+dotnet_diagnostic.CA1506.severity = warning   # class or method that depends on too many types
 
-# I gestori di evento WPF hanno una firma fissa (sender, e) anche quando non li usano
+# WPF event handlers have a fixed signature (sender, e) even when they do not use them
 dotnet_code_quality_unused_parameters = non_public
 
-# --- Stile: solo suggerimenti nell'editor
+# --- Style: only suggestions in the editor
 csharp_style_namespace_declarations = file_scoped:suggestion
 csharp_style_var_for_built_in_types = true:silent
 csharp_style_var_when_type_is_apparent = true:silent

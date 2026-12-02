@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """
-Test della traccia metadata ONVIF dell'NVR Comelit (motion detection nativo).
+Test of the ONVIF metadata track of the Comelit NVR (native motion detection).
 
-Ogni stream RTSP dell'NVR (ch{NN}.264) espone, oltre al video H.264, una
-traccia "application/vnd.onvif.metadata" su cui il motore smart_motion dell'NVR
-pubblica gli eventi di movimento in tempo reale, gia' etichettati per canale.
+Every RTSP stream of the NVR (ch{NN}.264) exposes, besides the H.264 video, an
+"application/vnd.onvif.metadata" track on which the NVR's smart_motion engine
+publishes the motion events in real time, already labelled by channel.
 
-Questo script apre la SOLA traccia metadata (nessun video, footprint minimo),
-resta in ascolto e stampa gli eventi MotionAlarm man mano che arrivano.
+This script opens ONLY the metadata track (no video, minimal footprint),
+keeps listening and prints the MotionAlarm events as they arrive.
 
-Uso:
-    python test_motion_metadata.py <ip> [canale] [secondi] [utente] [password]
-    python test_motion_metadata.py 192.168.1.100 1 60      # canale 1, ascolta 60s
+Usage:
+    python test_motion_metadata.py <ip> [channel] [seconds] [user] [password]
+    python test_motion_metadata.py 192.168.1.100 1 60      # channel 1, listen 60s
 
-Mentre gira, cammina davanti alla telecamera del canale scelto: dovresti
-vedere comparire gli eventi state=true (movimento) e state=false (fine).
+While it runs, walk in front of the camera of the chosen channel: you should
+see the events state=true (motion) and state=false (end) appear.
 """
 import socket, base64, re, time, sys
 
@@ -48,21 +48,21 @@ def rtsp(method, url, extra=""):
         pass
     return data.decode(errors="replace")
 
-print(f"NVR {HOST} - canale {channel}")
+print(f"NVR {HOST} - channel {channel}")
 rtsp("DESCRIBE", base_url)
 
-# La traccia metadata ha control "?ctype=app106" (vedi SDP)
+# The metadata track has control "?ctype=app106" (see SDP)
 setup = rtsp("SETUP", base_url + "?ctype=app106",
              "Transport: RTP/AVP/TCP;unicast;interleaved=0-1\r\n")
 m = re.search(r"Session:\s*([^\r\n;]+)", setup)
 if not m:
-    print("SETUP fallito:\n", setup[:300])
+    print("SETUP failed:\n", setup[:300])
     sys.exit(1)
 session = m.group(1).strip()
 
 rtsp("PLAY", base_url, f"Session: {session}\r\n")
-print(f"Sessione metadata attiva. Ascolto {listen_seconds}s - "
-      f"muoviti davanti alla camera del canale {channel}...\n")
+print(f"Metadata session active. Listening {listen_seconds}s - "
+      f"move in front of the camera of channel {channel}...\n")
 
 sock.settimeout(listen_seconds)
 buf = b""
@@ -93,7 +93,7 @@ except KeyboardInterrupt:
 
 rtsp("TEARDOWN", base_url, f"Session: {session}\r\n")
 sock.close()
-print(f"\nEventi ricevuti: {events}")
+print(f"\nEvents received: {events}")
 if events == 0:
-    print("Nessun evento: o non c'e' stato movimento, o il motion e' disattivato "
-          "per questo canale nelle impostazioni dell'NVR.")
+    print("No events: either there was no motion, or motion detection is disabled "
+          "for this channel in the NVR settings.")

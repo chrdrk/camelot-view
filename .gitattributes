@@ -1,13 +1,13 @@
-# Fine riga: nel repository i file di testo stanno sempre con LF; nella copia di lavoro
-# con CRLF, perché il progetto è solo per Windows (stessa regola di CamelotView/.editorconfig).
+# Line endings: in the repository text files are always LF; in the working copy
+# CRLF, because the project is Windows-only (same rule as CamelotView/.editorconfig).
 * text=auto eol=crlf
 
-# Eccezioni: script che devono funzionare anche fuori da Windows
+# Exceptions: scripts that must work outside Windows too
 *.py text eol=lf
 *.sh text eol=lf
 .githooks/* text eol=lf
 
-# Binari
+# Binaries
 *.ico binary
 *.png binary
 *.jpg binary

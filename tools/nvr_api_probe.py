@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """
-Sonda in SOLA LETTURA dell'API HTTP/JSON dell'NVR Comelit/antsvision.
+READ-ONLY probe of the HTTP/JSON API of the Comelit/antsvision NVR.
 
-Replica il login della web UI (HTTP Digest su /digest/frmUserLogin, poi header
-S-HASH / X-HASH / C-HASH sulle richieste successive) e interroga gli endpoint
-informativi. Non modifica nulla sul dispositivo.
+Replicates the web UI login (HTTP Digest on /digest/frmUserLogin, then the
+S-HASH / X-HASH / C-HASH headers on the following requests) and queries the
+informational endpoints. It changes nothing on the device.
 
-Uso:
+Usage:
     python nvr_api_probe.py <ip> [username] [password]
     python nvr_api_probe.py 192.168.1.100 admin password
 
-Stampa a video le risposte JSON (troncate) e salva il dump completo in
-nvr_api_probe_<ip>.json accanto allo script.
+Prints the JSON responses (truncated) on screen and saves the full dump to
+nvr_api_probe_<ip>.json next to the script.
 """
 import base64, hashlib, json, os, re, sys
 import requests
@@ -23,8 +23,8 @@ USER = sys.argv[2] if len(sys.argv) > 2 else "admin"
 PWD  = sys.argv[3] if len(sys.argv) > 3 else ""
 BASE = f"http://{HOST}"
 
-# Endpoint di sola lettura osservati nei JS della web UI (public/js/*.js, newie/js/*.js).
-# (nome, lista di body da provare)
+# Read-only endpoints observed in the web UI's JS (public/js/*.js, newie/js/*.js).
+# (name, list of bodies to try)
 READ_ONLY = [
     ("frmGetSmartInfo",    [{"Type": t, "Ch": 0, "Data": {}} for t in range(0, 8)]),
     ("frmGetPreviewInfo",  [{"Type": 0, "Ch": 0, "Data": {}}]),
@@ -37,9 +37,9 @@ READ_ONLY = [
 sess = requests.Session()
 hashes = {}
 
-# --- HTTP Digest implementato a mano (RFC 2617, qop=auth, MD5): la libreria
-#     requests fallisce sulla challenge di questo firmware, e cosi' lo script
-#     replica esattamente NvrApiService.BuildDigestAuthHeader del progetto C#.
+# --- HTTP Digest implemented by hand (RFC 2617, qop=auth, MD5): the requests
+#     library fails on this firmware's challenge, and this way the script
+#     replicates exactly NvrApiService.BuildDigestAuthHeader of the C# project.
 chal = {}
 nc = 0
 
@@ -88,18 +88,18 @@ print(f"[login] HTTP {r.status_code}")
 for h in ("S-HASH", "X-HASH", "C-HASH"):
     if h in r.headers:
         hashes[h] = r.headers[h]
-print(f"[login] hash headers ricevuti: {list(hashes)}")
+print(f"[login] hash headers received: {list(hashes)}")
 try:
     login = r.json()
 except ValueError:
-    print("[login] risposta non JSON:", r.text[:300]); sys.exit(1)
+    print("[login] non-JSON response:", r.text[:300]); sys.exit(1)
 print("[login] " + json.dumps(login, ensure_ascii=False)[:600])
 if login.get("Result") != 0:
-    print("[login] FALLITO"); sys.exit(1)
+    print("[login] FAILED"); sys.exit(1)
 
 dump = {"login": login}
 
-# --- endpoint di lettura ---
+# --- read endpoints ---
 for name, bodies in READ_ONLY:
     dump[name] = []
     for body in bodies:
@@ -120,17 +120,17 @@ for name, bodies in READ_ONLY:
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), f"nvr_api_probe_{HOST}.json")
 with open(out, "w", encoding="utf-8") as f:
     json.dump(dump, f, ensure_ascii=False, indent=2)
-print(f"\nDump completo: {out}")
+print(f"\nFull dump: {out}")
 
-# --- chiusura pulita: logout (come la web UI: form POST su formLogoutCtrl) e
-#     chiusura del socket keep-alive. I dispositivi reggono poche sessioni
-#     simultanee, quindi non lasciare mai connessioni appese.
+# --- clean shutdown: logout (like the web UI: form POST on formLogoutCtrl) and
+#     closing of the keep-alive socket. The devices handle few simultaneous
+#     sessions, so never leave connections hanging.
 try:
     r = sess.post(f"{BASE}/digest/formLogoutCtrl",
                   headers={**hashes, "Authorization": digest_header("POST", "/digest/formLogoutCtrl"),
                            "Connection": "close"}, timeout=5)
     print(f"[logout] HTTP {r.status_code}")
 except Exception as ex:
-    print(f"[logout] errore (ignorato): {ex}")
+    print(f"[logout] error (ignored): {ex}")
 finally:
     sess.close()

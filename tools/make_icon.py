@@ -1,37 +1,37 @@
 #!/usr/bin/env python3
 """
-Disegna l'icona del programma: un castello con le telecamere al posto dei cannoni.
+Draws the program's icon: a castle with cameras in place of the cannons.
 
-    python tools/make_icon.py [file .ico] [cartella per le anteprime PNG]
+    python tools/make_icon.py [.ico file] [folder for the PNG previews]
 
-Senza argomenti scrive CamelotView/CamelotView/Resources/app.ico. Serve Pillow
-(`pip install pillow`). L'icona è tutta disegnata qui: nessuna immagine di terzi.
-Le misure piccole (16-32) hanno un disegno più semplice, non la riduzione di quello grande.
+Without arguments it writes CamelotView/CamelotView/Resources/app.ico. Needs Pillow
+(`pip install pillow`). The icon is drawn entirely here: no third-party images.
+The small sizes (16-32) have a simpler drawing, not a scaled-down version of the large one.
 """
 import os
 import sys
 
 from PIL import Image, ImageDraw
 
-BLUE = (0, 120, 212, 255)        # l'accento del tema
+BLUE = (0, 120, 212, 255)        # the theme's accent
 BLUE_DARK = (0, 84, 153, 255)
 STONE = (242, 242, 242, 255)
 STONE_SHADE = (205, 214, 224, 255)
 DARK = (30, 30, 30, 255)
-LENS = (255, 107, 53, 255)       # il colore del movimento
+LENS = (255, 107, 53, 255)       # the motion color
 SIZES = [16, 24, 32, 48, 64, 128, 256]
 CANVAS = 1024
 
 
 def camera(length, height, simple):
-    """Una telecamera a tubo che guarda a destra, su un foglio trasparente più largo del necessario."""
+    """A bullet camera looking right, on a transparent sheet wider than needed."""
     pad = 40
     sheet = Image.new('RGBA', (length + 2 * pad, height + 2 * pad), (0, 0, 0, 0))
     d = ImageDraw.Draw(sheet)
     x0, y0, x1, y1 = pad, pad, pad + length, pad + height
     d.rounded_rectangle((x0, y0, x1, y1), radius=height // 4, fill=DARK)
     if not simple:
-        # il tettuccio parasole, un po' più lungo del corpo
+        # the sun shield, a little longer than the body
         d.rounded_rectangle((x0 + length // 6, y0 - height // 6, x1 + length // 10, y0 + height // 5),
                             radius=height // 8, fill=DARK)
     r = int(height * (0.36 if simple else 0.30))
@@ -49,7 +49,7 @@ def paste_rotated(base, sheet, centre, angle, mirror):
 
 
 def merlons(d, x0, x1, top, height, count, fill):
-    """I merli: denti uguali, con il primo e l'ultimo a filo dei lati."""
+    """The merlons: equal teeth, with the first and the last flush with the sides."""
     width = (x1 - x0) / (2 * count - 1)
     for i in range(count):
         left = x0 + 2 * i * width
@@ -69,11 +69,11 @@ def draw(simple):
     wall_top = 610
     merlon = 70 if simple else 56
 
-    # mura fra le due torri
+    # wall between the two towers
     d.rectangle((left[1], wall_top, right[0], ground), fill=STONE_SHADE)
     merlons(d, left[1] + 10, right[0] - 10, wall_top - merlon, merlon + 2, 3 if simple else 4, STONE_SHADE)
 
-    # torri
+    # towers
     for x0, x1 in (left, right):
         d.rectangle((x0, tower_top, x1, ground), fill=STONE)
         merlons(d, x0, x1, tower_top - merlon, merlon + 2, 2 if simple else 3, STONE)
@@ -81,21 +81,21 @@ def draw(simple):
             cx = (x0 + x1) // 2
             d.rounded_rectangle((cx - 16, tower_top + 110, cx + 16, tower_top + 210), radius=16, fill=BLUE_DARK)
 
-    # portone
+    # gate
     cx = CANVAS // 2
     half = 78 if simple else 66
     door_top = 730
     d.rectangle((cx - half, door_top, cx + half, ground), fill=BLUE_DARK)
     d.ellipse((cx - half, door_top - half, cx + half, door_top + half), fill=BLUE_DARK)
 
-    # le telecamere al posto dei cannoni: una per torre, puntate in fuori e un po' in basso
+    # the cameras in place of the cannons: one per tower, pointing outwards and slightly down
     length, height = (330, 150) if simple else (300, 120)
     sheet = camera(length, height, simple)
     y = tower_top - merlon - height // 2 - (26 if simple else 44)
     for (x0, x1), mirror in ((left, True), (right, False)):
         cx = (x0 + x1) // 2
         if not simple:
-            d.rectangle((cx - 13, y, cx + 13, tower_top - merlon + 4), fill=DARK)   # il braccio
+            d.rectangle((cx - 13, y, cx + 13, tower_top - merlon + 4), fill=DARK)   # the arm
         shift = 28 if simple else 46
         paste_rotated(img, sheet, (cx + (-shift if mirror else shift), y), -14, mirror)
     return img
@@ -110,13 +110,13 @@ def main():
     full, simple = draw(False), draw(True)
     frames = [(simple if size <= 32 else full).resize((size, size), Image.Resampling.LANCZOS) for size in SIZES]
     frames[-1].save(target, format='ICO', sizes=[(s, s) for s in SIZES], append_images=frames[:-1])
-    print('scritto', os.path.normpath(target))
+    print('written', os.path.normpath(target))
 
     if previews:
         os.makedirs(previews, exist_ok=True)
         for size, frame in zip(SIZES, frames):
             frame.save(os.path.join(previews, 'icona-%d.png' % size))
-        # un foglio con tutte le misure, su fondo chiaro e scuro, per giudicarle a colpo d'occhio
+        # a sheet with all the sizes, on a light and a dark background, to judge them at a glance
         sheet = Image.new('RGBA', (sum(SIZES) + 20 * (len(SIZES) + 1), 2 * 296), (240, 240, 240, 255))
         ImageDraw.Draw(sheet).rectangle((0, 296, sheet.width, sheet.height), fill=(32, 32, 32, 255))
         x = 20

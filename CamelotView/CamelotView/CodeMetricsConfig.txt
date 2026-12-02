@@ -1,4 +1,4 @@
-# Soglie degli analizzatori di complessità (regole CA15xx, attivate in ../.editorconfig).
-# Complessità ciclomatica di un metodo: il numero di strade diverse che il codice può prendere.
-# Oltre 15 un metodo va spezzato. Il valore di serie sarebbe 25.
+# Thresholds of the complexity analyzers (CA15xx rules, enabled in ../.editorconfig).
+# Cyclomatic complexity of a method: the number of different paths the code can take.
+# Above 15 a method must be split. The default value would be 25.
 CA1502: 15

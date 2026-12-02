@@ -1,4 +1,4 @@
-# Prodotti di build .NET / Visual Studio
+# .NET / Visual Studio build output
 bin/
 obj/
 .vs/
@@ -6,22 +6,22 @@ obj/
 *.suo
 publish/
 
-# Materiale privato: non deve mai entrare nel repository.
-# Sta fuori dalla cartella del progetto; queste righe sono una seconda barriera.
+# Private material: it must never enter the repository.
+# It lives outside the project folder; these lines are a second barrier.
 *.pcap
 *.pcapng
 *.update
 cattura/
 FW_*/
-# Dump dell'NVR prodotti da tools/nvr_api_probe.py (contengono il numero di serie)
+# NVR dumps produced by tools/nvr_api_probe.py (they contain the serial number)
 tools/*.json
 
-# Configurazione locale di Claude Code e note di sviluppo locali (restano sul PC);
-# CLAUDE.md invece è pubblico: regole tecniche e struttura del codice
+# Local Claude Code configuration and local development notes (they stay on the PC);
+# CLAUDE.md instead is public: technical rules and code structure
 .claude/
 CLAUDE.local.md
 
-# Python (script in tools/)
+# Python (scripts in tools/)
 __pycache__/
 *.pyc
 .venv/

@@ -19,7 +19,7 @@
 
   <application xmlns="urn:schemas-microsoft-com:asm.v3">
     <windowsSettings>
-      <!-- DPI Awareness: PerMonitorV2 → l'app rileva il cambio monitor (OnDpiChanged) -->
+      <!-- DPI Awareness: PerMonitorV2 → the app detects the monitor change (OnDpiChanged) -->
       <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/PM</dpiAware>
       <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2</dpiAwareness>
     </windowsSettings>

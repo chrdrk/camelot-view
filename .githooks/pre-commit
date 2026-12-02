@@ -1,68 +1,68 @@
 #!/bin/sh
-# Controlli prima del commit. Git non attiva da solo gli hook di un repository: una volta, dopo
-# aver clonato, si lancia
+# Checks before the commit. Git does not enable a repository's hooks by itself: once, after
+# cloning, run
 #
 #     git config core.hooksPath .githooks
 #
-# Cosa controlla:
-#   1. segreti nei file in consegna, con gitleaks (https://github.com/gitleaks/gitleaks), se è
-#      installato: lo cerca nel PATH oppure dove indica «git config hooks.gitleaks <percorso>»;
-#   2. formattazione dei file C# in consegna (regole di CamelotView/.editorconfig);
-#   3. compilazione (gli avvisi sono errori) e test.
-# I punti 2 e 3 sono saltati se il commit non tocca il codice.
+# What it checks:
+#   1. secrets in the files being committed, with gitleaks (https://github.com/gitleaks/gitleaks), if
+#      it is installed: it looks for it in the PATH or where «git config hooks.gitleaks <path>» says;
+#   2. formatting of the C# files being committed (rules of CamelotView/.editorconfig);
+#   3. build (warnings are errors) and tests.
+# Steps 2 and 3 are skipped if the commit does not touch the code.
 #
-# Limite: compilazione e test guardano i file come sono su disco, non solo la parte in consegna;
-# con un commit parziale possono passare grazie a modifiche non ancora consegnate.
+# Limit: build and tests look at the files as they are on disk, not only at the staged part;
+# with a partial commit they can pass thanks to changes not yet staged.
 
 SOLUTION="CamelotView/CamelotView.sln"
 
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
-# --- 1. segreti
+# --- 1. secrets
 GITLEAKS="$(git config --get hooks.gitleaks)"
 [ -z "$GITLEAKS" ] && GITLEAKS="$(command -v gitleaks 2>/dev/null)"
 if [ -n "$GITLEAKS" ] && [ -x "$GITLEAKS" ]; then
   "$GITLEAKS" git --pre-commit --staged --redact --no-banner || exit 1
 else
-  echo "pre-commit: gitleaks non trovato, ricerca dei segreti saltata (vedi l'inizio di .githooks/pre-commit)" >&2
+  echo "pre-commit: gitleaks not found, secret scan skipped (see the top of .githooks/pre-commit)" >&2
 fi
 
-# --- Solo documenti o strumenti: niente da compilare. PRECOMMIT_FORCE_BUILD=1 per provare l'hook.
+# --- Only documents or tools: nothing to build. PRECOMMIT_FORCE_BUILD=1 to try the hook.
 STAGED="$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^CamelotView/' | grep -vE '\.md$')"
 if [ -z "$STAGED" ] && [ -z "$PRECOMMIT_FORCE_BUILD" ]; then
   exit 0
 fi
 
-# Priorità sotto la media, per lasciare usabile il PC. «exit !errorlevel!» serve perché
-# «start /b» da solo non riporta l'esito del comando.
+# Below-normal priority, to leave the PC usable. «exit !errorlevel!» is needed because
+# «start /b» alone does not report the command's result.
 run_low() {
   cmd //v:on //c "start /belownormal /wait /b $* & exit !errorlevel!" 2>&1
 }
 
-# --- 2. formattazione dei file C# in consegna
+# --- 2. formatting of the C# files being committed
 STAGED_CS="$(echo "$STAGED" | grep -E '\.cs$' | tr '\n' ' ')"
 if [ -n "$STAGED_CS" ]; then
-  echo "pre-commit: formattazione..."
-  # cmd accetta righe fino a 8191 caratteri: con molti file si controlla tutta la soluzione
+  echo "pre-commit: formatting..."
+  # cmd accepts lines up to 8191 characters: with many files the whole solution is checked
   INCLUDE="--include $STAGED_CS"
   [ ${#STAGED_CS} -gt 6000 ] && INCLUDE=""
   OUT=$(run_low dotnet format "$SOLUTION" --verify-no-changes -v q $INCLUDE)
   if [ $? -ne 0 ]; then
     echo "$OUT" | tail -n 30 >&2
-    echo "pre-commit: formattazione da sistemare, commit bloccato. Si corregge con: dotnet format $SOLUTION" >&2
+    echo "pre-commit: formatting needs fixing, commit blocked. Fix it with: dotnet format $SOLUTION" >&2
     exit 1
   fi
 fi
 
-# --- 3. compilazione e test, in una cartella a parte: non tocca bin/obj del lavoro in corso e
-#        funziona anche con il programma aperto
-echo "pre-commit: compilazione e test..."
-# La cartella di git di questa copia di lavoro: in una copia aggiunta («git worktree») .git è un file
+# --- 3. build and tests, in a separate folder: it does not touch bin/obj of the work in progress
+#        and works even with the program open
+echo "pre-commit: build and tests..."
+# The git folder of this working copy: in an added copy («git worktree») .git is a file
 BUILD_DIR="$(git rev-parse --absolute-git-dir)/precommit-build"
 OUT=$(run_low dotnet test "$SOLUTION" -nologo -v q --artifacts-path "$BUILD_DIR")
 if [ $? -ne 0 ]; then
   echo "$OUT" | tail -n 40 >&2
-  echo "pre-commit: compilazione o test falliti, commit bloccato" >&2
+  echo "pre-commit: build or tests failed, commit blocked" >&2
   exit 1
 fi
 echo "$OUT" | tail -n 1
