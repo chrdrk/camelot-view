@@ -118,8 +118,8 @@ There are no pre-built releases yet: for now the app is built from source.
 ## Build and run
 
 ```
-git clone <repository URL>
-cd <repository folder>
+git clone https://github.com/chrdrk/camelot-view.git
+cd camelot-view
 dotnet build CamelotView/CamelotView.sln -c Release
 CamelotView\CamelotView\bin\Release\net10.0-windows\CamelotView.exe
 ```

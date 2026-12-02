@@ -125,8 +125,8 @@ Non ci sono ancora versioni già compilate: per ora l'app si compila dai sorgent
 ## Compilare e avviare
 
 ```
-git clone <URL del repository>
-cd <cartella del repository>
+git clone https://github.com/chrdrk/camelot-view.git
+cd camelot-view
 dotnet build CamelotView/CamelotView.sln -c Release
 CamelotView\CamelotView\bin\Release\net10.0-windows\CamelotView.exe
 ```
