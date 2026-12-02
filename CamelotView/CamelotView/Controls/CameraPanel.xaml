@@ -5,22 +5,22 @@
              xmlns:loc="clr-namespace:CamelotView.Localization"
              Background="{StaticResource Brush.Bg.Window}">
 
-    <!-- Border esterno per indicare motion detection -->
+    <!-- Outer border to show motion detection -->
     <Border x:Name="MotionBorder" BorderThickness="3" BorderBrush="Transparent">
     <Grid>
-        <!-- Video Player con overlay come Content (risolve airspace issue) -->
+        <!-- Video Player with overlay as Content (solves the airspace issue) -->
         <vlc:VideoView x:Name="VideoPlayer" Background="{StaticResource Brush.Video.Background}">
-            <!-- Grid wrapper con background quasi-trasparente per catturare eventi mouse -->
+            <!-- Wrapper Grid with an almost transparent background to catch mouse events -->
             <Grid x:Name="OverlayGrid" Background="{StaticResource Brush.HitTest}" AllowDrop="True">
 
-                <!-- Overlay per catturare click sull'area video -->
+                <!-- Overlay to catch clicks on the video area -->
                 <Border x:Name="ClickOverlay"
                         Background="{StaticResource Brush.HitTest}"
                         Margin="0,32,0,0"
                         MouseLeftButtonDown="ClickOverlay_MouseLeftButtonDown"
                         MouseRightButtonDown="ClickOverlay_MouseRightButtonDown"/>
 
-                <!-- Overlay con nome camera e stato (area di drag) -->
+                <!-- Overlay with camera name and state (drag area) -->
                 <Border x:Name="DragHandle"
                         VerticalAlignment="Top"
                         Background="{StaticResource Brush.Overlay}"
@@ -38,7 +38,7 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
 
-                        <!-- Icona drag (visibile solo quando sbloccato) -->
+                        <!-- Drag icon (visible only when unlocked) -->
                         <TextBlock x:Name="DragIcon"
                                    Grid.Column="0"
                                    Text="⋮⋮"
@@ -49,14 +49,14 @@
                                    VerticalAlignment="Center"
                                    Visibility="Collapsed"/>
 
-                        <!-- Indicatore stato -->
+                        <!-- State indicator -->
                         <Ellipse x:Name="StatusIndicator"
                                  Grid.Column="1"
                                  Width="10" Height="10"
                                  Margin="6,0"
                                  Fill="{StaticResource Brush.Status.Stopped}"/>
 
-                        <!-- Icona motion detection -->
+                        <!-- Motion detection icon -->
                         <TextBlock x:Name="MotionIcon"
                                    Grid.Column="2"
                                    Text="M"
@@ -68,7 +68,7 @@
                                    ToolTip="{x:Static loc:LiveText.TileMotionTooltip}"
                                    Visibility="Visible"/>
 
-                        <!-- Nome camera -->
+                        <!-- Camera name -->
                         <TextBlock x:Name="CameraNameText"
                                    Grid.Column="3"
                                    Text="Camera"
@@ -76,7 +76,7 @@
                                    FontSize="12"
                                    VerticalAlignment="Center"/>
 
-                        <!-- Canale -->
+                        <!-- Channel -->
                         <TextBlock x:Name="ChannelText"
                                    Grid.Column="4"
                                    Text="CH 1"
@@ -86,8 +86,8 @@
                                    VerticalAlignment="Center"/>
 
                         <StackPanel Grid.Column="5" Orientation="Horizontal">
-                            <!-- Audio: compare solo se il flusso di questa telecamera ha una traccia audio.
-                                 Accenderlo qui lo spegne sugli altri riquadri (se ne ascolta uno alla volta) -->
+                            <!-- Audio: appears only if the stream of this camera has an audio track.
+                                 Turning it on here turns it off on the other tiles (one is listened to at a time) -->
                             <Button x:Name="AudioButton"
                                     Content="&#xE74F;"
                                     FontFamily="Segoe MDL2 Assets"
@@ -103,7 +103,7 @@
                                     AutomationProperties.Name="{x:Static loc:LiveText.TileAudioName}"
                                     ToolTip="{x:Static loc:LiveText.TileListenAudio}"/>
 
-                            <!-- Istantanea: salva il fotogramma e lo copia negli appunti -->
+                            <!-- Snapshot: saves the frame and copies it to the clipboard -->
                             <Button x:Name="SnapshotButton"
                                     Content="&#xE722;"
                                     FontFamily="Segoe MDL2 Assets"
@@ -121,7 +121,7 @@
                     </Grid>
                 </Border>
 
-                <!-- Messaggio quando disconnesso -->
+                <!-- Message when disconnected -->
                 <TextBlock x:Name="DisconnectedMessage"
                            Text="{x:Static loc:LiveText.TileNoSignal}"
                            Foreground="{StaticResource Brush.Fg.OnVideo.Dim}"

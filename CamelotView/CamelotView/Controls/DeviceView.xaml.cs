@@ -7,13 +7,13 @@ using CamelotView.ViewModels;
 namespace CamelotView.Controls;
 
 /// <summary>
-/// Vista "Dispositivo": pannello di gestione dell'NVR in <b>sola lettura</b>. Sostituisce la web
-/// UI del dispositivo (che richiede un plugin NPAPI morto) per vedere com'è configurato l'apparato.
-/// Dati, stati e comandi stanno in <see cref="DeviceViewModel"/>; qui restano la creazione del
-/// modello con le sue dipendenze vere e lo scorrimento della pagina.
+/// "Device" view: management panel of the NVR, <b>read-only</b>. It replaces the web
+/// UI of the device (which needs a dead NPAPI plugin) to see how the unit is configured.
+/// Data, states and commands live in <see cref="DeviceViewModel"/>; what remains here is the creation of the
+/// model with its real dependencies and the scrolling of the page.
 /// </summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
-    Justification = "Controllo WPF: nessuno chiama Dispose. La sessione NVR viene rilasciata in OnHidden")]
+    Justification = "WPF control: nobody calls Dispose. The NVR session is released in OnHidden")]
 public partial class DeviceView : UserControl
 {
     private readonly DeviceViewModel _model = new(OpenSession, TimeProvider.System);
@@ -24,13 +24,13 @@ public partial class DeviceView : UserControl
         DataContext = _model;
     }
 
-    /// <summary>Entrata nella vista (la chiama MainWindow): avvia il caricamento, con un solo accesso.</summary>
+    /// <summary>Entering the view (MainWindow calls it): starts the loading, with a single login.</summary>
     public void Initialize(AppConfig config) => _model.Activate(config);
 
-    /// <summary>Uscita dalla vista (la chiama MainWindow): annulla il caricamento e rilascia la sessione.</summary>
+    /// <summary>Leaving the view (MainWindow calls it): cancels the loading and releases the session.</summary>
     public void OnHidden() => _model.Deactivate();
 
-    /// <summary>La sessione con il registratore della configurazione, senza accesso: lo fa la prima lettura.</summary>
+    /// <summary>The session with the recorder of the configuration, without login: the first read does it.</summary>
     private static NvrApiService OpenSession(AppConfig config)
     {
         var api = new NvrApiService();
@@ -40,8 +40,8 @@ public partial class DeviceView : UserControl
 
     private void ContentScroll_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
-        // Le tabelle interne non scorrono (sono a altezza piena): la rotellina
-        // deve sempre muovere la pagina
+        // The inner tables do not scroll (they are full height): the wheel
+        // must always move the page
         ContentScroll.ScrollToVerticalOffset(ContentScroll.VerticalOffset - e.Delta);
         e.Handled = true;
     }

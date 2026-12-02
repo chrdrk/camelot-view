@@ -5,9 +5,9 @@ using System.Windows.Data;
 namespace CamelotView.Controls;
 
 /// <summary>
-/// Un numero diventa la larghezza «a stella» di una colonna di <c>Grid</c>: due colonne con i pesi
-/// occupato/libero disegnano una barra proporzionale. Così il modello dà solo i numeri e la forma
-/// della barra resta nella vista.
+/// A number becomes the "star" width of a <c>Grid</c> column: two columns with the weights
+/// used/free draw a proportional bar. So the model gives only the numbers and the shape
+/// of the bar stays in the view.
 /// </summary>
 [ValueConversion(typeof(double), typeof(GridLength))]
 public sealed class StarLengthConverter : IValueConverter
@@ -19,5 +19,5 @@ public sealed class StarLengthConverter : IValueConverter
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        throw new NotSupportedException("La larghezza di una colonna non torna al modello.");
+        throw new NotSupportedException("The width of a column does not go back to the model.");
 }

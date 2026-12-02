@@ -7,9 +7,9 @@ using CamelotView.Themes;
 namespace CamelotView.Controls;
 
 /// <summary>
-/// Barra di 24 ore che disegna i segmenti di registrazione di un canale.
-/// Colori: continua = blu, movimento = arancio (prevale se il segmento è misto),
-/// allarme = giallo. Tacche ogni ora, evidenziate ogni 6.
+/// 24-hour bar that draws the recording segments of a channel.
+/// Colors: continuous = blue, motion = orange (wins if the segment is mixed),
+/// alarm = yellow. Ticks every hour, highlighted every 6.
 /// </summary>
 public class DayTimelineBar : FrameworkElement
 {
@@ -25,7 +25,7 @@ public class DayTimelineBar : FrameworkElement
 
     private const double DaySeconds = 86400.0;
 
-    /// <summary>Evento (bubbling) generato al click: l'orario del giorno cliccato.</summary>
+    /// <summary>Event (bubbling) raised on click: the time of day clicked.</summary>
     public static readonly RoutedEvent TimeClickedEvent = EventManager.RegisterRoutedEvent(
         nameof(TimeClicked), RoutingStrategy.Bubble, typeof(EventHandler<TimeClickedEventArgs>), typeof(DayTimelineBar));
 
@@ -35,7 +35,7 @@ public class DayTimelineBar : FrameworkElement
         remove => RemoveHandler(TimeClickedEvent, value);
     }
 
-    // Tooltip che segue il cursore (quello standard resta fermo dove si è aperto)
+    // Tooltip that follows the cursor (the standard one stays still where it opened)
     private readonly System.Windows.Controls.ToolTip _tip = new()
     {
         Placement = System.Windows.Controls.Primitives.PlacementMode.Relative
@@ -58,16 +58,16 @@ public class DayTimelineBar : FrameworkElement
         e.Handled = true;
     }
 
-    /// <summary>L'ultimo secondo della giornata (23:59:59), il fondo della barra.</summary>
+    /// <summary>The last second of the day (23:59:59), the end of the bar.</summary>
     public const double LastSecond = DaySeconds - 1;
 
-    /// <summary>L'ultima ora scelta sulla barra (con il clic o dall'automazione).</summary>
+    /// <summary>The last time chosen on the bar (with the click or from automation).</summary>
     public TimeSpan ChosenTime { get; private set; }
 
     /// <summary>
-    /// Sceglie un'ora della giornata: la fa il clic, e la fa l'automazione (lettore di schermo,
-    /// prove) impostando il valore della barra. Genera <see cref="TimeClickedEvent"/> con
-    /// l'intervallo registrato che la contiene, se c'è.
+    /// Chooses a time of the day: the click does it, and automation (screen reader,
+    /// tests) does it by setting the value of the bar. Raises <see cref="TimeClickedEvent"/> with
+    /// the recorded interval that contains it, if there is one.
     /// </summary>
     internal void Choose(TimeSpan time)
     {
@@ -78,7 +78,7 @@ public class DayTimelineBar : FrameworkElement
 
     private RecordingSegment? SegmentAt(TimeSpan t) => Segments?.FirstOrDefault(s => t >= s.Start && t <= s.End);
 
-    /// <summary>Gli intervalli della giornata in parole, per chi non vede la barra.</summary>
+    /// <summary>The intervals of the day in words, for those who cannot see the bar.</summary>
     public string Description
     {
         get
@@ -107,7 +107,7 @@ public class DayTimelineBar : FrameworkElement
 
         drawingContext.DrawRoundedRectangle(bg, null, new Rect(0, 0, w, h), 3, 3);
 
-        // Segmenti: prima la registrazione continua (sotto), poi movimento/allarme (sopra)
+        // Segments: first the continuous recording (below), then motion/alarm (above)
         var segs = Segments?.ToList() ?? new List<RecordingSegment>();
         foreach (var pass in new[] { 0, 1 })
         {
@@ -128,7 +128,7 @@ public class DayTimelineBar : FrameworkElement
             }
         }
 
-        // Tacche orarie
+        // Hour ticks
         var pen = new Pen(tick, 1);
         for (int hour = 1; hour < 24; hour++)
         {
@@ -156,7 +156,7 @@ public class DayTimelineBar : FrameworkElement
 
 }
 
-/// <summary>Argomenti del click sulla timeline: orario e segmento sotto il cursore (se c'è).</summary>
+/// <summary>Arguments of the click on the timeline: time and segment under the cursor (if any).</summary>
 public class TimeClickedEventArgs : RoutedEventArgs
 {
     public TimeSpan Time { get; }

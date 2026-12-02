@@ -7,15 +7,15 @@ using CamelotView.ViewModels;
 namespace CamelotView.Windows;
 
 /// <summary>
-/// Configurazione iniziale: il registratore (indirizzo, porte, credenziali), con ricerca in rete
-/// e rilevamento dei canali. Campi, ricerca, prova e scrittura della configurazione stanno in
-/// <see cref="FirstRunViewModel"/>, che scrive sull'AppConfig ricevuto; il salvataggio su file è
-/// a carico del chiamante (solo se DialogResult == true). Qui restano la creazione del modello
-/// con le sue dipendenze vere, il ponte della password (la <see cref="System.Windows.Controls.PasswordBox"/>
-/// non si collega ai dati), l'avviso per l'indirizzo mancante e la chiusura con l'esito.
+/// First-run wizard: the recorder (address, ports, credentials), with network search
+/// and detection of the channels. Fields, search, test and writing of the configuration live in
+/// <see cref="FirstRunViewModel"/>, which writes on the AppConfig it receives; the save to file is
+/// up to the caller (only if DialogResult == true). What remains here: the creation of the model
+/// with its real dependencies, the password bridge (the <see cref="System.Windows.Controls.PasswordBox"/>
+/// does not data-bind), the warning for the missing address and the close with the outcome.
 /// </summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
-    Justification = "Finestra WPF: nessuno chiama Dispose. Il modello (la ricerca in corso) viene rilasciato in OnClosed")]
+    Justification = "WPF window: nobody calls Dispose. The model (the search in progress) is released in OnClosed")]
 public partial class FirstRunDialog : Window
 {
     private readonly FirstRunViewModel _model;
@@ -30,7 +30,7 @@ public partial class FirstRunDialog : Window
         _model.AddressMissing += Model_AddressMissing;
     }
 
-    /// <summary>Ponte della password: la casella non si collega ai dati, il modello ne tiene una copia.</summary>
+    /// <summary>Password bridge: the box does not data-bind, the model keeps a copy of it.</summary>
     private void PasswordBox_PasswordChanged(object sender, RoutedEventArgs e) => _model.Password = PasswordBox.Password;
 
     private void Model_AddressMissing(object? sender, EventArgs e) =>
@@ -50,9 +50,9 @@ public partial class FirstRunDialog : Window
         base.OnClosed(e);
     }
 
-    // ---- Dipendenze vere del modello ----
+    // ---- Real dependencies of the model ----
 
-    /// <summary>La sessione con il registratore della configurazione, senza accesso: lo fa la prima lettura.</summary>
+    /// <summary>The session with the recorder of the configuration, without login: the first read does it.</summary>
     private static NvrApiService OpenRecorder(AppConfig config)
     {
         var api = new NvrApiService();
@@ -61,9 +61,9 @@ public partial class FirstRunDialog : Window
     }
 
     /// <summary>
-    /// La ricerca dei dispositivi nella rete locale. Gli eventi del servizio arrivano dai thread
-    /// del pool e passano ai <see cref="IProgress{T}"/> del modello, che li riportano sul thread
-    /// dell'interfaccia. Un servizio per ricerca: i gestori spariscono con lui.
+    /// The search for devices in the local network. The events of the service come from the pool
+    /// threads and pass to the model's <see cref="IProgress{T}"/>, which bring them back onto the UI
+    /// thread. One service per search: the handlers disappear with it.
     /// </summary>
     private static Task ScanNetworkAsync(DiscoveryProgress progress, CancellationToken token)
     {

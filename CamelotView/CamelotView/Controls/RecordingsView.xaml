@@ -12,13 +12,13 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- ================= Pannello ricerca ================= -->
+        <!-- ================= Search panel ================= -->
         <Border Grid.Column="0" Background="{StaticResource Brush.Bg.Surface}"
                 BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,1,0">
             <DockPanel Margin="16">
                 <TextBlock DockPanel.Dock="Top" Text="{x:Static loc:RecordingsText.Title}" Style="{StaticResource Text.Title}" Margin="0,0,0,16"/>
 
-                <!-- Azione principale in fondo, sempre visibile -->
+                <!-- Main action at the bottom, always visible -->
                 <StackPanel DockPanel.Dock="Bottom">
                     <Button x:Name="SearchButton" Content="{x:Static loc:RecordingsText.SearchButton}" Style="{StaticResource Button.Accent}"
                             HorizontalAlignment="Stretch" Padding="14,9" Click="Search_Click"/>
@@ -27,7 +27,7 @@
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <!-- Giorno -->
+                        <!-- Day -->
                         <TextBlock Text="{x:Static loc:RecordingsText.DayLabel}" Style="{StaticResource Text.Label}" Margin="0,0,0,6"/>
                         <DockPanel Margin="0,0,0,14">
                             <Button x:Name="PrevDayButton" DockPanel.Dock="Left" Content="◀" Style="{StaticResource Button.Default}"
@@ -39,7 +39,7 @@
                             <DatePicker x:Name="DayPicker" Style="{StaticResource Input.DatePicker}" Margin="4,0"/>
                         </DockPanel>
 
-                        <!-- Tipo -->
+                        <!-- Type -->
                         <TextBlock Text="{x:Static loc:RecordingsText.RecordingTypeLabel}" Style="{StaticResource Text.Label}" Margin="0,0,0,6"/>
                         <ComboBox x:Name="TypeCombo" Style="{StaticResource Input.ComboBox}" Margin="0,0,0,14"
                                   HorizontalAlignment="Stretch" SelectedIndex="0">
@@ -49,7 +49,7 @@
                             <ComboBoxItem Content="{x:Static loc:RecordingsText.TypeAlarmOnly}" Tag="4"/>
                         </ComboBox>
 
-                        <!-- Telecamere -->
+                        <!-- Cameras -->
                         <DockPanel Margin="0,0,0,6">
                             <TextBlock Text="{x:Static loc:RecordingsText.CamerasLabel}" Style="{StaticResource Text.Label}"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
@@ -75,7 +75,7 @@
             </DockPanel>
         </Border>
 
-        <!-- ================= Risultati ================= -->
+        <!-- ================= Results ================= -->
         <Grid Grid.Column="1" Margin="16">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -85,7 +85,7 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <!-- Riepilogo -->
+            <!-- Summary -->
             <DockPanel Grid.Row="0" Margin="0,0,0,12">
                 <TextBlock x:Name="SummaryText" Style="{StaticResource Text.Section}" Margin="0"
                            Text="{x:Static loc:RecordingsText.SearchPrompt}"/>
@@ -99,7 +99,7 @@
                 </StackPanel>
             </DockPanel>
 
-            <!-- Timeline per canale (click = riproduci da quell'ora) -->
+            <!-- Timeline per channel (click = play from that time) -->
             <Border Grid.Row="1" Style="{StaticResource Card}" Padding="12">
                 <StackPanel>
                     <Grid Margin="150,0,0,4">
@@ -120,7 +120,7 @@
                                         <ColumnDefinition Width="150"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <!-- La spunta mette la telecamera fra quelle riprodotte insieme (al massimo 4) -->
+                                    <!-- The check box puts the camera among those played together (at most 4) -->
                                     <CheckBox Grid.Column="0" IsChecked="{Binding IsMultiSelected, Mode=TwoWay}"
                                               Style="{StaticResource Input.CheckBox}" VerticalAlignment="Center" Margin="0,0,8,0"
                                               Click="MultiRow_Click"
@@ -146,7 +146,7 @@
                 </StackPanel>
             </Border>
 
-            <!-- Riproduzione -->
+            <!-- Playback -->
             <Border x:Name="PlayerPanel" Grid.Row="2" Style="{StaticResource Card}" Padding="0" Visibility="Collapsed"
                     Background="{StaticResource Brush.Video.Background}" ClipToBounds="True">
                 <Grid>
@@ -158,8 +158,8 @@
                     <Grid Grid.Row="0">
                         <vlc:VideoView x:Name="PlaybackVideo" Background="{StaticResource Brush.Video.Background}"/>
 
-                        <!-- Più telecamere insieme: fino a 4 riquadri. Il titolo di ogni riquadro è un
-                             pulsante: porta quella telecamera in alta qualità (le altre restano leggere) -->
+                        <!-- Several cameras together: up to 4 tiles. The title of each tile is a
+                             button: it brings that camera to high quality (the others stay light) -->
                         <UniformGrid x:Name="MultiGrid" Columns="2" Visibility="Collapsed">
                             <DockPanel x:Name="MultiTile0" Margin="1">
                                 <Button x:Name="MultiTitle0" DockPanel.Dock="Top" Tag="0" Style="{StaticResource Button.Default}"
@@ -188,7 +188,7 @@
                         </UniformGrid>
                     </Grid>
 
-                    <!-- Controlli -->
+                    <!-- Controls -->
                     <Border Grid.Row="1" Background="{StaticResource Brush.Bg.Card}" Padding="10,8">
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -232,7 +232,7 @@
                 </Grid>
             </Border>
 
-            <!-- Elenco segmenti -->
+            <!-- Segment list -->
             <DataGrid x:Name="SegmentsGrid" Grid.Row="3" Style="{StaticResource List.DataGrid}"
                       SelectionChanged="SegmentsGrid_SelectionChanged" MouseDoubleClick="SegmentsGrid_MouseDoubleClick">
                 <DataGrid.Columns>
@@ -244,7 +244,7 @@
                 </DataGrid.Columns>
             </DataGrid>
 
-            <!-- Azioni sui risultati -->
+            <!-- Actions on the results -->
             <DockPanel Grid.Row="4" Margin="0,12,0,0">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button x:Name="ExportButton" Content="{x:Static loc:RecordingsText.ExportCsvButton}" Style="{StaticResource Button.Default}"
@@ -259,7 +259,7 @@
                             Click="Play_Click"/>
                 </StackPanel>
 
-                <!-- Avanzamento dell'esportazione clip -->
+                <!-- Progress of the clip export -->
                 <StackPanel x:Name="ClipExportPanel" Orientation="Horizontal" Margin="16,0,0,0"
                             VerticalAlignment="Center" Visibility="Collapsed">
                     <Border x:Name="ClipProgressTrack" Width="150" Height="6" CornerRadius="3"

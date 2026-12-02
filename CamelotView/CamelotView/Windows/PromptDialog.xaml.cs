@@ -4,8 +4,8 @@ using CamelotView.Localization;
 namespace CamelotView.Windows;
 
 /// <summary>
-/// Piccola finestra modale a tema per chiedere una stringa (es. il nome di una
-/// disposizione). Sostituisce l'InputBox mancante in WPF senza dipendenze extra.
+/// Small themed modal window to ask for a string (e.g. the name of a
+/// layout). It replaces the InputBox missing in WPF without extra dependencies.
 /// </summary>
 public partial class PromptDialog : Window
 {
@@ -25,8 +25,8 @@ public partial class PromptDialog : Window
     }
 
     /// <summary>
-    /// Mostra la finestra e restituisce il testo inserito, oppure null se annullata
-    /// o lasciata vuota.
+    /// Shows the window and returns the text entered, or null if cancelled
+    /// or left empty.
     /// </summary>
     public static string? Ask(Window owner, string title, string message, string initialValue = "")
     {

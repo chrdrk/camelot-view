@@ -13,121 +13,121 @@ using CamelotView.Windows;
 namespace CamelotView;
 
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
-    Justification = "Finestra WPF: nessuno chiama Dispose. I servizi vengono dismessi in Window_Closing e in StopMotionSourceBackground")]
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "Debito contato: dipende da troppi tipi, la logica va portata nei servizi")]
+    Justification = "WPF window: nobody calls Dispose. The services are disposed in Window_Closing and in StopMotionSourceBackground")]
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "Counted debt: depends on too many types, the logic has to move into the services")]
 public partial class MainWindow : Window
 {
     private readonly ConfigService _configService;
     private readonly AppConfig _config;
     private readonly CameraService? _cameraService;
-    private FrameCaptureService? _frameCaptureService; // solo in modalità pixel
+    private FrameCaptureService? _frameCaptureService; // only in pixel mode
     private IMotionSource? _motionSource;
     private readonly MotionSoundService _motionSound = new();
     private readonly List<CameraPanel> _cameraPanels = new();
 
     /// <summary>
-    /// Disposizione, telecamera principale, vista singola, blocco, disposizioni con nome: lo stato
-    /// e le decisioni. Qui si allineano i controlli e si ridisegnano i riquadri. È null durante
-    /// InitializeComponent, quando gli eventi dei controlli portano solo i valori iniziali dello XAML.
+    /// Layout, main camera, single view, lock, named layouts: the state and the decisions. Here
+    /// the controls are aligned and the tiles redrawn. It is null during InitializeComponent,
+    /// when the events of the controls carry only the initial values of the XAML.
     /// </summary>
     private readonly LiveLayoutViewModel _layout;
 
-    /// <summary>Le celle senza telecamera della disposizione a video (rifatte a ogni cambio).</summary>
+    /// <summary>The cells without a camera of the layout on screen (rebuilt at every change).</summary>
     private readonly List<Border> _emptyCells = new();
     private bool _isShuttingDown;
     /// <summary>
-    /// La vista attiva e le regole per cambiarla. Esiste già durante InitializeComponent: lo XAML
-    /// seleziona «Live» e quell'evento arriva qui senza effetti.
+    /// The active view and the rules to change it. It already exists during InitializeComponent:
+    /// the XAML selects «Live» and that event arrives here without effects.
     /// </summary>
     private readonly NavigationViewModel _nav = new();
-    /// <summary>La barra di stato: stato dei flussi a video, sorgente, ultimo movimento.</summary>
+    /// <summary>The status bar: state of the streams on screen, source, last motion.</summary>
     private readonly StatusBarViewModel _status;
     private Task _motionTeardownTask = Task.CompletedTask;
-    // Coalescing degli eventi DpiChanged: un singolo Win+freccia può generarne più
+    // Coalescing of the DpiChanged events: a single Win+arrow can raise several of them
     private System.Windows.Threading.DispatcherTimer? _dpiDebounceTimer;
 
-    // ---- Modalità tutto schermo (kiosk) ----
+    // ---- Full screen mode (kiosk) ----
     private bool _isFullscreenWindow;
     private WindowStyle _preFullscreenStyle;
     private WindowState _preFullscreenState;
     private ResizeMode _preFullscreenResize;
 
-    // ---- Chiusura programmata ----
+    // ---- Scheduled exit ----
     private System.Windows.Threading.DispatcherTimer? _scheduleTimer;
-    /// <summary>Decide quando scatta la chiusura programmata, a partire dall'istante di avvio.</summary>
+    /// <summary>Decides when the scheduled exit fires, starting from the moment of start-up.</summary>
     private readonly ScheduledExitClock _exitClock = new(DateTime.Now);
-    /// <summary>Impostato prima di Close() quando la chiusura deve spegnere anche il PC.</summary>
+    /// <summary>Set before Close() when the exit must also shut down the PC.</summary>
     private bool _shutdownPcOnExit;
 
     public MainWindow()
     {
         try
         {
-            Log.Debug("MainWindow", "Inizio costruttore...");
+            Log.Debug("MainWindow", "Constructor starting...");
             InitializeComponent();
-            Log.Debug("MainWindow", "InitializeComponent completato");
+            Log.Debug("MainWindow", "InitializeComponent completed");
 
-            // Carica configurazione
+            // Load the configuration
             _configService = new ConfigService(App.ConfigPathArg);
             _config = _configService.Load();
 
-            // Disposizione dalla configurazione; chiusa in vista singola dal doppio clic, si
-            // riparte dalla disposizione di prima (lo decide il modello)
+            // Layout from the configuration; if closed in single view by the double click, it
+            // starts again from the previous layout (the model decides)
             _layout = new LiveLayoutViewModel(_config, () => _configService.Save(_config));
-            Log.Debug("MainWindow", "Config caricata");
+            Log.Debug("MainWindow", "Config loaded");
 
-            // Primo avvio, o nessun dispositivo ancora indicato: configurazione iniziale
-            // prima di aprire gli stream
+            // First start, or no device given yet: first-run wizard
+            // before opening the streams
             if (_configService.IsFirstRun || !_config.IsConfigured)
             {
-                Log.Info("MainWindow", "Primo avvio: mostro wizard configurazione");
+                Log.Info("MainWindow", "First start: showing the first-run wizard");
                 var wizard = new FirstRunDialog(_config);
                 if (wizard.ShowDialog() == true)
                 {
                     _configService.Save(_config);
-                    Log.Info("MainWindow", "Configurazione iniziale salvata");
+                    Log.Info("MainWindow", "Initial configuration saved");
                 }
             }
 
-            // Aggiorna info nella status bar
+            // Update the info in the status bar
             _status = new StatusBarViewModel(_config);
             ConnectionInfo.Text = _status.ConnectionText;
 
-            // Avviso sonoro sul movimento
+            // Sound alert on motion
             _motionSound.Configure(_config.MotionSound);
 
-            // La configurazione iniziale può aver cambiato le telecamere: la principale fra le visibili
+            // The first-run wizard may have changed the cameras: the main one among the visible ones
             _layout.ReviewFocusCamera();
 
-            // Inizializza camera service
+            // Initialize the camera service
             _cameraService = new CameraService(_config);
             _cameraService.StatusChanged += OnGlobalStatusChanged;
-            Log.Debug("MainWindow", "CameraService creato");
+            Log.Debug("MainWindow", "CameraService created");
 
-            // Barra «Layout» allineata al modello: disposizione, telecamera principale, blocco,
-            // disposizioni salvate (nessuna selezionata all'avvio: lo stato corrente può non
-            // coincidere con nessuna)
+            // «Layout» bar aligned to the model: layout, main camera, lock,
+            // saved layouts (none selected at start-up: the current state may not
+            // match any of them)
             SyncLayoutControls();
-            // Un pulsante della barra o una voce di «Altre ▾»: una disposizione di qualunque specie
+            // A button of the bar or an item of "More ▾": a layout of any kind
             LayoutBarPanel.Chosen += (_, key) => ShowLayoutOutcome(_layout.ChooseEntry(key));
-            Log.Debug("MainWindow", $"Layout selezionato: {_layout.Layout}");
-            Log.Debug("MainWindow", "Costruttore completato; layout al primo render");
+            Log.Debug("MainWindow", $"Layout selected: {_layout.Layout}");
+            Log.Debug("MainWindow", "Constructor completed; layout at the first render");
 
-            // Il layout (e con esso la scelta qualità Auto) si applica al PRIMO RENDER,
-            // quando l'area video ha le dimensioni reali del monitor su cui è la finestra.
-            // Farlo qui userebbe il fallback schermo primario, sbagliato in multi-monitor.
+            // The layout (and with it the choice of the Auto quality) is applied at the FIRST RENDER,
+            // when the video area has the real size of the monitor the window is on.
+            // Doing it here would use the primary-screen fallback, wrong with several monitors.
             ContentRendered += OnFirstContentRendered;
         }
         catch (Exception ex)
         {
-            Log.Error("MainWindow", "Errore nel costruttore", ex);
+            Log.Error("MainWindow", "Error in the constructor", ex);
             throw;
         }
     }
 
     /// <summary>
-    /// La finestra esiste ma non è ancora a video: è il momento di rimetterla dove stava
-    /// all'ultima chiusura (stesso schermo), così compare già al posto giusto.
+    /// The window exists but is not on screen yet: this is the moment to put it back where it was
+    /// at the last exit (same screen), so it already appears in the right place.
     /// </summary>
     protected override void OnSourceInitialized(EventArgs e)
     {
@@ -139,41 +139,41 @@ public partial class MainWindow : Window
         if (WindowPlacement.Apply(this, saved))
         {
             WindowState = saved.Maximized ? WindowState.Maximized : WindowState.Normal;
-            Log.Info("MainWindow", $"Finestra rimessa a {saved.Left},{saved.Top} {saved.Width}x{saved.Height} (ingrandita: {saved.Maximized})");
+            Log.Info("MainWindow", $"Window restored to {saved.Left},{saved.Top} {saved.Width}x{saved.Height} (maximized: {saved.Maximized})");
         }
         else
         {
-            Log.Warning("MainWindow", "Posizione salvata della finestra non più valida (schermo scollegato?): avvio predefinito");
+            Log.Warning("MainWindow", "Saved window position no longer valid (screen disconnected?): default start");
         }
     }
 
     private bool _firstRenderDone;
 
     /// <summary>
-    /// Primo render completato: l'area video ha ora le dimensioni reali del monitor
-    /// corrente. Solo adesso applichiamo il layout (qualità Auto corretta) e avviamo
-    /// motion ed enumerazione.
+    /// First render completed: the video area now has the real size of the current
+    /// monitor. Only now do we apply the layout (correct Auto quality) and start
+    /// motion and enumeration.
     /// </summary>
     private void OnFirstContentRendered(object? sender, EventArgs e)
     {
         if (_firstRenderDone) return;
         _firstRenderDone = true;
 
-        // Tutto schermo all'avvio: da impostazione o da riga di comando (--fullscreen/--kiosk).
-        // È indipendente dall'avvio automatico.
+        // Full screen at start-up: from the setting or from the command line (--fullscreen/--kiosk).
+        // It is independent of the start with Windows.
         if (App.StartFullscreenArg || _config.StartFullscreen)
         {
-            Log.Info("Kiosk", $"Avvio a tutto schermo (argomento={App.StartFullscreenArg}, impostazione={_config.StartFullscreen})");
+            Log.Info("Kiosk", $"Starting in full screen (argument={App.StartFullscreenArg}, setting={_config.StartFullscreen})");
             SetFullscreenMode(true);
         }
 
         SetupScheduledExit();
 
-        // Avvio automatico di Windows: attende che la rete sia pronta prima di connettersi
+        // Start with Windows: waits for the network to be ready before connecting
         var delay = App.AutostartArg ? Math.Clamp(_config.AutostartDelaySeconds, 0, 600) : 0;
         if (delay > 0)
         {
-            Log.Info("Autostart", $"Avvio automatico: connessione all'NVR tra {delay} s");
+            Log.Info("Autostart", $"Start with Windows: connecting to the NVR in {delay} s");
             var remaining = delay;
             StatusText.Text = TextLookup.Format(LiveText.StatusAutostartCountdown, remaining);
             var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -187,7 +187,7 @@ public partial class MainWindow : Window
                 }
                 timer.Stop();
                 if (_isShuttingDown) return;
-                Log.Info("Autostart", "Attesa terminata: avvio stream");
+                Log.Info("Autostart", "Wait over: starting the streams");
                 StartStreamsAfterFirstRender();
             };
             timer.Start();
@@ -197,7 +197,7 @@ public partial class MainWindow : Window
         StartStreamsAfterFirstRender();
     }
 
-    /// <summary>Avvio degli stream, del motion e dell'enumerazione qualità dopo il primo render.</summary>
+    /// <summary>Start of the streams, of the motion and of the quality enumeration after the first render.</summary>
     private void StartStreamsAfterFirstRender()
     {
         ApplyLayout();
@@ -205,12 +205,12 @@ public partial class MainWindow : Window
         StartStreamEnumerationIfNeeded();
     }
 
-    // ------------------------------------------------------------ barra «Layout» e modello
+    // ------------------------------------------------------------ «Layout» bar and model
 
     /// <summary>
-    /// Porta a video l'esito di un'operazione del modello: controlli allineati, riquadri ridisegnati
-    /// o spostati, scritta nella barra di stato. Un esito senza cambi non fa niente: è il caso degli
-    /// eventi che i controlli allineati qui fanno scattare.
+    /// Shows the outcome of an operation of the model: controls aligned, tiles redrawn or moved,
+    /// text in the status bar. An outcome without changes does nothing: that is the case of the
+    /// events that the controls aligned here fire.
     /// </summary>
     private void ShowLayoutOutcome(LayoutOutcome outcome)
     {
@@ -225,8 +225,8 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Allinea la barra «Layout» allo stato del modello. I controlli che cambiano fanno scattare
-    /// i loro eventi, che arrivano al modello come richieste per lo stato in cui è già: nessun effetto.
+    /// Aligns the «Layout» bar to the state of the model. The controls that change fire their
+    /// events, which reach the model as requests for the state it is already in: no effect.
     /// </summary>
     private void SyncLayoutControls()
     {
@@ -241,10 +241,10 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// La finestra è passata a un monitor con scaling DPI diverso (es. da 4K@150% a
-    /// 1440p@125%): i riquadri cambiano dimensione fisica, quindi ricalcoliamo la
-    /// qualità Auto riapplicando il layout. (Tra monitor con lo STESSO scaling il
-    /// ricalcolo non scatta: in quel caso basta cambiare layout una volta.)
+    /// The window has moved to a monitor with a different DPI scaling (e.g. from 4K@150% to
+    /// 1440p@125%): the tiles change physical size, so we recompute the Auto quality
+    /// by applying the layout again. (Between monitors with the SAME scaling the
+    /// recomputation does not fire: in that case changing layout once is enough.)
     /// </summary>
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
     {
@@ -253,12 +253,12 @@ public partial class MainWindow : Window
             || CameraGrid.Visibility != Visibility.Visible)
             return;
 
-        Log.Info("MainWindow", $"Cambio monitor (scaling {oldDpi.DpiScaleX:P0} -> {newDpi.DpiScaleX:P0}): debounce ricalcolo qualità Auto");
+        Log.Info("MainWindow", $"Monitor change (scaling {oldDpi.DpiScaleX:P0} -> {newDpi.DpiScaleX:P0}): debouncing the Auto quality recomputation");
 
-        // NIENTE teardown/rebuild qui: era la causa del freeze (i player.Stop()
-        // bloccanti giravano in sequenza sul thread UI). Si fa solo un debounce e
-        // poi un ricalcolo che riavvia in background i soli canali la cui qualità
-        // Auto cambia davvero. Un Win+freccia può emettere più DpiChanged ravvicinati.
+        // NO teardown/rebuild here: it was the cause of the freeze (the blocking
+        // player.Stop() calls ran in sequence on the UI thread). Only a debounce, then
+        // a recomputation that restarts in the background only the channels whose Auto
+        // quality really changes. A Win+arrow can emit several DpiChanged in a row.
         if (_dpiDebounceTimer == null)
         {
             _dpiDebounceTimer = new System.Windows.Threading.DispatcherTimer
@@ -278,11 +278,11 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Dopo un cambio di monitor (scaling DPI diverso) la griglia e i canali mostrati
-    /// sono identici: cambia solo la dimensione fisica delle celle. Quindi NON si
-    /// ricostruiscono pannelli né VideoView; si ricalcola la qualità "Auto" per ogni
-    /// canale visibile e si riavvia (in background) solo quello la cui scelta cambia.
-    /// I canali con qualità invariata restano intoccati: niente nero, niente freeze.
+    /// After a monitor change (different DPI scaling) the grid and the channels shown
+    /// are identical: only the physical size of the cells changes. So panels and
+    /// VideoViews are NOT rebuilt; the "Auto" quality is recomputed for each visible
+    /// channel and only the one whose choice changes is restarted (in the background).
+    /// The channels with unchanged quality stay untouched: no black, no freeze.
     /// </summary>
     private void RecomputeAutoQualityForDpiChange()
     {
@@ -301,23 +301,23 @@ public partial class MainWindow : Window
             if (cam == null) continue;
 
             var newQuality = ResolveAutoQuality(cam, layout, cell);
-            if (newQuality == null) continue; // qualità manuale (Main/Sub): non si tocca
+            if (newQuality == null) continue; // manual quality (Main/Sub): left alone
 
-            // Default coerente con StartStreamInternal quando "Auto" non è mai stata risolta
+            // Default consistent with StartStreamInternal when "Auto" has never been resolved
             var current = _cameraService.GetResolvedQuality(cam.Channel) ?? StreamQuality.MainStream;
-            if (newQuality.Value == current) continue; // nessun cambio: stream intoccato
+            if (newQuality.Value == current) continue; // no change: stream untouched
 
-            Log.Info("MainWindow", $"CH{cam.Channel}: qualità Auto {current} -> {newQuality.Value} dopo cambio monitor, riavvio stream");
+            Log.Info("MainWindow", $"CH{cam.Channel}: Auto quality {current} -> {newQuality.Value} after monitor change, restarting the stream");
             _cameraService.RestartStreamWithQuality(cam.Channel, newQuality.Value);
             restarted++;
         }
 
-        Log.Info("MainWindow", $"Cambio monitor: {restarted} stream riavviati per nuova qualità Auto (gli altri invariati)");
+        Log.Info("MainWindow", $"Monitor change: {restarted} streams restarted for the new Auto quality (the others unchanged)");
     }
 
     /// <summary>
-    /// Inizializza il servizio di motion detection locale (analisi frame)
-    /// Usa cattura frame in memoria - zero scritture su disco
+    /// Initializes the local motion detection service (frame analysis)
+    /// Uses frame capture in memory - zero writes to disk
     /// </summary>
     private void InitializeLocalMotionDetection()
     {
@@ -325,18 +325,18 @@ public partial class MainWindow : Window
 
         try
         {
-            // Crea la sorgente in base alla modalità configurata
+            // Create the source according to the configured mode
             _motionSource = CreateMotionSource();
             _motionSource.MotionStateChanged += OnLocalMotionDetected;
 
-            // Avvia monitoraggio solo per telecamere abilitate con motion attivo
+            // Start monitoring only for enabled cameras with motion active
             var channelsToMonitor = _config.Cameras
                 .Where(c => c.Enabled && c.MotionDetectionEnabled && _config.HasSource(c.Channel))
                 .Select(c => c.Channel);
 
             _motionSource.Start(channelsToMonitor);
 
-            // Sensibilità per-canale (rilevante solo per la sorgente pixel)
+            // Per-channel sensitivity (relevant only for the pixel source)
             foreach (var cam in _config.Cameras.Where(c => c.MotionDetectionEnabled))
             {
                 _motionSource.SetChannelSensitivity(cam.Channel, cam.MotionSensitivity);
@@ -344,20 +344,20 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Log.Error("MainWindow", "Avvio del rilevamento del movimento non riuscito", ex);
+            Log.Error("MainWindow", "Starting the motion detection failed", ex);
         }
     }
 
     /// <summary>
-    /// Crea la sorgente movimento secondo la configurazione:
-    /// "pixel" usa l'analisi frame locale, qualunque altro valore (default) usa
-    /// gli eventi nativi dell'NVR via metadata ONVIF.
+    /// Creates the motion source according to the configuration:
+    /// "pixel" uses the local frame analysis, any other value (default) uses
+    /// the native events of the NVR via ONVIF metadata.
     /// </summary>
     private IMotionSource CreateMotionSource()
     {
         if (string.Equals(_config.MotionDetectionMode, "pixel", StringComparison.OrdinalIgnoreCase))
         {
-            Log.Info("MainWindow", "Motion detection: modalità PIXEL (analisi frame locale)");
+            Log.Info("MainWindow", "Motion detection: PIXEL mode (local frame analysis)");
             _frameCaptureService = new FrameCaptureService(_config);
             return new MotionDetectionService(_frameCaptureService)
             {
@@ -368,29 +368,29 @@ public partial class MainWindow : Window
             };
         }
 
-        Log.Info("MainWindow", "Motion detection: modalità METADATA (eventi nativi NVR)");
+        Log.Info("MainWindow", "Motion detection: METADATA mode (native NVR events)");
         return new MetadataMotionSource(_config);
     }
 
     /// <summary>
-    /// Gestisce il rilevamento di motion locale
+    /// Handles the local motion detection
     /// </summary>
     private void OnLocalMotionDetected(object? sender, MotionEventArgs e)
     {
-        // Avviso sonoro: subito, dal thread dell'evento (non aspetta il thread UI).
-        // Solo all'inizio del movimento; attivazione e intervallo li gestisce il servizio.
+        // Sound alert: right away, from the event's thread (it does not wait for the UI thread).
+        // Only at the start of the motion; activation and interval are handled by the service.
         if (e.IsMotionDetected)
             _motionSound.NotifyMotion();
 
-        // BeginInvoke: l'evento arriva da un thread di rete/timer; una
-        // chiamata sincrona può incrociarsi con Stop() sul thread UI (deadlock)
+        // BeginInvoke: the event comes from a network/timer thread; a
+        // synchronous call can cross with Stop() on the UI thread (deadlock)
         Dispatcher.BeginInvoke(() =>
         {
-            // Bordo rosso sul pannello, se il canale è attualmente visualizzato
+            // Red border on the panel, if the channel is currently shown
             var panel = _cameraPanels.FirstOrDefault(p => p.Channel == e.Channel);
             panel?.SetMotionDetected(e.IsMotionDetected);
 
-            // Status bar: sempre, anche se il canale non è nel layout corrente
+            // Status bar: always, even if the channel is not in the current layout
             _status.ShowMotion(e.Channel, e.IsMotionDetected, e.Timestamp);
             MotionStatusText.Text = _status.MotionText;
             MotionStatusText.Foreground = (System.Windows.Media.Brush)FindResource(_status.IsMotionActive ? "Brush.Motion" : "Brush.Fg.Muted");
@@ -400,32 +400,32 @@ public partial class MainWindow : Window
     private void OpenSettingsFromEmptyState_Click(object sender, RoutedEventArgs e) => ShowView(AppView.Settings);
 
     /// <summary>
-    /// Porta a video una disposizione. I riquadri delle telecamere che restano a video vengono
-    /// tenuti, con il loro flusso aperto, e solo spostati; si chiudono quelli che escono e si
-    /// aprono quelli che entrano. Un flusso tenuto riparte solo se, cambiando dimensione del
-    /// riquadro, la qualità «Auto» sceglie l'altro flusso.
+    /// Shows a layout. The tiles of the cameras that stay on screen are kept, with their stream
+    /// open, and only moved; the ones that leave are closed and the ones that enter are opened.
+    /// A kept stream restarts only if, as the tile changes size, the "Auto" quality chooses
+    /// the other stream.
     /// </summary>
-    /// <param name="rebuild">Vero per chiudere e riaprire tutto (riconnessione chiesta dall'utente).</param>
+    /// <param name="rebuild">True to close and reopen everything (reconnection asked by the user).</param>
     private void ApplyLayout(bool rebuild = false)
     {
-        // Nessun dispositivo configurato: niente riquadri e niente connessioni, solo l'invito
+        // No device configured: no tiles and no connections, only the invitation
         NotConfiguredPanel.Visibility = _config.IsConfigured ? Visibility.Collapsed : Visibility.Visible;
         if (rebuild || !_config.IsConfigured) DestroyAllPanels();
         if (!_config.IsConfigured) return;
 
-        // Resetta il contatore per evitare ritardi accumulati
+        // Reset the counter to avoid accumulated delays
         _cameraService?.ResetStreamStartCounter();
 
-        // La disposizione a video, automatica o personalizzata (la calcola il modello)
+        // The layout on screen, built-in or custom (the model computes it)
         LayoutDefinition layout = _layout.BuildDefinition();
 
-        // Via i riquadri delle telecamere che in questa disposizione non ci sono
+        // Away with the tiles of the cameras that are not in this layout
         var shown = layout.Cells.Where(c => c.CameraChannel.HasValue).Select(c => c.CameraChannel!.Value).ToHashSet();
-        // (entrando nella vista singola restano da parte con il flusso aperto, per il ritorno)
+        // (entering the single view they are set aside with the stream open, for the return)
         foreach (var panel in _cameraPanels.Where(panel => !shown.Contains(panel.Channel)).ToList())
             RemovePanel(panel, park: _layout.IsSingleView);
 
-        // Righe, colonne e celle vuote si rifanno da capo: non hanno niente da conservare
+        // Rows, columns and empty cells are rebuilt from scratch: they have nothing to keep
         foreach (var empty in _emptyCells) CameraGrid.Children.Remove(empty);
         _emptyCells.Clear();
         TileGrid.SetSize(CameraGrid, layout.Rows, layout.Columns);
@@ -443,8 +443,8 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Mette la telecamera di una cella nel suo posto: riusa il riquadro se c'è già, altrimenti lo
-    /// crea (e apre il flusso). Ritorna vero se il riquadro c'era già.
+    /// Puts the camera of a cell in its slot: reuses the tile if it already exists, otherwise
+    /// creates it (and opens the stream). Returns true if the tile already existed.
     /// </summary>
     private bool PlaceCamera(LayoutDefinition layout, CellDefinition cell)
     {
@@ -463,9 +463,9 @@ public partial class MainWindow : Window
         else if (resolvedQuality is StreamQuality wanted
                  && TileGeometry.NeedsBetterStream(_cameraService.GetResolvedQuality(cameraConfig.Channel) ?? StreamQuality.MainStream, wanted))
         {
-            // Il riquadro è diventato più grande di quanto regge il flusso aperto: si passa al principale.
-            // Il contrario non si fa: per un riquadro diventato piccolo non vale un'interruzione
-            Log.Info("MainWindow", $"CH{cameraConfig.Channel}: qualità Auto -> {wanted} nella nuova disposizione, riavvio del flusso");
+            // The tile has become bigger than the open stream can carry: switch to the main stream.
+            // The opposite is not done: a tile that became small is not worth an interruption
+            Log.Info("MainWindow", $"CH{cameraConfig.Channel}: Auto quality -> {wanted} in the new layout, restarting the stream");
             _cameraService.RestartStreamWithQuality(cameraConfig.Channel, wanted);
         }
 
@@ -480,7 +480,7 @@ public partial class MainWindow : Window
     private CameraPanel CreatePanel(CameraConfig cameraConfig, StreamQuality? resolvedQuality)
     {
         var panel = new CameraPanel { Margin = new Thickness(2) };
-        // Se un riquadro dello stesso canale sta ancora lasciando il player, questo lo prende dopo
+        // If a tile of the same channel is still releasing the player, this one takes it afterwards
         panel.Initialize(_cameraService!, cameraConfig, resolvedQuality, Tiles.PreviousOwner(cameraConfig.Channel));
         panel.SetTitleBarAtBottom(_config.TitleBarAtBottom);
         panel.FullscreenRequested += OnFullscreenRequested;
@@ -495,9 +495,9 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Toglie un riquadro dalla disposizione. Di solito il flusso si chiude; con
-    /// <paramref name="park"/> resta aperto e nascosto per un po' (<see cref="TileLifetime"/>), salvo
-    /// che sia quello in ascolto: un audio che continua senza video non lo vuole nessuno.
+    /// Removes a tile from the layout. Usually the stream closes; with
+    /// <paramref name="park"/> it stays open and hidden for a while (<see cref="TileLifetime"/>), unless
+    /// it is the one being listened to: nobody wants audio that goes on without video.
     /// </summary>
     private void RemovePanel(CameraPanel panel, bool park = false)
     {
@@ -506,7 +506,7 @@ public partial class MainWindow : Window
         else ReleasePanel(panel);
     }
 
-    /// <summary>Chiude il flusso di un riquadro già fuori dalla disposizione e lo toglie dalla finestra.</summary>
+    /// <summary>Closes the stream of a tile already out of the layout and removes it from the window.</summary>
     private void ReleasePanel(CameraPanel panel)
     {
         panel.FullscreenRequested -= OnFullscreenRequested;
@@ -518,7 +518,7 @@ public partial class MainWindow : Window
         Tiles.Retire(panel);
     }
 
-    /// <summary>Riprende, se c'è, il riquadro messo da parte per quel canale: il suo flusso è ancora aperto.</summary>
+    /// <summary>Takes back, if there is one, the tile set aside for that channel: its stream is still open.</summary>
     private CameraPanel? Unpark(int channel)
     {
         var panel = Tiles.Unpark(channel);
@@ -530,16 +530,16 @@ public partial class MainWindow : Window
     private TileLifetime Tiles => _tiles ??= new TileLifetime(CameraGrid);
 
     /// <summary>
-    /// Per le camere in modalità "Auto", sceglie la qualità in base alla larghezza
-    /// fisica stimata del riquadro nel layout corrente. Restituisce null per le camere
-    /// con qualità manuale (Main/Sub), che non vanno sovrascritte.
+    /// For the cameras in "Auto" mode, chooses the quality from the estimated physical
+    /// width of the tile in the current layout. Returns null for the cameras
+    /// with manual quality (Main/Sub), which must not be overwritten.
     /// </summary>
     private StreamQuality? ResolveAutoQuality(CameraConfig cam, LayoutDefinition layout, CellDefinition cell)
     {
         if (cam.StreamQuality != StreamQuality.Auto)
             return null;
 
-        // Dimensioni dell'area video in pixel fisici (tiene conto del DPI scaling)
+        // Size of the video area in physical pixels (takes the DPI scaling into account)
         double areaWdip = CameraGrid.ActualWidth > 0 ? CameraGrid.ActualWidth : SystemParameters.PrimaryScreenWidth;
         double areaHdip = CameraGrid.ActualHeight > 0 ? CameraGrid.ActualHeight : SystemParameters.PrimaryScreenHeight;
         double dpiScale = 1.0;
@@ -549,14 +549,14 @@ public partial class MainWindow : Window
             layout.Columns, layout.Rows, cell.ColumnSpan, cell.RowSpan, TileGeometry.VideoAspect(cam));
 
         var chosen = cam.ChooseQuality(effectiveWidthPx, _config.AutoQualityTolerance);
-        Log.Debug("Auto", $"CH{cam.Channel}: area {(int)areaWdip}x{(int)areaHdip} a scala {dpiScale:F2}, " +
-            $"riquadro {cell.ColumnSpan}x{cell.RowSpan} su {layout.Columns}x{layout.Rows}, video largo {effectiveWidthPx} px -> {chosen}");
+        Log.Debug("Auto", $"CH{cam.Channel}: area {(int)areaWdip}x{(int)areaHdip} at scale {dpiScale:F2}, " +
+            $"tile {cell.ColumnSpan}x{cell.RowSpan} of {layout.Columns}x{layout.Rows}, video {effectiveWidthPx} px wide -> {chosen}");
         return chosen;
     }
 
     /// <summary>
-    /// Fa rilevare in background, una volta, le risoluzioni dei flussi che mancano in
-    /// configurazione (<see cref="StreamEnumeration"/>): dalla volta dopo la qualità «Auto» usa i dati veri.
+    /// Has the resolutions of the streams missing from the configuration detected once, in the
+    /// background (<see cref="StreamEnumeration"/>): from the next time the "Auto" quality uses the real data.
     /// </summary>
     private void StartStreamEnumerationIfNeeded()
     {
@@ -566,18 +566,18 @@ public partial class MainWindow : Window
 
         Task.Run(async () =>
         {
-            // Lascia stabilizzare i flussi dal vivo prima di fare altre richieste al dispositivo
+            // Let the live streams settle before making other requests to the device
             await Task.Delay(TimeSpan.FromSeconds(20));
             bool changed = await StreamEnumeration.DetectAsync(_config, missing, service, () => _isShuttingDown || _cameraService == null);
             if (changed && !_isShuttingDown) _configService.Save(_config);
         });
     }
 
-    // ------------------------------------------------------------ richieste di cambio della disposizione
+    // ------------------------------------------------------------ requests to change the layout
     //
-    // Ogni gestore porta la richiesta al modello con il metodo di chi la fa (gli effetti cambiano:
-    // vedi LiveLayoutViewModel) e mostra l'esito. Gli eventi che arrivano mentre la finestra allinea
-    // i controlli diventano richieste per lo stato già in vigore, e il modello risponde «niente».
+    // Each handler takes the request to the model with the method of whoever makes it (the effects
+    // differ: see LiveLayoutViewModel) and shows the outcome. The events that arrive while the window
+    // aligns the controls become requests for the state already in force, and the model answers "nothing".
 
     private void FocusCamera_Changed(object sender, SelectionChangedEventArgs e)
     {
@@ -586,19 +586,19 @@ public partial class MainWindow : Window
             ShowLayoutOutcome(_layout.ChooseFocusCamera(channel));
     }
 
-    /// <summary>Doppio clic su un riquadro: vista singola di quella telecamera, o ritorno alla disposizione di prima.</summary>
+    /// <summary>Double click on a tile: single view of that camera, or return to the previous layout.</summary>
     private void OnFullscreenRequested(object? sender, int channel)
     {
         Log.Debug("MainWindow", $"OnFullscreenRequested CH{channel}");
         ShowLayoutOutcome(_layout.ToggleSingleView(channel));
     }
 
-    // ------------------------------------------------------------ tutto schermo (kiosk)
+    // ------------------------------------------------------------ full screen (kiosk)
 
     /// <summary>
-    /// Entra/esce dalla modalità tutto schermo: niente cornice della finestra, niente
-    /// barra laterale, toolbar e barra di stato; restano solo i riquadri video. Lo
-    /// stato precedente della finestra viene memorizzato e ripristinato all'uscita.
+    /// Enters/leaves the full screen mode: no window frame, no side bar, toolbar
+    /// or status bar; only the video tiles remain. The previous state of the
+    /// window is stored and restored on exit.
     /// </summary>
     private void SetFullscreenMode(bool enable)
     {
@@ -606,10 +606,10 @@ public partial class MainWindow : Window
 
         if (enable)
         {
-            // Il tutto schermo ha senso solo sul live
+            // Full screen makes sense only on the live view
             if (_nav.ViewForFullscreen() is AppView view) ShowView(view);
 
-            // Suggerimento prima di nascondere la barra di stato (resta visibile all'uscita)
+            // Hint before hiding the status bar (it stays visible on exit)
             StatusText.Text = LiveText.StatusFullscreenHint;
 
             _preFullscreenStyle = WindowStyle;
@@ -621,7 +621,7 @@ public partial class MainWindow : Window
             LiveToolbar.Visibility = Visibility.Collapsed;
             StatusBarBorder.Visibility = Visibility.Collapsed;
 
-            // Da Maximized non si copre la barra delle applicazioni: passare da Normal
+            // From Maximized the taskbar is not covered: go through Normal
             WindowState = WindowState.Normal;
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.NoResize;
@@ -633,8 +633,8 @@ public partial class MainWindow : Window
         }
         else
         {
-            // Come all'ingresso: si passa da Normal, altrimenti una finestra
-            // massimizzata senza cornice può restare sopra la barra delle applicazioni
+            // As on entry: go through Normal, otherwise a maximized window
+            // without a frame can stay above the taskbar
             WindowState = WindowState.Normal;
             WindowStyle = _preFullscreenStyle;
             ResizeMode = _preFullscreenResize;
@@ -652,8 +652,8 @@ public partial class MainWindow : Window
             Log.Info("Kiosk", "Modalità tutto schermo disattivata");
         }
 
-        // I riquadri hanno cambiato dimensione: la scelta «Auto» fra flusso principale e
-        // secondario va rifatta (a disposizione ridisegnata), riavviando solo chi cambia
+        // The tiles have changed size: the "Auto" choice between main and sub stream
+        // has to be made again (once the layout is redrawn), restarting only those that change
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(RecomputeAutoQualityForDpiChange));
     }
 
@@ -662,13 +662,13 @@ public partial class MainWindow : Window
         SetFullscreenMode(!_isFullscreenWindow);
     }
 
-    // ------------------------------------------------------------ prova prestazioni
+    // ------------------------------------------------------------ performance test
 
     private Windows.PerformanceTestWindow? _performanceWindow;
 
     /// <summary>
-    /// Avvia la prova prestazioni sulla disposizione a video. Si misura a tutto schermo,
-    /// perché è così che l'app viene usata: se non lo era, ci entra e ne esce a prova chiusa.
+    /// Starts the performance test on the layout on screen. It measures in full screen, because
+    /// that is how the app is used: if it was not, it enters it and leaves it when the test is closed.
     /// </summary>
     private void PerformanceTest_Click(object sender, RoutedEventArgs e)
     {
@@ -686,8 +686,8 @@ public partial class MainWindow : Window
         bool enteredFullscreen = !_isFullscreenWindow;
         if (enteredFullscreen) SetFullscreenMode(true);
 
-        // La finestra si apre dopo che la disposizione a tutto schermo è stata ridisegnata e
-        // la qualità «Auto» rivista: la prova misura quello che si vede davvero a regime
+        // The window opens after the full screen layout has been redrawn and the "Auto"
+        // quality reviewed: the test measures what is really seen in steady state
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(() => OpenPerformanceWindow(enteredFullscreen)));
     }
 
@@ -698,8 +698,8 @@ public partial class MainWindow : Window
         var cameras = _cameraPanels
             .Select(p => (p.Channel, Name: _config.Cameras.FirstOrDefault(c => c.Channel == p.Channel)?.Name ?? $"CH{p.Channel}"))
             .ToList();
-        Log.Info("Prestazioni", $"Avvio prova su {cameras.Count} telecamere (layout {_layout.Layout}, " +
-                          $"decodifica con {(_cameraService.UsesHardwareDecoding ? "scheda video" : "processore")})");
+        Log.Info("Prestazioni", $"Starting the test on {cameras.Count} cameras (layout {_layout.Layout}, " +
+                          $"decoding on the {(_cameraService.UsesHardwareDecoding ? "graphics card" : "processor")})");
 
         var window = new Windows.PerformanceTestWindow(_cameraService, cameras) { Owner = this };
         window.Closed += (s, a) =>
@@ -711,17 +711,17 @@ public partial class MainWindow : Window
         window.Show();
     }
 
-    /// <summary>Voce «Tutto schermo» del menu di un riquadro: come F11.</summary>
+    /// <summary>"Full screen" item of a tile's menu: like F11.</summary>
     private void OnPanelWindowFullscreenRequested(object? sender, EventArgs e)
     {
         SetFullscreenMode(!_isFullscreenWindow);
     }
 
-    // ------------------------------------------------------------ chiusura programmata
+    // ------------------------------------------------------------ scheduled exit
 
     /// <summary>
-    /// (Ri)configura il timer della chiusura programmata secondo la configurazione
-    /// corrente. Va richiamata dopo ogni salvataggio delle impostazioni.
+    /// (Re)configures the timer of the scheduled exit according to the current
+    /// configuration. Must be called again after every save of the settings.
     /// </summary>
     private void SetupScheduledExit()
     {
@@ -740,17 +740,17 @@ public partial class MainWindow : Window
         if (cfg.Enabled && ScheduledExitConfig.TryParseTime(cfg.Time, out var time))
         {
             _scheduleTimer.Start();
-            Log.Info("Chiusura", $"Chiusura programmata attiva: ogni giorno alle " +
-                              $"{time.Hours:D2}:{time.Minutes:D2} (spegni PC: {cfg.ShutdownPc})");
+            Log.Info("Chiusura", $"Scheduled exit active: every day at " +
+                              $"{time.Hours:D2}:{time.Minutes:D2} (shut down PC: {cfg.ShutdownPc})");
         }
         else
         {
             _scheduleTimer.Stop();
-            Log.Info("Chiusura", "Chiusura programmata disattivata");
+            Log.Info("Chiusura", "Scheduled exit disabled");
         }
     }
 
-    /// <summary>Ogni 30 secondi chiede a <see cref="ScheduledExitClock"/> se è ora di avvisare o di chiudere.</summary>
+    /// <summary>Every 30 seconds asks <see cref="ScheduledExitClock"/> whether it is time to warn or to exit.</summary>
     private void OnScheduleTick(object? sender, EventArgs e)
     {
         if (_isShuttingDown) return;
@@ -766,7 +766,7 @@ public partial class MainWindow : Window
             case ScheduledExitAction.Exit:
                 _shutdownPcOnExit = cfg.ShutdownPc;
                 Log.Info("Chiusura", $"Ora programmata {cfg.Time} raggiunta: chiusura pulita dell'applicazione (spegni PC: {cfg.ShutdownPc})");
-                // Stesso percorso della chiusura manuale: Window_Closing chiude le sessioni RTSP
+                // Same path as the manual exit: Window_Closing closes the RTSP sessions
                 Close();
                 break;
         }
@@ -774,7 +774,7 @@ public partial class MainWindow : Window
 
     private void OnGlobalStatusChanged(object? sender, CameraStatusEventArgs e)
     {
-        // BeginInvoke: l'evento arriva da un thread LibVLC (vedi CameraPanel)
+        // BeginInvoke: the event comes from a LibVLC thread (see CameraPanel)
         Dispatcher.BeginInvoke(() =>
         {
             _status.SetStreamStatus(e.Channel, e.Status);
@@ -783,8 +783,8 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Aggiorna pallino e contatore stream nella barra di stato in base all'ultimo
-    /// stato noto dei canali attualmente visualizzati (il calcolo è di <see cref="StatusBarViewModel"/>).
+    /// Updates the dot and the stream counter in the status bar from the last known
+    /// state of the channels currently shown (the computation is <see cref="StatusBarViewModel"/>'s).
     /// </summary>
     private void UpdateStreamStatusBar()
     {
@@ -807,11 +807,11 @@ public partial class MainWindow : Window
         ApplyLayout(rebuild: true);
     }
 
-    // ------------------------------------------------------------ navigazione tra viste
+    // ------------------------------------------------------------ navigation between views
 
     /// <summary>
-    /// Un pulsante della barra laterale è stato selezionato, dall'utente o da <see cref="SelectNav"/>:
-    /// nel secondo caso il modello è già sulla vista e la richiesta non ha effetti.
+    /// A button of the side bar has been selected, by the user or by <see cref="SelectNav"/>:
+    /// in the second case the model is already on the view and the request has no effect.
     /// </summary>
     private void Nav_Checked(object sender, RoutedEventArgs e)
     {
@@ -824,22 +824,22 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Passa alla vista richiesta, se <see cref="NavigationViewModel"/> dice che si cambia. Uscendo
-    /// dal live gli stream vengono chiusi (le altre viste non ne hanno bisogno e le sessioni RTSP
-    /// dell'NVR sono contate); rientrando vengono ricreati con la configurazione corrente.
+    /// Switches to the requested view, if <see cref="NavigationViewModel"/> says it changes. Leaving
+    /// the live view the streams are closed (the other views do not need them and the RTSP sessions
+    /// of the NVR are counted); coming back they are recreated with the current configuration.
     /// </summary>
     private async void ShowView(AppView view)
     {
         var change = _nav.Navigate(view);
         if (change == null) return;
-        Log.Info("MainWindow", $"Vista: {change.From} → {change.To}");
+        Log.Info("MainWindow", $"View: {change.From} → {change.To}");
         SelectNav(view);
 
         switch (change.From)
         {
             case AppView.Live:
-                // Ferma motion detection in background: lo Stop può richiedere fino a ~1.5s
-                // (chiusura sessioni RTSP + TEARDOWN) e non deve congelare il thread UI
+                // Stop the motion detection in the background: the Stop can take up to ~1.5s
+                // (closing of the RTSP sessions + TEARDOWN) and must not freeze the UI thread
                 StopMotionSourceBackground();
                 DestroyAllPanels();
                 break;
@@ -860,7 +860,7 @@ public partial class MainWindow : Window
         switch (view)
         {
             case AppView.Live:
-                // La pagina «Disposizioni» può aver cambiato barra e disposizioni: il modello le rivede
+                // The «Layouts» page may have changed bar and layouts: the model reviews them
                 ShowLayoutOutcome(_layout.EnterLive());
                 await RebuildMotionDetectionAsync();
                 return;
@@ -882,8 +882,8 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Allinea i pulsanti di navigazione alla vista. I loro eventi arrivano a <see cref="ShowView"/>
-    /// e non cambiano niente: il modello è già sulla vista.
+    /// Aligns the navigation buttons to the view. Their events reach <see cref="ShowView"/>
+    /// and change nothing: the model is already on the view.
     /// </summary>
     private void SelectNav(AppView view)
     {
@@ -896,7 +896,7 @@ public partial class MainWindow : Window
 
     private void Window_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        // F11 e Esc governano il tutto schermo e hanno la precedenza
+        // F11 and Esc govern the full screen and take precedence
         if (e.Key == System.Windows.Input.Key.F11)
         {
             SetFullscreenMode(!_isFullscreenWindow);
@@ -910,7 +910,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        // F1-F5 cambiano vista, salvo a tutto schermo (la regola è del modello)
+        // F1-F5 change view, except in full screen (the rule belongs to the model)
         int functionKey = e.Key >= Key.F1 && e.Key <= Key.F5 ? e.Key - Key.F1 + 1 : 0;
         if (NavigationViewModel.ViewForFunctionKey(functionKey, _isFullscreenWindow) is AppView view)
         {
@@ -918,7 +918,7 @@ public partial class MainWindow : Window
             e.Handled = true;
         }
 
-        // Ctrl+1…9 nel dal vivo: le disposizioni della barra, nell'ordine
+        // Ctrl+1…9 in the live view: the layouts of the bar, in order
         int digit = LayoutBar.ShortcutNumber(e.Key, Keyboard.Modifiers);
         if (digit > 0 && _nav.CurrentView == AppView.Live)
         {
@@ -935,56 +935,56 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ExpectedFailures.IsProcessStart(ex))
         {
-            Log.Warning("MainWindow", $"Apertura cartella log fallita: {ex.Message}");
+            Log.Warning("MainWindow", $"Opening the log folder failed: {ex.Message}");
         }
     }
 
     /// <summary>
-    /// Distrugge tutti i pannelli telecamera (rilascia risorse)
+    /// Destroys all the camera panels (releases resources)
     /// </summary>
     private void DestroyAllPanels()
     {
-        Log.Debug("MainWindow", "Distruggo tutti i pannelli...");
+        Log.Debug("MainWindow", "Destroying all the panels...");
         foreach (var panel in _cameraPanels.ToList())
             RemovePanel(panel);
         Tiles.ReleaseParked(ReleasePanel);
 
-        // I riquadri si tolgono da soli dalla griglia quando il loro flusso è fermo
+        // The tiles remove themselves from the grid when their stream is stopped
         foreach (var empty in _emptyCells) CameraGrid.Children.Remove(empty);
         _emptyCells.Clear();
         _status.ForgetAllStreams();
         CameraGrid.RowDefinitions.Clear();
         CameraGrid.ColumnDefinitions.Clear();
-        Log.Debug("MainWindow", "Pannelli distrutti");
+        Log.Debug("MainWindow", "Panels destroyed");
     }
 
     /// <summary>
-    /// Esce dalla modalità impostazioni: ricrea i pannelli
+    /// Leaves the settings mode: recreates the panels
     /// </summary>
     private void SettingsPanel_Closed(object sender, SettingsClosedEventArgs e)
     {
-        Log.Debug("MainWindow", $"Uscita da impostazioni, salva={e.SaveChanges}, nvrCambiato={e.NvrChanged}");
+        Log.Debug("MainWindow", $"Leaving settings, save={e.SaveChanges}, nvrChanged={e.NvrChanged}");
 
         if (e.SaveChanges)
         {
-            // Salva le modifiche nella configurazione
+            // Save the changes into the configuration
             SettingsPanel.SaveToConfig(_config);
             _configService.Save(_config);
 
-            // Nomi, canali e visibilità possono essere cambiati: telecamera principale rivista,
-            // elenco «Telecamera» rifatto, disposizione con nome deselezionata
+            // Names, channels and visibility may have changed: main camera reviewed,
+            // «Camera» list rebuilt, named layout deselected
             ShowLayoutOutcome(_layout.AfterSettingsSaved());
 
-            // Rilegge la pianificazione della chiusura (orario/attivazione aggiornati)
+            // Reread the exit schedule (time/activation updated)
             SetupScheduledExit();
 
-            // Avviso sonoro: attivazione, file e intervallo aggiornati
+            // Sound alert: activation, file and interval updated
             _motionSound.Configure(_config.MotionSound);
 
             if (e.NvrChanged)
             {
-                // IP/credenziali/canali cambiati: aggiorna la status bar; gli URL
-                // vengono rigenerati a ogni avvio stream, quindi basta ApplyLayout
+                // IP/credentials/channels changed: update the status bar; the URLs
+                // are regenerated at every stream start, so ApplyLayout is enough
                 _status.ResetConnection();
                 ConnectionInfo.Text = _status.ConnectionText;
             }
@@ -992,23 +992,23 @@ public partial class MainWindow : Window
             StatusText.Text = LiveText.StatusSettingsSaved;
         }
 
-        // «Salva» senza uscire: il pannello riparte dalla configurazione appena salvata
+        // "Save" without leaving: the panel starts again from the configuration just saved
         if (e.StayOpen)
         {
             SettingsPanel.LoadSettings(_config);
             return;
         }
 
-        // Torna al live: ricrea pannelli e motion detection con la nuova configurazione
+        // Back to the live view: recreate panels and motion detection with the new configuration
         ShowView(NavigationViewModel.ViewAfterSettings);
     }
 
     /// <summary>
-    /// Avvia in background lo smontaggio della sorgente movimento corrente
-    /// (chiusura sessioni RTSP + TEARDOWN, o disabilitazione cattura frame) senza
-    /// bloccare il thread UI. Salva il Task in <see cref="_motionTeardownTask"/> così
-    /// che una successiva ricostruzione possa attenderne il completamento ed evitare
-    /// sessioni RTSP doppie sullo stesso canale (limite di connessioni dell'NVR).
+    /// Starts in the background the teardown of the current motion source
+    /// (closing of the RTSP sessions + TEARDOWN, or disabling of the frame capture) without
+    /// blocking the UI thread. Stores the Task in <see cref="_motionTeardownTask"/> so
+    /// that a later rebuild can wait for its completion and avoid
+    /// duplicate RTSP sessions on the same channel (connection limit of the NVR).
     /// </summary>
     private void StopMotionSourceBackground()
     {
@@ -1031,66 +1031,66 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                Log.Warning("MainWindow", "Chiusura della sorgente del movimento non riuscita", ex);
+                Log.Warning("MainWindow", "Closing the motion source failed", ex);
             }
         });
     }
 
     /// <summary>
-    /// Ricostruisce da zero la sorgente movimento con le impostazioni aggiornate.
-    /// Attende (senza bloccare la UI) che il teardown della sorgente precedente sia
-    /// completo prima di riaprire, così un cambio di modalità/canali non crea
-    /// sessioni RTSP doppie sullo stesso canale.
+    /// Rebuilds the motion source from scratch with the updated settings.
+    /// Waits (without blocking the UI) for the teardown of the previous source to be
+    /// complete before reopening, so a change of mode/channels does not create
+    /// duplicate RTSP sessions on the same channel.
     /// </summary>
     private async Task RebuildMotionDetectionAsync()
     {
-        Log.Debug("MainWindow", "Ricostruzione motion detection...");
+        Log.Debug("MainWindow", "Rebuilding the motion detection...");
 
-        // Smonta l'eventuale sorgente ancora attiva (di norma già fermata da EnterSettingsMode)
+        // Tear down any source still active (normally already stopped by EnterSettingsMode)
         StopMotionSourceBackground();
 
-        // Attende la chiusura completa delle sessioni precedenti (TEARDOWN inviati)
+        // Wait for the previous sessions to close completely (TEARDOWNs sent)
         try { await _motionTeardownTask; }
-        catch (OperationCanceledException) { /* errori di teardown già loggati */ }
+        catch (OperationCanceledException) { /* teardown errors already logged */ }
 
         InitializeLocalMotionDetection();
     }
 
     /// <summary>
-    /// Chiusura con teardown ordinato: gli Stop dei player (bloccanti, inviano
-    /// il TEARDOWN RTSP che libera gli slot su NVR/telecamere) avvengono in
-    /// parallelo su thread in background, MAI sul thread UI dove gli eventi
-    /// LibVLC in arrivo creerebbero un deadlock. Timeout + Exit garantiscono
-    /// che non restino processi zombie a tenere occupate le connessioni.
+    /// Exit with an ordered teardown: the Stops of the players (blocking, they send
+    /// the RTSP TEARDOWN that frees the slots on NVR/cameras) happen in
+    /// parallel on background threads, NEVER on the UI thread, where the incoming
+    /// LibVLC events would create a deadlock. Timeout + Exit guarantee
+    /// that no zombie processes remain holding the connections.
     /// </summary>
-    /// <summary>Vero quando è Windows a chiudere la sessione (spegnimento/logoff).</summary>
+    /// <summary>True when it is Windows that ends the session (shutdown/logoff).</summary>
     private bool _sessionEnding;
 
     /// <summary>
-    /// Chiusura richiesta da Windows (WM_QUERYENDSESSION): linee guida Windows,
-    /// l'app non deve bloccare lo spegnimento. Teardown con timeout breve (2 s) e
-    /// nessun avvio di shutdown.exe (il sistema si sta già spegnendo).
+    /// Exit requested by Windows (WM_QUERYENDSESSION): Windows guidelines,
+    /// the app must not block the shutdown. Teardown with a short timeout (2 s) and
+    /// no start of shutdown.exe (the system is already shutting down).
     /// </summary>
     public void RequestSessionEndTeardown()
     {
         _sessionEnding = true;
         _shutdownPcOnExit = false;
-        Log.Info("MainWindow", "Fine sessione Windows: teardown rapido");
+        Log.Info("MainWindow", "Windows session ending: quick teardown");
         Close();
     }
 
     private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
     {
-        // Teardown già in corso: la chiusura vera arriva da Environment.Exit
+        // Teardown already in progress: the real exit comes from Environment.Exit
         e.Cancel = true;
         if (_isShuttingDown) return;
         _isShuttingDown = true;
-        App.IsShuttingDown = true; // disattiva il popup del crash handler
+        App.IsShuttingDown = true; // disables the popup of the crash handler
 
-        Log.Info("MainWindow", "Chiusura: avvio teardown...");
+        Log.Info("MainWindow", "Exit: starting teardown...");
 
-        // Ricorda dove sta la finestra (prima di nasconderla). A tutto schermo lo stato da
-        // ricordare è quello di prima: il tutto schermo all'avvio ha la sua impostazione
+        // Remember where the window is (before hiding it). In full screen the state to
+        // remember is the one before it: full screen at start-up has its own setting
         var placement = WindowPlacement.Capture(this,
             _isFullscreenWindow ? _preFullscreenState == WindowState.Maximized : null);
         if (placement != null)
@@ -1099,10 +1099,10 @@ public partial class MainWindow : Window
             _configService.Save(_config);
         }
 
-        // Niente altri scatti della chiusura programmata durante il teardown
+        // No further firing of the scheduled exit during the teardown
         _scheduleTimer?.Stop();
 
-        // Stacca subito eventi e VideoView (thread UI, operazioni veloci)
+        // Detach events and VideoViews right away (UI thread, fast operations)
         if (_motionSource != null)
             _motionSource.MotionStateChanged -= OnLocalMotionDetected;
         if (_cameraService != null)
@@ -1110,11 +1110,11 @@ public partial class MainWindow : Window
         foreach (var panel in _cameraPanels.Concat(Tiles.Parked)) panel.Detach();
         RecordingsView.ShutdownPlayback();
 
-        // Nasconde prima le finestre possedute, poi la principale. Ogni VideoView ha
-        // una finestra flottante (ForegroundWindow di LibVLCSharp) con la barra del
-        // nome: Win32 non nasconde le finestre possedute quando si nasconde l'owner,
-        // e LibVLCSharp le chiude solo se Closing non è annullato (qui lo è sempre):
-        // senza questo ciclo restano sul desktop per tutto il teardown.
+        // Hide the owned windows first, then the main one. Every VideoView has
+        // a floating window (LibVLCSharp's ForegroundWindow) with the name
+        // bar: Win32 does not hide the owned windows when the owner is hidden,
+        // and LibVLCSharp closes them only if Closing is not cancelled (here it always is):
+        // without this loop they stay on the desktop for the whole teardown.
         foreach (Window owned in OwnedWindows)
         {
             owned.Hide();
@@ -1125,50 +1125,50 @@ public partial class MainWindow : Window
 
         Task.Run(async () =>
         {
-            // Con Windows in spegnimento il sistema concede pochi secondi: teardown breve
+            // With Windows shutting down the system grants few seconds: short teardown
             var completed = await Task.WhenAny(teardown, Task.Delay(TimeSpan.FromSeconds(_sessionEnding ? 2 : 10)));
             if (completed != teardown)
-                Log.Warning("MainWindow", "Timeout teardown: uscita forzata");
+                Log.Warning("MainWindow", "Teardown timeout: forced exit");
 
-            // Spegnimento del PC solo a teardown concluso (le sessioni RTSP sono
-            // già state chiuse) e subito prima di uscire
+            // Shutdown of the PC only once the teardown is over (the RTSP sessions have
+            // already been closed) and right before exiting
             if (_shutdownPcOnExit)
                 PcShutdown.Launch();
 
-            // Termina sempre il processo: un'istanza zombie terrebbe occupati
-            // gli slot RTSP fino al timeout del firmware
+            // Always terminate the process: a zombie instance would hold
+            // the RTSP slots until the firmware's timeout
             Environment.Exit(0);
         });
     }
 
-    /// <summary>Chiude le sessioni RTSP del dal vivo e del movimento. Da un thread in background.</summary>
+    /// <summary>Closes the RTSP sessions of the live view and of the motion. From a background thread.</summary>
     private void DisposeStreamingServices()
     {
         try
         {
-            // Attende un eventuale teardown motion già avviato (es. chiusura mentre
-            // si è in impostazioni): le vecchie sessioni devono inviare il TEARDOWN
+            // Wait for a motion teardown already started (e.g. exit while in
+            // the settings): the old sessions must send the TEARDOWN
             try { _motionTeardownTask.Wait(TimeSpan.FromSeconds(_sessionEnding ? 1 : 3)); } catch (AggregateException) { }
 
-            // Prima la sorgente motion (invia il TEARDOWN delle sessioni metadata
-            // oppure, in modalità pixel, disabilita la cattura frame mentre il
-            // FrameCaptureService è ancora vivo), poi la cattura frame, infine i player
+            // First the motion source (sends the TEARDOWN of the metadata sessions
+            // or, in pixel mode, disables the frame capture while the
+            // FrameCaptureService is still alive), then the frame capture, finally the players
             _motionSource?.Dispose();
             _frameCaptureService?.Dispose();
             _cameraService?.Dispose();
-            Log.Info("MainWindow", "Teardown completato");
+            Log.Info("MainWindow", "Teardown completed");
         }
         catch (Exception ex)
         {
-            Log.Warning("MainWindow", "Chiusura delle sessioni non riuscita", ex);
+            Log.Warning("MainWindow", "Closing the sessions failed", ex);
         }
     }
 
     /// <summary>
-    /// Uscita dopo un errore non previsto. Lo stato dell'interfaccia non è più affidabile, quindi
-    /// niente di ciò che fa la chiusura normale sui controlli; ma le sessioni RTSP vanno chiuse lo
-    /// stesso, o restano appese sul dispositivo. L'uscita è garantita da un limite di tempo che
-    /// non dipende da nient'altro.
+    /// Exit after an unexpected error. The state of the interface is no longer reliable, so
+    /// nothing of what the normal exit does on the controls; but the RTSP sessions must be closed
+    /// all the same, or they stay hanging on the device. The exit is guaranteed by a time limit
+    /// that depends on nothing else.
     /// </summary>
     public void EmergencyTeardownAndExit(int exitCode)
     {
@@ -1177,10 +1177,10 @@ public partial class MainWindow : Window
         Task.Run(async () =>
         {
             if (await Task.WhenAny(teardown, Task.Delay(TimeSpan.FromSeconds(5))) != teardown)
-                Log.Warning("MainWindow", "Timeout teardown dopo un errore: uscita forzata");
+                Log.Warning("MainWindow", "Teardown timeout after an error: forced exit");
             Environment.Exit(exitCode);
         });
-        // La riproduzione tocca i controlli: ci si prova, e se fallisce l'uscita è già in corso
+        // The playback touches the controls: it is attempted, and if it fails the exit is already under way
         Dispatcher.BeginInvoke(RecordingsView.ShutdownPlayback);
     }
 
@@ -1191,14 +1191,14 @@ public partial class MainWindow : Window
         var outcome = _layout.SetLocked(!LockLayoutButton.IsChecked.GetValueOrDefault());
         if (!outcome.Changed) return;
 
-        // Aggiorna lo stato drag su tutti i pannelli
+        // Update the drag state on all the panels
         foreach (var panel in _cameraPanels) panel.SetDragEnabled(!_layout.IsLocked);
         ShowLayoutOutcome(outcome);
     }
 
     private void OnPanelDragStarted(object? sender, int channel)
     {
-        Log.Debug("MainWindow", $"Drag iniziato da CH{channel}");
+        Log.Debug("MainWindow", $"Drag started from CH{channel}");
     }
 
     private void OnPanelDropReceived(object? sender, int sourceChannel)
@@ -1211,8 +1211,8 @@ public partial class MainWindow : Window
         ExchangePanels(e.CurrentChannel, e.TargetChannel);
 
     /// <summary>
-    /// Scambia due telecamere nella disposizione, trascinando un riquadro su un altro oppure dal
-    /// menu di un riquadro. Cosa cambia e come ridisegnare lo decide il modello
+    /// Swaps two cameras in the layout, by dragging a tile onto another or from the
+    /// menu of a tile. What changes and how to redraw is decided by the model
     /// (<see cref="LiveLayoutViewModel.Exchange"/>).
     /// </summary>
     private void ExchangePanels(int source, int target)
@@ -1224,25 +1224,25 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Log.Error("MainWindow", "Scambio dei riquadri non riuscito", ex);
+            Log.Error("MainWindow", "Swapping the tiles failed", ex);
             StatusText.Text = TextLookup.Format(LiveText.StatusSwapError, ex.Message);
         }
     }
 
     /// <summary>
-    /// Scambia le posizioni di due pannelli nella griglia senza ricrearli. Il modello lo chiede
-    /// solo nelle disposizioni a celle uguali.
+    /// Swaps the positions of two panels in the grid without recreating them. The model asks for
+    /// it only in the layouts with equal cells.
     /// </summary>
-    /// <returns>True se lo swap è stato possibile, false se serve ricreare il layout</returns>
+    /// <returns>True if the swap was possible, false if the layout has to be recreated</returns>
     private bool SwapPanelGridPositions(int channel1, int channel2)
     {
-        // Trova i due pannelli
+        // Find the two panels
         var panel1 = _cameraPanels.FirstOrDefault(p => p.Channel == channel1);
         var panel2 = _cameraPanels.FirstOrDefault(p => p.Channel == channel2);
 
         if (panel1 == null || panel2 == null)
         {
-            Log.Warning("MainWindow", $"SwapPanelGridPositions: pannelli non trovati");
+            Log.Warning("MainWindow", $"SwapPanelGridPositions: panels not found");
             return false;
         }
 

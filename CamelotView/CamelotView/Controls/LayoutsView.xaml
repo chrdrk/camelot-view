@@ -10,11 +10,11 @@
              d:DataContext="{d:DesignInstance Type=vm:LayoutsViewModel}"
              Background="{StaticResource Brush.Bg.Window}">
 
-    <!-- Dati e comandi dal modello (ViewModels/LayoutsViewModel, con CustomLayoutEditorViewModel
-         per l'editor). Il codice della vista crea il modello e passa le finestre di conferma e del nome. -->
+    <!-- Data and commands from the model (ViewModels/LayoutsViewModel, with CustomLayoutEditorViewModel
+         for the editor). The code of the view creates the model and passes the confirmation and name windows. -->
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="VisibleWhenTrue"/>
-        <!-- Identificativi stabili per le prove dell'interfaccia: la chiave della disposizione, l'identificativo della forma -->
+        <!-- Stable identifiers for the UI tests: the key of the layout, the identifier of the shape -->
         <Style x:Key="EntryItem" TargetType="ListBoxItem" BasedOn="{StaticResource List.Item}">
             <Setter Property="AutomationProperties.AutomationId" Value="{Binding Key, StringFormat='LayoutItem:{0}'}"/>
         </Style>
@@ -37,7 +37,7 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- Intestazione con le azioni sull'elenco -->
+        <!-- Header with the actions on the list -->
         <Border Grid.Row="0" Background="{StaticResource Brush.Bg.Surface}"
                 BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1" Padding="20,12">
             <DockPanel>
@@ -69,7 +69,7 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <!-- ============================ Elenco ============================ -->
+            <!-- ============================ List ============================ -->
             <DockPanel Grid.Column="0" Margin="0,0,16,0">
                 <TextBlock x:Name="BarSummaryText" DockPanel.Dock="Top" Text="{Binding BarSummary}"
                            Style="{StaticResource Text.Help}" Margin="0,0,0,6"/>
@@ -122,10 +122,10 @@
                 </ListBox>
             </DockPanel>
 
-            <!-- ============================ Disposizione selezionata ============================ -->
+            <!-- ============================ Selected layout ============================ -->
             <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
                 <StackPanel>
-                    <!-- Automatica o fotografia: solo la spiegazione -->
+                    <!-- Built-in or named: only the explanation -->
                     <Border x:Name="InfoPanel" Style="{StaticResource Card}"
                             Visibility="{Binding ShowsInfo, Converter={StaticResource VisibleWhenTrue}}">
                         <StackPanel>
@@ -136,7 +136,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Editor di una personalizzata -->
+                    <!-- Editor of a custom layout -->
                     <Border x:Name="EditorPanel" Style="{StaticResource Card}" DataContext="{Binding Editor}"
                             Visibility="{Binding DataContext.HasEditor, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource VisibleWhenTrue}}">
                         <StackPanel>

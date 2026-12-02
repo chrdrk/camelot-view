@@ -13,7 +13,7 @@
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <!-- La larghezza va a 0 in modalità tutto schermo (vedi SetFullscreenMode) -->
+            <!-- The width goes to 0 in full screen mode (see SetFullscreenMode) -->
             <ColumnDefinition x:Name="NavColumn" Width="72"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
@@ -22,7 +22,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- ===================== Barra di navigazione ===================== -->
+        <!-- ===================== Navigation bar ===================== -->
         <Border x:Name="NavRail" Grid.Column="0" Grid.Row="0" Background="{StaticResource Brush.Bg.Rail}"
                 BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,1,0">
             <DockPanel>
@@ -51,17 +51,17 @@
             </DockPanel>
         </Border>
 
-        <!-- ===================== Contenuto ===================== -->
+        <!-- ===================== Content ===================== -->
         <Grid Grid.Column="1" Grid.Row="0">
 
-            <!-- Vista Live -->
+            <!-- Live view -->
             <Grid x:Name="LiveView">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <!-- Toolbar contestuale del live -->
+                <!-- Contextual toolbar of the live view -->
                 <Border x:Name="LiveToolbar" Grid.Row="0" Background="{StaticResource Brush.Bg.Surface}"
                         BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1" Padding="12,6">
                     <DockPanel>
@@ -77,13 +77,13 @@
                                     ToolTip="{x:Static loc:LiveText.ReconnectAllTooltip}" Click="ReconnectAll_Click"/>
                         </StackPanel>
 
-                        <!-- WrapPanel: con finestre strette i comandi vanno a capo invece di essere tagliati -->
+                        <!-- WrapPanel: with narrow windows the commands wrap instead of being cut -->
                         <WrapPanel Orientation="Horizontal">
                             <TextBlock Text="{x:Static loc:LiveText.LayoutLabel}" Style="{StaticResource Text.Label}"/>
-                            <!-- Le disposizioni della barra e «Altre ▾»: le sceglie la pagina «Disposizioni» -->
+                            <!-- The layouts of the bar and "More ▾": chosen by the «Layouts» page -->
                             <controls:LayoutBar x:Name="LayoutBarPanel"/>
 
-                            <!-- Selettore telecamera principale (solo layout Principale/Singola) -->
+                            <!-- Main camera selector (only Main/Single layouts) -->
                             <StackPanel x:Name="FocusCameraSelector" Orientation="Horizontal"
                                         Visibility="Collapsed" Margin="12,0,0,0">
                                 <TextBlock Text="{x:Static loc:LiveText.CameraLabel}" Style="{StaticResource Text.Label}"/>
@@ -101,11 +101,11 @@
                     </DockPanel>
                 </Border>
 
-                <!-- Griglia telecamere -->
+                <!-- Camera grid -->
                 <Grid x:Name="CameraGrid" Grid.Row="1" Background="{StaticResource Brush.Bg.Window}"
                       Margin="4" AllowDrop="True"/>
 
-                <!-- Nessun dispositivo configurato: un invito al posto dei riquadri -->
+                <!-- No device configured: an invitation in place of the tiles -->
                 <Border x:Name="NotConfiguredPanel" Grid.Row="1" Visibility="Collapsed"
                         Background="{StaticResource Brush.Bg.Window}">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="480">
@@ -120,21 +120,21 @@
                 </Border>
             </Grid>
 
-            <!-- Vista Registrazioni -->
+            <!-- Recordings view -->
             <controls:RecordingsView x:Name="RecordingsView" Visibility="Collapsed"/>
 
-            <!-- Vista Disposizioni -->
+            <!-- Layouts view -->
             <controls:LayoutsView x:Name="LayoutsView" Visibility="Collapsed"/>
 
-            <!-- Vista Dispositivo (sola lettura) -->
+            <!-- Device view (read-only) -->
             <controls:DeviceView x:Name="DeviceView" Visibility="Collapsed"/>
 
-            <!-- Vista Impostazioni -->
+            <!-- Settings view -->
             <controls:SettingsPanel x:Name="SettingsPanel" Visibility="Collapsed"
                                     SettingsClosed="SettingsPanel_Closed"/>
         </Grid>
 
-        <!-- ===================== Barra di stato ===================== -->
+        <!-- ===================== Status bar ===================== -->
         <Border x:Name="StatusBarBorder" Grid.Row="1" Grid.ColumnSpan="2" Background="{StaticResource Brush.Bg.Rail}"
                 BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,1,0,0" Padding="12,5">
             <DockPanel>

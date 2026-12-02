@@ -4,10 +4,10 @@ using System.Windows.Controls;
 namespace CamelotView.Controls;
 
 /// <summary>
-/// Una griglia di righe e colonne uguali in cui ogni elemento dice da sé dove sta e quante caselle
-/// occupa (proprietà associate <c>Row</c>, <c>Column</c>, <c>RowSpan</c>, <c>ColumnSpan</c>). Serve
-/// come pannello di un elenco collegato ai dati, dove una <see cref="Grid"/> non può avere righe e
-/// colonne decise dal modello: lo schema dei posti nell'editor delle disposizioni.
+/// A grid of equal rows and columns in which every element says by itself where it is and how many
+/// cells it spans (attached properties <c>Row</c>, <c>Column</c>, <c>RowSpan</c>, <c>ColumnSpan</c>). It
+/// serves as the panel of a data-bound list, where a <see cref="Grid"/> cannot have rows and
+/// columns decided by the model: the scheme of the slots in the layout editor.
 /// </summary>
 public sealed class SlotPanel : Panel
 {
@@ -46,7 +46,7 @@ public sealed class SlotPanel : Panel
     public static int GetColumnSpan(UIElement element) => (int)element.GetValue(ColumnSpanProperty);
     public static void SetColumnSpan(UIElement element, int value) => element.SetValue(ColumnSpanProperty, value);
 
-    /// <summary>La misura di una casella; senza limiti (dentro uno scorrimento) quella che serve al più grande.</summary>
+    /// <summary>The size of a cell; without limits (inside a scroll viewer) the one the largest element needs.</summary>
     private Size CellSize(Size available)
     {
         int rows = Math.Max(1, Rows), columns = Math.Max(1, Columns);

@@ -2,10 +2,10 @@ using System.Windows.Controls;
 
 namespace CamelotView.Controls;
 
-/// <summary>Le voci di una casella a elenco riempita dal codice: testo nel contenuto, valore nel Tag.</summary>
+/// <summary>The items of a combo box filled from code: text in the content, value in the Tag.</summary>
 public static class ComboItems
 {
-    /// <summary>Rifà le voci di un elenco solo se sono cambiate (testo e valore nel Tag).</summary>
+    /// <summary>Rebuilds the items of a list only if they have changed (text and value in the Tag).</summary>
     public static void Fill(ComboBox combo, List<(string Label, object? Value)> items)
     {
         bool same = combo.Items.Count == items.Count
@@ -19,8 +19,8 @@ public static class ComboItems
     }
 
     /// <summary>
-    /// Seleziona la voce con quel valore. Non ripiega su un'altra voce: la sceglierebbe come se
-    /// l'avesse scelta l'utente.
+    /// Selects the item with that value. It does not fall back on another item: it would choose it
+    /// as if the user had chosen it.
     /// </summary>
     public static void Select(ComboBox combo, object? value)
     {

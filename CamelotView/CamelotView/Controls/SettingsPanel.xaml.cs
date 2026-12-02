@@ -11,10 +11,10 @@ using CamelotView.ViewModels;
 namespace CamelotView.Controls;
 
 /// <summary>
-/// Vista «Impostazioni». Campi, convalida, salvataggio e comandi stanno in
-/// <see cref="SettingsViewModel"/>; qui restano la creazione del modello con le sue dipendenze
-/// vere, il ponte della password (la <see cref="PasswordBox"/> non si collega ai dati), la
-/// finestra di scelta del file e il fuoco sul campo da correggere quando «Salva» viene rifiutato.
+/// «Settings» view. Fields, validation, saving and commands live in
+/// <see cref="SettingsViewModel"/>; what remains here is the creation of the model with its real
+/// dependencies, the password bridge (the <see cref="PasswordBox"/> does not data-bind), the
+/// file chooser window and the focus on the field to correct when "Save" is rejected.
 /// </summary>
 public partial class SettingsPanel : UserControl
 {
@@ -28,7 +28,7 @@ public partial class SettingsPanel : UserControl
         MotionSoundService.PlayPreview));
 
     /// <summary>
-    /// Evento generato quando l'utente chiude il pannello
+    /// Event raised when the user closes the panel
     /// </summary>
     public event EventHandler<SettingsClosedEventArgs>? SettingsClosed;
 
@@ -41,7 +41,7 @@ public partial class SettingsPanel : UserControl
     }
 
     /// <summary>
-    /// Carica le impostazioni dalla configurazione (la configurazione non viene toccata fino al salvataggio)
+    /// Loads the settings from the configuration (the configuration is not touched until the save)
     /// </summary>
     public void LoadSettings(AppConfig config)
     {
@@ -50,15 +50,15 @@ public partial class SettingsPanel : UserControl
     }
 
     /// <summary>
-    /// Salva le impostazioni nella configurazione.
-    /// Ritorna true se la configurazione NVR (ip/porte/credenziali/canali/template) è cambiata.
+    /// Saves the settings into the configuration.
+    /// Returns true if the NVR configuration (ip/ports/credentials/channels/template) has changed.
     /// </summary>
     public bool SaveToConfig(AppConfig config) => _model.SaveTo(config);
 
-    /// <summary>Ponte della password: la casella non si collega ai dati, il modello ne tiene una copia.</summary>
+    /// <summary>Password bridge: the box does not data-bind, the model keeps a copy of it.</summary>
     private void NvrPasswordBox_PasswordChanged(object sender, RoutedEventArgs e) => _model.NvrPassword = NvrPasswordBox.Password;
 
-    /// <summary>«Salva» rifiutato: si apre la scheda del campo da correggere.</summary>
+    /// <summary>"Save" rejected: the tab of the field to correct is opened.</summary>
     private void Model_SaveRejected(object? sender, SettingsRejectedEventArgs e)
     {
         if (e.Field == SettingsField.DirectIp)
@@ -88,9 +88,9 @@ public partial class SettingsPanel : UserControl
             _model.ChooseSoundFile(dialog.FileName);
     }
 
-    // ---- Dipendenze vere del modello ----
+    // ---- Real dependencies of the model ----
 
-    /// <summary>La sessione con il registratore della configurazione, senza accesso: lo fa la prima lettura.</summary>
+    /// <summary>The session with the recorder of the configuration, without login: the first read does it.</summary>
     private static NvrApiService OpenRecorder(AppConfig config)
     {
         var api = new NvrApiService();
@@ -98,7 +98,7 @@ public partial class SettingsPanel : UserControl
         return api;
     }
 
-    /// <summary>Il rapporto di diagnostica nella cartella dei log, con data e ora nel nome.</summary>
+    /// <summary>The diagnostics report in the log folder, with date and time in the name.</summary>
     private static async Task<string> SaveDiagnosticsReportAsync(string report)
     {
         Directory.CreateDirectory(Log.LogDirectory);
@@ -113,18 +113,18 @@ public partial class SettingsPanel : UserControl
 }
 
 /// <summary>
-/// Argomenti evento chiusura pannello impostazioni
+/// Arguments of the settings panel close event
 /// </summary>
 public class SettingsClosedEventArgs : EventArgs
 {
     public bool SaveChanges { get; }
 
     /// <summary>
-    /// True se la configurazione NVR (ip/porte/credenziali/canali/template) è cambiata.
+    /// True if the NVR configuration (ip/ports/credentials/channels/template) has changed.
     /// </summary>
     public bool NvrChanged { get; }
 
-    /// <summary>True se il pannello resta aperto: «Salva» senza tornare al dal vivo.</summary>
+    /// <summary>True if the panel stays open: "Save" without going back to the live view.</summary>
     public bool StayOpen { get; }
 
     public SettingsClosedEventArgs(bool saveChanges, bool nvrChanged = false, bool stayOpen = false)

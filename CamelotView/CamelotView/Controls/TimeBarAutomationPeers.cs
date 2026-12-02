@@ -7,9 +7,9 @@ using CamelotView.Localization;
 namespace CamelotView.Controls;
 
 /// <summary>
-/// Le due barre disegnate a mano delle Registrazioni viste dall'automazione (lettori di schermo,
-/// prove dell'interfaccia): un cursore con un valore in secondi. Leggere il valore dice la
-/// posizione; impostarlo fa ciò che fa il clic in quel punto.
+/// The two hand-drawn bars of the Recordings as seen by automation (screen readers,
+/// UI tests): a slider with a value in seconds. Reading the value gives the
+/// position; setting it does what the click at that point does.
 /// </summary>
 public abstract class TimeBarAutomationPeer(FrameworkElement owner) : FrameworkElementAutomationPeer(owner), IRangeValueProvider
 {
@@ -19,7 +19,7 @@ public abstract class TimeBarAutomationPeer(FrameworkElement owner) : FrameworkE
 
     protected override bool IsContentElementCore() => true;
 
-    /// <summary>Il nome dato dalla vista (<c>AutomationProperties.Name</c>) o, se manca, quello di serie della barra.</summary>
+    /// <summary>The name given by the view (<c>AutomationProperties.Name</c>) or, if missing, the bar's default one.</summary>
     protected override string GetNameCore()
     {
         var name = base.GetNameCore();
@@ -43,7 +43,7 @@ public abstract class TimeBarAutomationPeer(FrameworkElement owner) : FrameworkE
 
     public abstract double LargeChange { get; }
 
-    /// <summary>Come il clic sulla barra in quel punto: la richiesta va a chi ascolta la barra.</summary>
+    /// <summary>Like the click on the bar at that point: the request goes to whoever listens to the bar.</summary>
     public void SetValue(double value)
     {
         if (!IsEnabled()) throw new ElementNotEnabledException();
@@ -53,12 +53,12 @@ public abstract class TimeBarAutomationPeer(FrameworkElement owner) : FrameworkE
 
     protected abstract void Choose(double value);
 
-    /// <summary>Avvisa chi ascolta (un lettore di schermo) che il valore è cambiato.</summary>
+    /// <summary>Tells whoever listens (a screen reader) that the value has changed.</summary>
     internal void RaiseValueChanged(double oldValue, double newValue) =>
         RaisePropertyChangedEvent(RangeValuePatternIdentifiers.ValueProperty, oldValue, newValue);
 }
 
-/// <summary>La barra della posizione: valore = secondi dall'inizio dell'intervallo riprodotto.</summary>
+/// <summary>The position bar: value = seconds from the start of the interval being played.</summary>
 public sealed class PlaybackBarAutomationPeer(PlaybackBar owner) : TimeBarAutomationPeer(owner)
 {
     private PlaybackBar Bar => (PlaybackBar)Owner;
@@ -79,8 +79,8 @@ public sealed class PlaybackBarAutomationPeer(PlaybackBar owner) : TimeBarAutoma
 }
 
 /// <summary>
-/// La barra di una giornata: valore = secondi dalla mezzanotte dell'ultima ora scelta. Impostarlo
-/// sceglie quell'ora, come il clic: la riproduzione parte da lì.
+/// The bar of a day: value = seconds from midnight of the last time chosen. Setting it
+/// chooses that time, like the click: the playback starts from there.
 /// </summary>
 public sealed class DayTimelineBarAutomationPeer(DayTimelineBar owner) : TimeBarAutomationPeer(owner)
 {

@@ -19,7 +19,7 @@ public partial class CameraPanel : UserControl
     private int _channel;
     private string _cameraName = string.Empty;
     private VlcMediaPlayer? _mediaPlayer;
-    /// <summary>Vero da quando il riquadro è stato fermato o staccato: non deve più prendere il player.</summary>
+    /// <summary>True from when the tile was stopped or detached: it must no longer take the player.</summary>
     private bool _released;
     private bool _isDragEnabled;
     private DateTime _lastClickTime = DateTime.MinValue;
@@ -32,7 +32,7 @@ public partial class CameraPanel : UserControl
     private bool _hasAudioTrack;
 
     public event EventHandler<int>? FullscreenRequested;
-    /// <summary>Richiesta di mettere o togliere il tutto schermo dell'intera finestra (come F11).</summary>
+    /// <summary>Request to turn on or off the full screen of the whole window (like F11).</summary>
     public event EventHandler? WindowFullscreenRequested;
     public event EventHandler<int>? DragStarted;
     public event EventHandler<int>? DropReceived;
@@ -41,8 +41,8 @@ public partial class CameraPanel : UserControl
     public int Channel => _channel;
 
     /// <summary>
-    /// Mette in basso (o riporta in alto) la barra con nome, stato e pulsanti, e sposta di
-    /// conseguenza l'area sensibile ai clic sul video.
+    /// Moves to the bottom (or back to the top) the bar with name, state and buttons, and moves
+    /// accordingly the area of the video that responds to clicks.
     /// </summary>
     public void SetTitleBarAtBottom(bool bottom)
     {
@@ -51,20 +51,20 @@ public partial class CameraPanel : UserControl
     }
 
     /// <summary>
-    /// True se il riquadro è l'unico a video (vista singola): doppio clic e voce di menu
-    /// riportano alla disposizione di prima invece di ingrandire.
+    /// True if the tile is the only one on screen (single view): double click and menu item
+    /// go back to the previous layout instead of enlarging.
     /// </summary>
     public bool IsSingleView { get; set; }
 
     public CameraPanel()
     {
         InitializeComponent();
-        // MouseLeftButtonDown e MouseRightButtonDown sono registrati nel XAML
+        // MouseLeftButtonDown and MouseRightButtonDown are registered in the XAML
         DragHandle.MouseMove += DragHandle_MouseMove;
         DragHandle.MouseEnter += DragHandle_MouseEnter;
         DragHandle.MouseLeave += DragHandle_MouseLeave;
 
-        // Gestisci drag & drop sulla Grid interna
+        // Handle drag & drop on the inner Grid
         OverlayGrid.DragEnter += OverlayGrid_DragEnter;
         OverlayGrid.DragOver += OverlayGrid_DragOver;
         OverlayGrid.Drop += OverlayGrid_Drop;
@@ -85,11 +85,11 @@ public partial class CameraPanel : UserControl
 
     private void OverlayGrid_Drop(object sender, DragEventArgs e)
     {
-        Log.Debug("CameraPanel", $"CH{_channel}: Drop ricevuto!");
+        Log.Debug("CameraPanel", $"CH{_channel}: Drop received!");
         if (_isDragEnabled && e.Data.GetDataPresent(typeof(int)))
         {
             var sourceChannel = (int)e.Data.GetData(typeof(int));
-            Log.Debug("CameraPanel", $"CH{_channel}: Drop da CH{sourceChannel}");
+            Log.Debug("CameraPanel", $"CH{_channel}: Drop from CH{sourceChannel}");
             if (sourceChannel != _channel)
             {
                 DropReceived?.Invoke(this, sourceChannel);
@@ -126,7 +126,7 @@ public partial class CameraPanel : UserControl
         var currentPoint = e.GetPosition(this);
         var diff = _dragStartPoint - currentPoint;
 
-        // Inizia drag solo se si e' mosso abbastanza (evita drag accidentali)
+        // Start the drag only if it moved enough (avoids accidental drags)
         if (Math.Abs(diff.X) > 5 || Math.Abs(diff.Y) > 5)
         {
             DragStarted?.Invoke(this, _channel);
@@ -149,15 +149,15 @@ public partial class CameraPanel : UserControl
 
     private void ClickOverlay_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        // Rileva doppio click manualmente
+        // Detect the double click by hand
         var now = DateTime.Now;
         var elapsed = (now - _lastClickTime).TotalMilliseconds;
-        Log.Debug("CameraPanel", $"CH{_channel}: Click sinistro, elapsed={elapsed}ms");
+        Log.Debug("CameraPanel", $"CH{_channel}: Left click, elapsed={elapsed}ms");
 
-        if (elapsed < 400) // Aumentato a 400ms per maggiore tolleranza
+        if (elapsed < 400) // Raised to 400ms for more tolerance
         {
-            // Doppio click rilevato
-            Log.Debug("CameraPanel", $"CH{_channel}: DOPPIO CLICK -> Fullscreen!");
+            // Double click detected
+            Log.Debug("CameraPanel", $"CH{_channel}: DOUBLE CLICK -> Fullscreen!");
             FullscreenRequested?.Invoke(this, _channel);
             _lastClickTime = DateTime.MinValue;
         }
@@ -193,7 +193,7 @@ public partial class CameraPanel : UserControl
         reconnectItem.Click += Reconnect_Click;
         contextMenu.Items.Add(reconnectItem);
 
-        // Audio: la voce compare solo se il flusso di questa telecamera ha davvero una traccia audio
+        // Audio: the item appears only if the stream of this camera really has an audio track
         var cameraService = _cameraService;
         if (cameraService != null && cameraService.HasAudioTrack(_channel))
         {
@@ -206,8 +206,8 @@ public partial class CameraPanel : UserControl
 
         contextMenu.Items.Add(new Separator());
 
-        // Due cose diverse: la vista singola ingrandisce QUESTA telecamera, il tutto
-        // schermo toglie cornice e barre lasciando a video la disposizione corrente
+        // Two different things: the single view enlarges THIS camera, the full
+        // screen removes frame and bars leaving the current layout on screen
         var fullscreenItem = new MenuItem { Header = IsSingleView ? LiveText.MenuBackToPreviousLayout : LiveText.MenuEnlargeCamera };
         fullscreenItem.Click += Fullscreen_Click;
         contextMenu.Items.Add(fullscreenItem);
@@ -217,7 +217,7 @@ public partial class CameraPanel : UserControl
         windowItem.Click += (s, a) => WindowFullscreenRequested?.Invoke(this, EventArgs.Empty);
         contextMenu.Items.Add(windowItem);
 
-        // Aggiungi sottomenu "Scambia con..." se layout sbloccato e ci sono candidati
+        // Add the "Swap with..." submenu if the layout is unlocked and there are candidates
         if (_isDragEnabled && _swapCandidates.Count > 0)
         {
             contextMenu.Items.Add(new Separator());
@@ -244,16 +244,16 @@ public partial class CameraPanel : UserControl
     {
         if (sender is MenuItem menuItem && menuItem.Tag is int targetChannel)
         {
-            Log.Debug("CameraPanel", $"CH{_channel}: Swap richiesto con CH{targetChannel}");
+            Log.Debug("CameraPanel", $"CH{_channel}: Swap requested with CH{targetChannel}");
             SwapRequested?.Invoke(this, (_channel, targetChannel));
         }
     }
 
     /// <param name="previousOwner">
-    /// Il compito con cui un riquadro appena tolto sta lasciando il player di questo stesso canale
-    /// (arresto, poi distacco), o null. Il player di un canale è uno solo: agganciato qui prima
-    /// che l'altro riquadro l'abbia staccato, resterebbe senza finestra al momento del distacco e
-    /// LibVLC ne aprirebbe una sua sul desktop (succede con «Riconnetti tutto»).
+    /// The task with which a tile just removed is releasing the player of this same channel
+    /// (stop, then detach), or null. A channel has only one player: attached here before
+    /// the other tile has detached it, it would be left without a window at the moment of the detach
+    /// and LibVLC would open one of its own on the desktop (it happens with "Reconnect all").
     /// </param>
     public void Initialize(CameraService cameraService, CameraConfig config,
         StreamQuality? resolvedAutoQuality = null, Task? previousOwner = null)
@@ -282,7 +282,7 @@ public partial class CameraPanel : UserControl
         }
         catch (Exception ex) when (ExpectedFailures.IsVlc(ex))
         {
-            Log.Warning("CameraPanel", $"CH{_channel}: il riquadro precedente non ha chiuso bene il flusso: {ex.Message}");
+            Log.Warning("CameraPanel", $"CH{_channel}: the previous tile did not close the stream cleanly: {ex.Message}");
         }
         if (!_released) Attach(start, resolvedAutoQuality);
     }
@@ -296,9 +296,9 @@ public partial class CameraPanel : UserControl
     }
 
     /// <summary>
-    /// Mostra o nasconde ciò che il riquadro sovrappone al video (barra con il nome, messaggi).
-    /// Sta in una finestra a parte di LibVLCSharp, che non sparisce quando il riquadro viene
-    /// nascosto: per un riquadro fuori dalla disposizione va spenta a mano.
+    /// Shows or hides what the tile lays over the video (bar with the name, messages).
+    /// It lives in a separate LibVLCSharp window, which does not disappear when the tile is
+    /// hidden: for a tile out of the layout it has to be turned off by hand.
     /// </summary>
     public void SetOverlayVisible(bool visible) =>
         OverlayGrid.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
@@ -306,32 +306,32 @@ public partial class CameraPanel : UserControl
     public void Stop() => _ = StopAsync();
 
     /// <summary>
-    /// Ferma il flusso del riquadro. Il compito finisce quando LibVLC ha davvero fermato il player:
-    /// solo allora lo si può staccare dal riquadro (<see cref="Detach"/>) senza che LibVLC, rimasto
-    /// con un player attivo e senza finestra, ne apra una sua.
+    /// Stops the stream of the tile. The task ends when LibVLC has really stopped the player:
+    /// only then can it be detached from the tile (<see cref="Detach"/>) without LibVLC, left
+    /// with an active player and no window, opening one of its own.
     /// </summary>
     public Task StopAsync()
     {
         _released = true;
-        // Stacca prima l'handler: lo Stop genera eventi (Stopped) che non devono
-        // più rimbalzare sul Dispatcher di un pannello in smantellamento
+        // Detach the handler first: the Stop raises events (Stopped) that must no
+        // longer bounce onto the Dispatcher of a panel being dismantled
         if (_cameraService != null)
         {
             _cameraService.StatusChanged -= OnCameraStatusChanged;
             _cameraService.AudioChannelChanged -= OnAudioChannelChanged;
         }
         _audioProbeTimer?.Stop();
-        // Un riquadro che non ha mai avuto il player (aspettava il precedente) non ha niente da
-        // fermare: il flusso del canale, se c'è, appartiene a un altro riquadro
+        // A tile that never had the player (it was waiting for the previous one) has nothing to
+        // stop: the stream of the channel, if there is one, belongs to another tile
         if (_mediaPlayer == null) return Task.CompletedTask;
-        // In background: uno Stop di LibVLC sul thread dell'interfaccia può bloccarla per sempre
+        // In the background: a LibVLC Stop on the UI thread can block it forever
         return _cameraService?.StopStreamAsync(_channel) ?? Task.CompletedTask;
     }
 
     /// <summary>
-    /// Stacca il pannello da eventi e player SENZA fermare lo stream.
-    /// Usato in chiusura applicazione: gli Stop (bloccanti) avvengono poi
-    /// in parallelo su thread in background.
+    /// Detaches the panel from events and player WITHOUT stopping the stream.
+    /// Used at application exit: the (blocking) Stops then happen
+    /// in parallel on background threads.
     /// </summary>
     public void Detach()
     {
@@ -355,20 +355,20 @@ public partial class CameraPanel : UserControl
 
     public void SetMotionDetected(bool motionDetected)
     {
-        // BeginInvoke: una chiamata sincrona da un thread LibVLC/timer può
-        // bloccarsi se il thread UI sta a sua volta attendendo LibVLC (deadlock)
+        // BeginInvoke: a synchronous call from a LibVLC/timer thread can
+        // block if the UI thread is in turn waiting for LibVLC (deadlock)
         Dispatcher.BeginInvoke(() =>
         {
             if (motionDetected)
             {
-                // Motion attivo - icona e bordo rossi
+                // Motion active - red icon and border
                 MotionIcon.Foreground = ThemeBrushes.MotionFrame;
                 MotionIcon.ToolTip = LiveText.TileMotionDetectedTooltip;
                 MotionBorder.BorderBrush = ThemeBrushes.MotionFrame;
             }
             else
             {
-                // Nessun motion - icona grigia, bordo trasparente
+                // No motion - grey icon, transparent border
                 MotionIcon.Foreground = ThemeBrushes.FgOnVideoDim;
                 MotionIcon.ToolTip = LiveText.TileMotionTooltip;
                 MotionBorder.BorderBrush = Brushes.Transparent;
@@ -380,9 +380,9 @@ public partial class CameraPanel : UserControl
     {
         if (e.Channel != _channel) return;
 
-        // BeginInvoke: l'evento arriva da un thread LibVLC mentre il thread UI
-        // può essere dentro player.Stop() — un Invoke sincrono qui è il ciclo
-        // di deadlock che blocca la chiusura dell'applicazione
+        // BeginInvoke: the event comes from a LibVLC thread while the UI thread
+        // may be inside player.Stop() — a synchronous Invoke here is the deadlock
+        // cycle that blocks the exit of the application
         Dispatcher.BeginInvoke(() =>
         {
             switch (e.Status)
@@ -416,9 +416,9 @@ public partial class CameraPanel : UserControl
     }
 
     /// <summary>
-    /// Salva un'istantanea del video in Immagini\CamelotView e la copia negli
-    /// appunti, pronta da incollare. Nessuna finestra di conferma: l'esito
-    /// compare per qualche secondo al posto del nome della telecamera.
+    /// Saves a snapshot of the video in Pictures\CamelotView and copies it to the
+    /// clipboard, ready to paste. No confirmation window: the outcome
+    /// appears for a few seconds in place of the camera name.
     /// </summary>
     private void Snapshot_Click(object sender, RoutedEventArgs e)
     {
@@ -431,7 +431,7 @@ public partial class CameraPanel : UserControl
             {
                 _lastSnapshotPath = filePath;
                 var copied = SnapshotStore.CopyToClipboard(filePath);
-                Log.Info("CameraPanel", $"CH{_channel}: Istantanea {filePath} (appunti: {copied})");
+                Log.Info("CameraPanel", $"CH{_channel}: Snapshot {filePath} (clipboard: {copied})");
                 ShowNotice(copied ? LiveText.TileSnapshotSavedAndCopied : LiveText.TileSnapshotSaved);
             }
             else
@@ -441,14 +441,14 @@ public partial class CameraPanel : UserControl
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Log.Warning("CameraPanel", $"CH{_channel}: Istantanea non riuscita: {ex.Message}");
+            Log.Warning("CameraPanel", $"CH{_channel}: Snapshot failed: {ex.Message}");
             ShowNotice(LiveText.TileSnapshotFailed);
         }
     }
 
     // ------------------------------------------------------------------ audio
 
-    /// <summary>Accende l'audio di questo riquadro (spegnendolo sugli altri) o lo spegne.</summary>
+    /// <summary>Turns on the audio of this tile (turning it off on the others) or turns it off.</summary>
     private void Audio_Click(object sender, RoutedEventArgs e)
     {
         var service = _cameraService;
@@ -460,9 +460,9 @@ public partial class CameraPanel : UserControl
         Dispatcher.BeginInvoke(UpdateAudioButton);
 
     /// <summary>
-    /// Il pulsante c'è solo se il flusso ha una traccia audio (o se si sta ascoltando questo
-    /// canale: deve restare il modo di spegnere). L'ultima risposta resta valida durante i
-    /// riavvii del flusso, così il pulsante non sparisce e ricompare a ogni accensione.
+    /// The button is there only if the stream has an audio track (or if this channel is being
+    /// listened to: the way to turn it off must remain). The last answer stays valid during the
+    /// restarts of the stream, so the button does not disappear and reappear at every start.
     /// </summary>
     private void UpdateAudioButton()
     {
@@ -476,8 +476,8 @@ public partial class CameraPanel : UserControl
     }
 
     /// <summary>
-    /// LibVLC elenca le tracce poco dopo l'inizio della riproduzione, non subito: si guarda
-    /// per qualche secondo e ci si ferma alla prima traccia audio trovata.
+    /// LibVLC lists the tracks shortly after the start of the playback, not right away: it looks
+    /// for a few seconds and stops at the first audio track found.
     /// </summary>
     private void StartAudioProbe()
     {
@@ -504,7 +504,7 @@ public partial class CameraPanel : UserControl
         SnapshotStore.OpenFolder(_lastSnapshotPath);
     }
 
-    /// <summary>Mostra un avviso per tre secondi al posto del nome della telecamera.</summary>
+    /// <summary>Shows a notice for three seconds in place of the camera name.</summary>
     private void ShowNotice(string text)
     {
         CameraNameText.Text = text;
@@ -535,7 +535,7 @@ public partial class CameraPanel : UserControl
 
     private void Fullscreen_Click(object sender, RoutedEventArgs e)
     {
-        Log.Debug("CameraPanel", $"CH{_channel}: Fullscreen_Click dal menu");
+        Log.Debug("CameraPanel", $"CH{_channel}: Fullscreen_Click from the menu");
         FullscreenRequested?.Invoke(this, _channel);
     }
 }

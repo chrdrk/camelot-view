@@ -9,15 +9,15 @@ using CamelotView.Services;
 namespace CamelotView;
 
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
-    Justification = "Il mutex di istanza singola deve vivere quanto il processo: lo rilascia Windows all'uscita")]
+    Justification = "The single-instance mutex must live as long as the process: Windows releases it on exit")]
 public partial class App : Application
 {
     private static volatile bool _isShuttingDown;
 
     /// <summary>
-    /// Impostato da MainWindow all'avvio del teardown di chiusura: da quel
-    /// momento le eccezioni sul thread UI sono race benigne dello shutdown
-    /// forzato e non devono mostrare il popup di crash.
+    /// Set by MainWindow when the exit teardown starts: from that
+    /// moment the exceptions on the UI thread are benign races of the forced
+    /// shutdown and must not show the crash popup.
     /// </summary>
     public static bool IsShuttingDown
     {
@@ -26,33 +26,33 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// Vero se l'applicazione è stata avviata con --fullscreen (o --kiosk):
-    /// MainWindow entra in modalità tutto schermo dopo il primo layout.
+    /// True if the application was started with --fullscreen (or --kiosk):
+    /// MainWindow enters full screen mode after the first layout.
     /// </summary>
     public static bool StartFullscreenArg { get; private set; }
 
-    /// <summary>Vero se avviata dal collegamento di avvio automatico (--autostart).</summary>
+    /// <summary>True if started from the start-with-Windows shortcut (--autostart).</summary>
     public static bool AutostartArg { get; private set; }
 
     /// <summary>
-    /// Vero se l'applicazione è stata avviata con --no-hwdec: per questa esecuzione la
-    /// decodifica video la fa il processore, qualunque cosa dica l'impostazione. Serve per
-    /// confrontare i due modi senza toccare la configurazione.
+    /// True if the application was started with --no-hwdec: for this run the video
+    /// decoding is done by the processor, whatever the setting says. It serves to
+    /// compare the two modes without touching the configuration.
     /// </summary>
     public static bool NoHardwareDecodingArg { get; private set; }
 
     /// <summary>
-    /// File di configurazione indicato con «--config &lt;file&gt;», o null per quello solito in
-    /// %LocalAppData%. Serve a provare il programma da zero senza toccare la configurazione
-    /// vera (se il file non esiste parte la configurazione iniziale).
+    /// Configuration file given with "--config &lt;file&gt;", or null for the usual one in
+    /// %LocalAppData%. It serves to try the program from scratch without touching the real
+    /// configuration (if the file does not exist the first-run wizard starts).
     /// </summary>
     public static string? ConfigPathArg { get; private set; }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("CodeQuality", "IDE0052:Remove unread private members",
-        Justification = "Il mutex dell'istanza unica vale finché l'oggetto resta in vita: il campo serve a tenerlo, non a leggerlo")]
+        Justification = "The single-instance mutex holds as long as the object stays alive: the field is there to keep it, not to read it")]
     private Mutex? _singleInstanceMutex;
 
-    /// <summary>Il valore che segue un argomento sulla riga di comando («--nome valore»), o null.</summary>
+    /// <summary>The value that follows an argument on the command line ("--name value"), or null.</summary>
     private static string? ArgumentValue(string[] args, string name)
     {
         var index = Array.FindIndex(args, a => a.Equals(name, StringComparison.OrdinalIgnoreCase));
@@ -60,89 +60,89 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// Lingua dell'interfaccia: «--lang &lt;it|en&gt;» prima della configurazione, altrimenti quella
-    /// di Windows. Il file di configurazione si legge senza caricarlo: qui non si può ancora
-    /// riscrivere, un'altra istanza potrebbe usarlo.
+    /// Language of the interface: "--lang &lt;it|en&gt;" before the configuration, otherwise the one
+    /// of Windows. The configuration file is read without loading it: here it cannot be
+    /// rewritten yet, another instance might be using it.
     /// </summary>
     private static void ApplyLanguage(string[] args)
     {
         var language = AppLanguage.Decide(ArgumentValue(args, "--lang"), new ConfigService(ConfigPathArg).ReadLanguage());
         AppLanguage.Apply(language);
-        Log.Info("App", $"Lingua dell'interfaccia: {CultureInfo.CurrentUICulture.Name} ({language ?? "da Windows"})");
+        Log.Info("App", $"Interface language: {CultureInfo.CurrentUICulture.Name} ({language ?? "from Windows"})");
     }
 
-    /// <summary>Avviso all'utente: un'altra istanza del programma è già aperta (o ancora in chiusura).</summary>
+    /// <summary>Warning to the user: another instance of the program is already open (or still closing).</summary>
     private static void ShowAlreadyRunning() =>
         MessageBox.Show(CommonText.AlreadyRunning, CommonText.AppTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
 
-    /// <summary>Avviso all'utente prima della chiusura per un errore non previsto, con il registro da guardare.</summary>
+    /// <summary>Warning to the user before the exit for an unexpected error, with the log to look at.</summary>
     private static void ShowUnexpectedError() =>
         MessageBox.Show(TextLookup.Format(CommonText.UnexpectedError, Log.CurrentLogFile), CommonText.ErrorCaption,
             MessageBoxButton.OK, MessageBoxImage.Error);
 
     protected override void OnStartup(StartupEventArgs e)
     {
-        // Avvia il logging su file prima di qualsiasi altra operazione.
-        // --log-dir <cartella>: il registro va lì invece che nella cartella dell'utente
+        // Start the logging to file before any other operation.
+        // --log-dir <folder>: the log goes there instead of the user's folder
         Log.Initialize(ArgumentValue(e.Args, "--log-dir"));
-        // --verbose: nel registro anche il dettaglio (clic, passi interni), per indagare un problema
+        // --verbose: the detail too in the log (clicks, internal steps), to investigate a problem
         if (e.Args.Any(a => a.Equals("--verbose", StringComparison.OrdinalIgnoreCase)))
             Log.MinimumLevel = LogLevel.Debug;
         var versione = Assembly.GetExecutingAssembly().GetName().Version;
-        Log.Info("App", $"=== Camelot View 101 {versione} avviato ===");
-        // I collegamenti ai dati sbagliati nel registro, come avvisi [Binding]: di suo WPF tace
+        Log.Info("App", $"=== Camelot View 101 {versione} started ===");
+        // Wrong data bindings in the log, as [Binding] warnings: on its own WPF stays silent
         BindingErrorListener.Register();
 
-        // Argomenti da riga di comando: avvio in modalità tutto schermo (kiosk)
+        // Command line arguments: start in full screen mode (kiosk)
         StartFullscreenArg = e.Args.Any(a =>
             a.Equals("--fullscreen", StringComparison.OrdinalIgnoreCase) ||
             a.Equals("--kiosk", StringComparison.OrdinalIgnoreCase) ||
             a.Equals("/fullscreen", StringComparison.OrdinalIgnoreCase) ||
             a.Equals("/kiosk", StringComparison.OrdinalIgnoreCase));
         if (StartFullscreenArg)
-            Log.Info("App", "Argomento --fullscreen/--kiosk rilevato: avvio a tutto schermo");
+            Log.Info("App", "Argument --fullscreen/--kiosk found: starting in full screen");
 
         NoHardwareDecodingArg = e.Args.Any(a => a.Equals("--no-hwdec", StringComparison.OrdinalIgnoreCase));
         if (NoHardwareDecodingArg)
-            Log.Info("App", "Argomento --no-hwdec rilevato: decodifica video con il processore");
+            Log.Info("App", "Argument --no-hwdec found: video decoding on the processor");
         Log.Info("Gpu", GpuInfo.DescribeForLog());
 
         if (ArgumentValue(e.Args, "--config") is string configPath)
         {
             ConfigPathArg = System.IO.Path.GetFullPath(configPath);
-            Log.Info("App", $"Argomento --config rilevato: configurazione in {ConfigPathArg}");
+            Log.Info("App", $"Argument --config found: configuration in {ConfigPathArg}");
         }
 
-        // Prima di qualunque testo: avviso dell'istanza già aperta, configurazione iniziale, finestra principale
+        // Before any text: warning of the instance already open, first-run wizard, main window
         ApplyLanguage(e.Args);
 
-        // --output-dir <cartella>: esportazioni e istantanee lì, senza «Salva con nome» né appunti
+        // --output-dir <folder>: exports and snapshots there, without "Save as" or clipboard
         OutputFolder.Use(ArgumentValue(e.Args, "--output-dir"));
         if (OutputFolder.Fixed != null)
-            Log.Info("App", $"Argomento --output-dir rilevato: esportazioni e istantanee in {OutputFolder.Fixed}");
+            Log.Info("App", $"Argument --output-dir found: exports and snapshots in {OutputFolder.Fixed}");
 
-        // Avvio automatico all'accesso (collegamento in Esecuzione automatica):
-        // l'app applica il ritardo configurato prima di connettersi
+        // Start at sign-in (shortcut in the Startup folder):
+        // the app applies the configured delay before connecting
         AutostartArg = e.Args.Any(a => a.Equals(AutostartService.AutostartArgument, StringComparison.OrdinalIgnoreCase));
         if (AutostartArg)
-            Log.Info("App", "Argomento --autostart rilevato: avvio automatico di Windows");
+            Log.Info("App", "Argument --autostart found: start with Windows");
 
-        // Spegnimento/logoff di Windows: non bloccare mai la chiusura del sistema
-        // (linee guida Windows). Teardown rapido delle sessioni RTSP e uscita.
+        // Windows shutdown/logoff: never block the system shutdown
+        // (Windows guidelines). Quick teardown of the RTSP sessions and exit.
         SessionEnding += (s, args) =>
         {
-            Log.Info("App", $"Fine sessione Windows ({args.ReasonSessionEnding}): chiusura rapida");
+            Log.Info("App", $"Windows session ending ({args.ReasonSessionEnding}): quick exit");
             IsShuttingDown = true;
             if (MainWindow is MainWindow mw)
                 mw.RequestSessionEndTeardown();
         };
 
-        // Impedisce istanze multiple: una seconda istanza raddoppierebbe le
-        // connessioni RTSP saturando gli slot di NVR/telecamere (max ~5 ciascuna)
+        // Prevents multiple instances: a second instance would double the
+        // RTSP connections, saturating the slots of NVR/cameras (max ~5 each)
         _singleInstanceMutex = new Mutex(true, @"Local\CamelotView_SingleInstance", out var isFirstInstance);
         if (!isFirstInstance)
         {
-            Log.Info("App", "Istanza già in esecuzione: chiusura");
+            Log.Info("App", "Instance already running: exiting");
             ShowAlreadyRunning();
             Shutdown();
             return;
@@ -150,16 +150,16 @@ public partial class App : Application
 
         base.OnStartup(e);
 
-        // Gestori di crash globali
+        // Global crash handlers
         DispatcherUnhandledException += (_, ex) =>
         {
-            Log.Error("App", "Eccezione non gestita sul thread UI", ex.Exception);
+            Log.Error("App", "Unhandled exception on the UI thread", ex.Exception);
 
-            // Durante il teardown di chiusura i player LibVLC distruggono le
-            // finestre native dei VideoView da un thread in background: WPF
-            // riceve WM_DESTROY su handle già morti (Win32Exception 1400).
-            // Race attesa e innocua: il processo sta per uscire via
-            // Environment.Exit, un popup verrebbe ucciso a metà.
+            // During the exit teardown the LibVLC players destroy the
+            // native windows of the VideoViews from a background thread: WPF
+            // receives WM_DESTROY on handles already dead (Win32Exception 1400).
+            // Expected and harmless race: the process is about to exit via
+            // Environment.Exit, a popup would be killed halfway.
             if (IsShuttingDown)
             {
                 ex.Handled = true;
@@ -167,9 +167,9 @@ public partial class App : Application
             }
 
             ShowUnexpectedError();
-            // Lo stato UI è inaffidabile dopo un crash del dispatcher: si esce. Prima però le
-            // sessioni RTSP ricevono il TEARDOWN (con un limite di tempo): un'uscita secca le
-            // lascerebbe appese sul dispositivo, che ne regge poche
+            // The UI state is unreliable after a crash of the dispatcher: exit. First, though, the
+            // RTSP sessions receive the TEARDOWN (with a time limit): an abrupt exit would
+            // leave them hanging on the device, which supports few of them
             ex.Handled = true;
             IsShuttingDown = true;
             if (MainWindow is MainWindow mw)
@@ -180,18 +180,18 @@ public partial class App : Application
 
         AppDomain.CurrentDomain.UnhandledException += (_, ex) =>
         {
-            // Niente UI: può essere un thread non-UI; nessun Exit: il runtime
-            // sta già terminando
-            Log.Error("App", "Eccezione non gestita (AppDomain)", ex.ExceptionObject as Exception);
+            // No UI: it can be a non-UI thread; no Exit: the runtime
+            // is already terminating
+            Log.Error("App", "Unhandled exception (AppDomain)", ex.ExceptionObject as Exception);
         };
 
         TaskScheduler.UnobservedTaskException += (_, ex) =>
         {
-            Log.Error("App", "Task exception non osservata", ex.Exception);
+            Log.Error("App", "Unobserved task exception", ex.Exception);
             ex.SetObserved();
         };
 
-        // Inizializza LibVLC una sola volta all'avvio
+        // Initialize LibVLC only once at start-up
         Services.VlcEngine.Initialize();
     }
 }

@@ -6,9 +6,9 @@ using CamelotView.Themes;
 namespace CamelotView.Controls;
 
 /// <summary>
-/// La miniatura di una disposizione: i suoi rettangoli su fondo scuro, i posti in evidenza nel
-/// colore dell'accento, gli altri grigi, quelli senza telecamera solo contornati. Colori dal tema.
-/// Si disegna su qualunque fondo (anche su un pulsante selezionato) perché ha il suo.
+/// The thumbnail of a layout: its rectangles on a dark background, the highlighted slots in the
+/// accent color, the others grey, those without a camera only outlined. Colors from the theme.
+/// It draws on any background (even on a selected button) because it has its own.
 /// </summary>
 public sealed class LayoutThumbnail : FrameworkElement
 {
@@ -22,7 +22,7 @@ public sealed class LayoutThumbnail : FrameworkElement
         set => SetValue(PreviewProperty, value);
     }
 
-    /// <summary>Spazio fra un rettangolo e l'altro, in unità indipendenti dal dispositivo.</summary>
+    /// <summary>Space between one rectangle and the next, in device-independent units.</summary>
     private const double Gap = 1;
 
     protected override void OnRender(DrawingContext drawingContext)

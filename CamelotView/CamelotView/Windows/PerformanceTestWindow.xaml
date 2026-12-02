@@ -10,8 +10,8 @@
         Topmost="True"
         Background="{StaticResource Brush.Bg.Surface}">
 
-    <!-- Fasi, testi ed esito stanno in PerformanceTestViewModel (DataContext). I colori sono dati
-         (TonedText) e li applica lo stile Text.Tone del tema -->
+    <!-- Phases, texts and outcome live in PerformanceTestViewModel (DataContext). The colors are data
+         (TonedText) and the Text.Tone style of the theme applies them -->
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="VisibleWhenTrue"/>
     </Window.Resources>
@@ -19,7 +19,7 @@
     <StackPanel Margin="20">
         <TextBlock Text="{x:Static loc:PerformanceText.WindowTitle}" Style="{StaticResource Text.Title}"/>
 
-        <!-- Prova in corso -->
+        <!-- Test in progress -->
         <StackPanel x:Name="RunningPanel" Visibility="{Binding IsRunning, Converter={StaticResource VisibleWhenTrue}}">
             <TextBlock x:Name="RunningText" Text="{Binding RunningText, Mode=OneTime}" Style="{StaticResource Text.Body}" TextWrapping="Wrap" Margin="0,10,0,12"/>
             <ProgressBar x:Name="Progress" Height="6" Minimum="0" Maximum="1" BorderThickness="0"
@@ -28,7 +28,7 @@
             <TextBlock x:Name="RemainingText" Text="{Binding RemainingText}" Style="{StaticResource Text.Help}" Margin="0,8,0,0"/>
         </StackPanel>
 
-        <!-- Esito -->
+        <!-- Outcome -->
         <StackPanel x:Name="ResultPanel" Visibility="{Binding HasResult, Converter={StaticResource VisibleWhenTrue}}">
             <TextBlock x:Name="VerdictText" DataContext="{Binding Verdict}" Text="{Binding Text}" Style="{StaticResource Text.Tone}"
                        FontSize="20" FontWeight="SemiBold" Margin="0,10,0,2" TextWrapping="Wrap"/>

@@ -11,14 +11,14 @@ using CamelotView.Themes;
 namespace CamelotView.Controls;
 
 /// <summary>
-/// Barra di avanzamento della riproduzione con:
-///  - gli intervalli registrati (continua/movimento/allarme) dell'intervallo in corso,
-///  - il cursore di posizione,
-///  - zoom (rotellina del mouse attorno al cursore, o metodi ZoomIn/ZoomOut/ZoomReset)
-///    e scorrimento (trascinamento con tasto destro o centrale),
-///  - tooltip che segue il mouse con tempo relativo e ora assoluta,
-///  - click sinistro = richiesta di seek.
-/// Tutti i tempi sono in secondi dall'inizio dell'intervallo (RangeStart).
+/// Progress bar of the playback with:
+///  - the recorded intervals (continuous/motion/alarm) of the current interval,
+///  - the position cursor,
+///  - zoom (mouse wheel around the cursor, or methods ZoomIn/ZoomOut/ZoomReset)
+///    and scrolling (dragging with the right or middle button),
+///  - tooltip that follows the mouse with relative time and absolute time of day,
+///  - left click = seek request.
+/// All the times are in seconds from the start of the interval (RangeStart).
 /// </summary>
 public class PlaybackBar : FrameworkElement
 {
@@ -36,7 +36,7 @@ public class PlaybackBar : FrameworkElement
         set => SetValue(SegmentsProperty, value);
     }
 
-    /// <summary>Posizione corrente in secondi dall'inizio dell'intervallo.</summary>
+    /// <summary>Current position in seconds from the start of the interval.</summary>
     public double Position
     {
         get => (double)GetValue(PositionProperty);
@@ -53,10 +53,10 @@ public class PlaybackBar : FrameworkElement
     private Point? _panOrigin;
     private double _panViewStart;
 
-    /// <summary>Richiesta di seek (secondi dall'inizio dell'intervallo) dopo un click o dall'automazione.</summary>
+    /// <summary>Seek request (seconds from the start of the interval) after a click or from automation.</summary>
     public event EventHandler<SeekRequestedEventArgs>? SeekRequested;
 
-    /// <summary>Fattore di zoom corrente (1 = intervallo intero).</summary>
+    /// <summary>Current zoom factor (1 = whole interval).</summary>
     public double ZoomFactor => _duration / Math.Max(1e-6, _viewEnd - _viewStart);
     public event EventHandler? ZoomChanged;
 
@@ -70,7 +70,7 @@ public class PlaybackBar : FrameworkElement
         MouseLeave += (s, e) => { _tip.IsOpen = false; if (_panOrigin == null) Cursor = Cursors.Hand; };
     }
 
-    /// <summary>Imposta l'intervallo riprodotto e azzera lo zoom.</summary>
+    /// <summary>Sets the interval being played and resets the zoom.</summary>
     public void SetRange(DateTime start, double durationSeconds, IEnumerable<RecordingSegment>? segments)
     {
         _rangeStart = start;
@@ -89,7 +89,7 @@ public class PlaybackBar : FrameworkElement
     public void ZoomOut() => ZoomAround(Position, 0.5);
     public void ZoomReset() { _viewStart = 0; _viewEnd = _duration; InvalidateVisual(); ZoomChanged?.Invoke(this, EventArgs.Empty); }
 
-    /// <summary>Zoom attorno a un istante (secondi), mantenendolo alla stessa posizione a schermo.</summary>
+    /// <summary>Zoom around an instant (seconds), keeping it at the same position on screen.</summary>
     private void ZoomAround(double anchor, double factor)
     {
         var span = _viewEnd - _viewStart;
@@ -110,7 +110,7 @@ public class PlaybackBar : FrameworkElement
         if (_viewEnd > _duration) { _viewEnd = _duration; _viewStart = Math.Max(0, _duration - span); }
     }
 
-    /// <summary>Se zoomata, fa scorrere la vista per tenere visibile la posizione corrente.</summary>
+    /// <summary>If zoomed, scrolls the view to keep the current position visible.</summary>
     private static void OnPositionChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var bar = (PlaybackBar)d;
@@ -149,12 +149,12 @@ public class PlaybackBar : FrameworkElement
         e.Handled = true;
     }
 
-    /// <summary>Durata dell'intervallo riprodotto, in secondi: il fondo della barra.</summary>
+    /// <summary>Duration of the interval being played, in seconds: the end of the bar.</summary>
     public double DurationSeconds => _duration;
 
     /// <summary>
-    /// Chiede un salto a un punto (secondi dall'inizio dell'intervallo): lo fa il clic, e lo fa
-    /// l'automazione (lettore di schermo, prove) impostando il valore della barra.
+    /// Asks for a seek to a point (seconds from the start of the interval): the click does it, and
+    /// automation (screen reader, tests) does it by setting the value of the bar.
     /// </summary>
     internal void RequestSeek(double seconds) => SeekRequested?.Invoke(this, new SeekRequestedEventArgs(Math.Clamp(seconds, 0, _duration)));
 
@@ -225,7 +225,7 @@ public class PlaybackBar : FrameworkElement
 
     // ------------------------------------------------------------------ rendering
 
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Maintainability", "CA1502:Avoid excessive complexity", Justification = "Debito contato: metodo con troppi rami, da spezzare")]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Maintainability", "CA1502:Avoid excessive complexity", Justification = "Counted debt: method with too many branches, to be split")]
     protected override void OnRender(DrawingContext drawingContext)
     {
         var w = ActualWidth;
@@ -245,7 +245,7 @@ public class PlaybackBar : FrameworkElement
         var barH = h - labelsH;
         drawingContext.DrawRoundedRectangle(bg, null, new Rect(0, barTop, w, barH), 3, 3);
 
-        // Segmenti (clip alla vista), prima continua poi eventi sopra
+        // Segments (clipped to the view), first continuous then events on top
         if (Segments != null)
         {
             foreach (var pass in new[] { 0, 1 })
@@ -267,7 +267,7 @@ public class PlaybackBar : FrameworkElement
             }
         }
 
-        // Tacche e etichette con passo "bello" in base allo span visibile
+        // Ticks and labels with a "nice" step based on the visible span
         var span = _viewEnd - _viewStart;
         var step = PickStep(span, w);
         var pen = new Pen(tick, 1);
@@ -286,7 +286,7 @@ public class PlaybackBar : FrameworkElement
             drawingContext.DrawText(ft, new Point(tx, barTop + barH + 1));
         }
 
-        // Cursore di posizione
+        // Position cursor
         if (Position >= _viewStart && Position <= _viewEnd)
         {
             var x = Math.Round(XOf(Position)) + 0.5;
@@ -302,7 +302,7 @@ public class PlaybackBar : FrameworkElement
         }
     }
 
-    /// <summary>Passo delle tacche (secondi) per avere etichette leggibili (~1 ogni 70 px).</summary>
+    /// <summary>Step of the ticks (seconds) to have readable labels (~1 every 70 px).</summary>
     private static double PickStep(double spanSeconds, double width)
     {
         double[] steps = { 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400 };
@@ -314,7 +314,7 @@ public class PlaybackBar : FrameworkElement
 
 }
 
-/// <summary>Richiesta di salto dalla barra: il punto, in secondi dall'inizio dell'intervallo.</summary>
+/// <summary>Seek request from the bar: the point, in seconds from the start of the interval.</summary>
 public sealed class SeekRequestedEventArgs(double seconds) : EventArgs
 {
     public double Seconds { get; } = seconds;

@@ -8,8 +8,8 @@
         ResizeMode="NoResize"
         Background="{StaticResource Brush.Bg.Surface}">
 
-    <!-- Campi, ricerca, prova e salvataggio stanno in FirstRunViewModel (DataContext).
-         Colori e stili vengono dal tema condiviso (Themes/DarkTheme.xaml), come nel resto del programma -->
+    <!-- Fields, search, test and saving live in FirstRunViewModel (DataContext).
+         Colors and styles come from the shared theme (Themes/DarkTheme.xaml), as in the rest of the program -->
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="VisibleWhenTrue"/>
     </Window.Resources>
@@ -19,7 +19,7 @@
         <TextBlock Margin="0,6,0,16" Style="{StaticResource Text.Body}"
                    Text="{x:Static loc:SetupText.WizardIntro}"/>
 
-        <!-- Dati NVR -->
+        <!-- NVR data -->
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
@@ -48,7 +48,7 @@
                      Text="{Binding HttpPort, UpdateSourceTrigger=PropertyChanged}"/>
 
             <TextBlock Grid.Row="2" Grid.Column="0" Text="{x:Static loc:SetupText.PasswordLabel}" Style="{StaticResource Text.Label}"/>
-            <!-- La casella della password non si collega ai dati: la copia il codice della finestra -->
+            <!-- The password box does not data-bind: the code of the window copies it -->
             <PasswordBox x:Name="PasswordBox" Grid.Row="2" Grid.Column="1"
                          Style="{StaticResource Input.PasswordBox}" Margin="0,4"
                          PasswordChanged="PasswordBox_PasswordChanged"/>
@@ -58,7 +58,7 @@
                      ToolTip="{x:Static loc:SetupText.CamerasToolTip}"/>
         </Grid>
 
-        <!-- Marca / modello: preset template RTSP -->
+        <!-- Brand / model: RTSP template preset -->
         <StackPanel Margin="0,14,0,0">
             <DockPanel Margin="0,0,0,4">
                 <TextBlock Text="{x:Static loc:SetupText.BrandModelLabel}" Style="{StaticResource Text.Label}" DockPanel.Dock="Left"/>
@@ -70,14 +70,14 @@
             <TextBlock x:Name="PresetNotesText" Text="{Binding PresetNotes}" Style="{StaticResource Text.Help}" Margin="0,2,0,0"/>
         </StackPanel>
 
-        <!-- Ricerca in rete -->
+        <!-- Network search -->
         <Border Style="{StaticResource Card}" Padding="12" Margin="0,14,0,0">
             <StackPanel>
                 <DockPanel>
                     <Button x:Name="ScanButton" Content="{x:Static loc:SetupText.ScanButton}"
                             Style="{StaticResource Button.Default}" Command="{Binding ScanCommand}"
                             DockPanel.Dock="Left"/>
-                    <!-- Nascosta, non tolta, quando non c'è una ricerca: il pulsante non si sposta -->
+                    <!-- Hidden, not removed, when there is no search: the button does not move -->
                     <ProgressBar x:Name="ScanProgress" Height="6" Margin="12,0,0,0"
                                  VerticalAlignment="Center"
                                  Value="{Binding ScanPercent, Mode=OneWay}"
@@ -105,14 +105,14 @@
             </StackPanel>
         </Border>
 
-        <!-- Test connessione -->
+        <!-- Connection test -->
         <Border Style="{StaticResource Card}" Padding="12" Margin="0,10,0,0">
             <StackPanel>
                 <DockPanel>
                     <Button x:Name="TestButton" Content="{x:Static loc:SetupText.TestButton}"
                             Style="{StaticResource Button.Default}" Command="{Binding TestConnectionCommand}"
                             DockPanel.Dock="Left"/>
-                    <!-- Esito (OutcomeLine): il colore lo mette lo stile Text.Outcome -->
+                    <!-- Outcome (OutcomeLine): the color is set by the Text.Outcome style -->
                     <TextBlock x:Name="TestResultText" DataContext="{Binding TestResult}" Text="{Binding Text}"
                                Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource Text.Outcome}"/>
                 </DockPanel>
@@ -121,7 +121,7 @@
             </StackPanel>
         </Border>
 
-        <!-- Pulsanti: la chiusura con esito la fa il codice della finestra, su richiesta del modello -->
+        <!-- Buttons: the close with an outcome is done by the code of the window, on request of the model -->
         <DockPanel Margin="0,18,0,0">
             <Button x:Name="SkipButton" Content="{x:Static loc:SetupText.SkipButton}" Style="{StaticResource Button.Default}"
                     DockPanel.Dock="Left" Command="{Binding SkipCommand}"/>

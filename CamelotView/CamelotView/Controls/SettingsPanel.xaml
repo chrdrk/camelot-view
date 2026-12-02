@@ -9,12 +9,12 @@
              d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}"
              Background="{StaticResource Brush.Bg.Window}">
 
-    <!-- Dati e comandi dal modello (ViewModels/SettingsViewModel, con CameraList per l'elenco
-         delle telecamere e Recorder per i comandi verso il registratore). Il codice della vista
-         tiene solo la password (la PasswordBox non si collega ai dati), la finestra di scelta del
-         file e il fuoco sul campo da correggere quando «Salva» viene rifiutato.
-         I campi di testo scrivono nel modello a ogni tasto: «Salva» premuto senza uscire dal
-         campo prende il valore appena scritto. -->
+    <!-- Data and commands from the model (ViewModels/SettingsViewModel, with CameraList for the list
+         of the cameras and Recorder for the commands to the recorder). The code of the view
+         keeps only the password (the PasswordBox does not data-bind), the file chooser
+         window and the focus on the field to correct when "Save" is rejected.
+         The text fields write into the model at every key: "Save" pressed without leaving the
+         field takes the value just typed. -->
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="VisibleWhenTrue"/>
     </UserControl.Resources>
@@ -25,7 +25,7 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- Intestazione con azioni: le azioni di conferma stanno sempre in alto a destra -->
+        <!-- Header with actions: the confirmation actions are always at the top right -->
         <Border Grid.Row="0" Background="{StaticResource Brush.Bg.Surface}"
                 BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1" Padding="20,12">
             <DockPanel>
@@ -83,7 +83,7 @@
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" Margin="0,0,20,10">
                                         <TextBlock Text="{x:Static loc:SettingsText.PasswordLabel}" Style="{StaticResource Text.Label}"/>
-                                        <!-- Non collegata ai dati: la copia il codice della vista (PasswordChanged) -->
+                                        <!-- Not data-bound: the code of the view copies it (PasswordChanged) -->
                                         <PasswordBox x:Name="NvrPasswordBox" Width="150" Style="{StaticResource Input.PasswordBox}"
                                                      PasswordChanged="NvrPasswordBox_PasswordChanged"/>
                                     </StackPanel>
@@ -112,7 +112,7 @@
                                             ToolTip="{x:Static loc:SettingsText.DiagnosticsTip}"
                                             Command="{Binding Recorder.RunDiagnosticsCommand}"/>
                                 </WrapPanel>
-                                <!-- Esito (OutcomeLine): il colore lo mette lo stile Text.Outcome -->
+                                <!-- Outcome (OutcomeLine): the color is set by the Text.Outcome style -->
                                 <TextBlock x:Name="TestResultText" DataContext="{Binding Recorder.TestResult}" Text="{Binding Text}"
                                            Style="{StaticResource Text.Outcome}" Margin="0,4,0,0" TextWrapping="Wrap"/>
                                 <TextBlock Style="{StaticResource Text.Help}" Margin="0,6,0,0"
@@ -123,7 +123,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <!-- ============================ Telecamere ============================ -->
+            <!-- ============================ Cameras ============================ -->
             <TabItem x:Name="CamerasTab" Header="{x:Static loc:SettingsText.CamerasTab}" Style="{StaticResource Tabs.Item}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
                     <StackPanel MaxWidth="900" HorizontalAlignment="Left">
@@ -198,7 +198,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <!-- ============================ Movimento ============================ -->
+            <!-- ============================ Motion ============================ -->
             <TabItem x:Name="MotionTab" Header="{x:Static loc:SettingsText.MotionTab}" Style="{StaticResource Tabs.Item}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
                     <StackPanel MaxWidth="760" HorizontalAlignment="Left">
@@ -292,12 +292,12 @@
                 </ScrollViewer>
             </TabItem>
 
-            <!-- ============================ Avvio e chiusura ============================ -->
+            <!-- ============================ Startup and exit ============================ -->
             <TabItem x:Name="StartupTab" Header="{x:Static loc:SettingsText.StartupTab}" Style="{StaticResource Tabs.Item}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
                     <StackPanel MaxWidth="760" HorizontalAlignment="Left">
 
-                        <!-- Lingua: le voci (Come Windows e le lingue, ognuna nella sua lingua) le dà il modello -->
+                        <!-- Language: the items (Same as Windows and the languages, each in its own language) come from the model -->
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <TextBlock Text="{x:Static loc:SettingsText.LanguageSection}" Style="{StaticResource Text.Section}"/>
@@ -387,7 +387,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <!-- ============================ Avanzate ============================ -->
+            <!-- ============================ Advanced ============================ -->
             <TabItem x:Name="AdvancedTab" Header="{x:Static loc:SettingsText.AdvancedTab}" Style="{StaticResource Tabs.Item}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
                     <StackPanel MaxWidth="760" HorizontalAlignment="Left">

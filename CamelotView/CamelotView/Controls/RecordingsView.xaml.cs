@@ -13,18 +13,18 @@ using CamelotView.ViewModels;
 namespace CamelotView.Controls;
 
 /// <summary>
-/// Vista "Registrazioni": ricerca in sola lettura degli intervalli registrati sull'NVR
-/// (frmFlashVideoQuery) con la giornata per canale, elenco, riproduzione RTSP di una telecamera
-/// o di più insieme, esportazioni. Stato e decisioni stanno nei modelli
+/// "Recordings" view: read-only search of the intervals recorded on the NVR
+/// (frmFlashVideoQuery) with the day per channel, list, RTSP playback of one camera
+/// or of several together, exports. State and decisions live in the models
 /// (<see cref="RecordingSearchViewModel"/>, <see cref="RecordingPlaybackViewModel"/>,
-/// <see cref="RecordingRanges"/>, <see cref="RecordingExportText"/>), che la vista applica ai
-/// controlli a ogni cambiamento. Qui restano i riquadri video e il loro ordine (player agganciato
-/// prima del Play, staccato prima dello Stop), i temporizzatori, le finestre di dialogo e
-/// l'ordine dei comandi ai servizi di riproduzione.
+/// <see cref="RecordingRanges"/>, <see cref="RecordingExportText"/>), which the view applies to the
+/// controls at every change. What remains here: the video tiles and their order (player attached
+/// before the Play, detached before the Stop), the timers, the dialog windows and
+/// the order of the commands to the playback services.
 /// </summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
-    Justification = "Controllo WPF: nessuno chiama Dispose. Player ed export vengono dismessi in ShutdownPlayback, la sessione NVR all'uscita dalla vista")]
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "Debito contato: dipende da troppi tipi, la logica va portata nei servizi")]
+    Justification = "WPF control: nobody calls Dispose. Player and export are disposed in ShutdownPlayback, the NVR session when leaving the view")]
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "Counted debt: depends on too many types, the logic has to move into the services")]
 public partial class RecordingsView : UserControl
 {
     private readonly RecordingSearchViewModel _search;
@@ -35,10 +35,10 @@ public partial class RecordingsView : UserControl
 
     private readonly PlaybackService _playback = new();
     private readonly DispatcherTimer _positionTimer;
-    /// <summary>Tempo dall'ultimo salto della scansione (vedi <see cref="RecordingPlaybackViewModel.NextScan"/>).</summary>
+    /// <summary>Time since the last seek of the scan (see <see cref="RecordingPlaybackViewModel.NextScan"/>).</summary>
     private readonly System.Diagnostics.Stopwatch _scanClock = new();
 
-    // Più telecamere insieme (fino a 4 riquadri): vedi MultiPlaybackService
+    // Several cameras together (up to 4 tiles): see MultiPlaybackService
     private readonly MultiPlaybackService _multi = new();
     private readonly LibVLCSharp.WPF.VideoView[] _multiVideos;
     private readonly Button[] _multiTitles;
@@ -69,7 +69,7 @@ public partial class RecordingsView : UserControl
         _state.Status.PropertyChanged += (s, e) => ApplyPlayback();
         ApplySearch();
 
-        // Gli eventi dei player arrivano dai thread di LibVLC
+        // The events of the players come from the LibVLC threads
         _playback.Playing += (s, e) => Dispatcher.BeginInvoke(() => _state.PlayerStarted(_playback.Rate));
         _playback.EndReached += (s, e) => Dispatcher.BeginInvoke(() => _state.PlayerEnded());
         _playback.Error += (s, msg) => Dispatcher.BeginInvoke(() => _state.ShowError(msg));
@@ -77,14 +77,14 @@ public partial class RecordingsView : UserControl
         _positionTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         _positionTimer.Tick += (s, e) => UpdatePositionUi();
 
-        // Gli eventi dell'export arrivano da thread LibVLC / thread pool
+        // The events of the export come from LibVLC threads / thread pool
         _clipExport.Started += (s, e) => Dispatcher.BeginInvoke(() => UpdateClipExportUi());
         _clipExport.Finished += (s, r) => Dispatcher.BeginInvoke(() => OnClipExportFinished(r));
         _clipTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         _clipTimer.Tick += (s, e) => { _clipExport.Poll(); UpdateClipExportUi(); };
     }
 
-    /// <summary>Prepara la vista con le telecamere configurate. Va chiamato a ogni apertura.</summary>
+    /// <summary>Prepares the view with the configured cameras. Must be called at every opening.</summary>
     public void Initialize(AppConfig config)
     {
         _config = config;
@@ -92,15 +92,15 @@ public partial class RecordingsView : UserControl
         DayPicker.SelectedDate ??= _search.Today;
     }
 
-    /// <summary>Chiamato quando la vista viene nascosta: annulla ricerche, ferma riproduzione
-    /// ed esportazione (le sessioni RTSP non devono restare aperte), chiude la sessione HTTP.</summary>
+    /// <summary>Called when the view is hidden: cancels searches, stops playback
+    /// and export (the RTSP sessions must not stay open), closes the HTTP session.</summary>
     public void OnHidden()
     {
         _search.Cancel();
         StopPlayback();
         if (_clipExport.IsActive)
         {
-            Log.Info("ClipExport", "Vista chiusa: esportazione annullata");
+            Log.Info("ClipExport", "View closed: export cancelled");
             _clipExport.Cancel();
         }
         _clipTimer.Stop();
@@ -108,7 +108,7 @@ public partial class RecordingsView : UserControl
         _api = null;
     }
 
-    /// <summary>Chiusura applicazione: stacca il VideoView e libera LibVLC (invia il TEARDOWN).</summary>
+    /// <summary>Application exit: detaches the VideoView and frees LibVLC (sends the TEARDOWN).</summary>
     public void ShutdownPlayback()
     {
         _positionTimer.Stop();
@@ -124,15 +124,15 @@ public partial class RecordingsView : UserControl
     {
         if (_api == null && _config != null)
         {
-            // Una sola sessione (un solo login) per tutta la permanenza nella vista:
-            // l'NVR accumula le sessioni e non espone logout
+            // A single session (a single login) for the whole stay in the view:
+            // the NVR accumulates the sessions and exposes no logout
             _api = new NvrApiService();
             _api.Initialize(_config.Nvr.Ip, _config.Nvr.HttpPort, _config.Nvr.Username, _config.Nvr.Password);
         }
         return _api!;
     }
 
-    // ------------------------------------------------------------------ stato a video
+    // ------------------------------------------------------------------ state on screen
 
     private Brush Tone(bool error) => (Brush)FindResource(error ? "Brush.Danger" : "Brush.Fg.Muted");
 
@@ -158,8 +158,8 @@ public partial class RecordingsView : UserControl
         PlayPauseButton.Content = _state.PlayPauseGlyph;
         PlaybackStatusText.Text = _state.Status.Text;
         PlaybackStatusText.Foreground = Tone(_state.Status.IsError);
-        // Mentre un comando lungo è in corso il coordinatore è occupato: i controlli che lo
-        // interrogherebbero (e bloccherebbero l'interfaccia ad aspettarlo) restano disattivati
+        // While a long command is in progress the coordinator is busy: the controls that would
+        // query it (and would block the interface waiting for it) stay disabled
         bool enabled = !_state.IsCommandBusy;
         PlayPauseButton.IsEnabled = enabled;
         PositionBar.IsEnabled = enabled;
@@ -167,7 +167,7 @@ public partial class RecordingsView : UserControl
         foreach (var radio in new[] { Speed1, Speed2, Speed4, Speed8 }) radio.IsEnabled = enabled;
     }
 
-    // ------------------------------------------------------------------ ricerca e filtri
+    // ------------------------------------------------------------------ search and filters
 
     private async void Search_Click(object sender, RoutedEventArgs e)
     {
@@ -189,13 +189,13 @@ public partial class RecordingsView : UserControl
     private void SelectAll_Click(object sender, RoutedEventArgs e) => _search.SelectAll(true);
     private void SelectNone_Click(object sender, RoutedEventArgs e) => _search.SelectAll(false);
 
-    /// <summary>Spunta di una riga della giornata: la telecamera entra o esce da quelle riprodotte insieme.</summary>
+    /// <summary>Check box of a row of the day: the camera enters or leaves those played together.</summary>
     private void MultiRow_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.DataContext is TimelineRow row) _search.TogetherChanged(row);
     }
 
-    // ------------------------------------------------------------------ risultati
+    // ------------------------------------------------------------------ results
 
     private void SegmentsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -227,8 +227,8 @@ public partial class RecordingsView : UserControl
         await StartPlaybackAsync(row.Channel, row.Name, range.Start, range.Stop);
     }
 
-    /// <summary>Abilita le azioni in base alla selezione e all'esportazione in corso
-    /// (durante l'export il dispositivo deve restare con una sola sessione RTSP).</summary>
+    /// <summary>Enables the actions according to the selection and to the export in progress
+    /// (during the export the device must stay with a single RTSP session).</summary>
     private void UpdateActionButtons()
     {
         var hasSelection = SegmentsGrid.SelectedItem is RecordingSegment;
@@ -237,7 +237,7 @@ public partial class RecordingsView : UserControl
         ExportClipButton.IsEnabled = hasSelection && !busy && !_exportDialogOpen;
     }
 
-    // ------------------------------------------------------------------ riproduzione
+    // ------------------------------------------------------------------ playback
 
     private List<RecordingSegment> SegmentsOf(int channel, DateTime start, DateTime stop) =>
         _search.Segments.Where(s => s.Channel == channel && s.EndDateTime >= start && s.StartDateTime <= stop).ToList();
@@ -253,7 +253,7 @@ public partial class RecordingsView : UserControl
         if (_config == null) return;
         if (_clipExport.IsActive)
         {
-            // Il dispositivo regge poche sessioni RTSP: export e riproduzione si escludono
+            // The device supports few RTSP sessions: export and playback exclude each other
             _search.Status.Set(RecordingsText.ClipExportBlocksPlayback, error: true);
             return;
         }
@@ -269,17 +269,17 @@ public partial class RecordingsView : UserControl
         }
         LeaveTogether();
 
-        // Prima di riportare la velocità a x1: altrimenti il cambio di velocità agirebbe
-        // sulla riproduzione precedente, riaprendo una sessione che sta per essere chiusa
+        // Before bringing the speed back to x1: otherwise the speed change would act
+        // on the previous playback, reopening a session that is about to be closed
         _playback.Stop();
         Speed1.IsChecked = true;
         _state.BeginSingle(channelName, start, stop);
-        // Barra: intervalli registrati del canale che cadono nell'intervallo riprodotto
+        // Bar: recorded intervals of the channel that fall within the interval being played
         PositionBar.SetRange(start, (stop - start).TotalSeconds, SegmentsOf(channel, start, stop));
         _scanClock.Restart();
         ShowPlayer();
 
-        // Il VideoView va agganciato PRIMA del Play (altrimenti LibVLC apre una finestra propria)
+        // The VideoView must be attached BEFORE the Play (otherwise LibVLC opens a window of its own)
         PlaybackVideo.MediaPlayer = _playback.EnsurePlayer();
         _playback.Play(start, stop,
             (a, b) => config.GetPlaybackUrl(channel, a, b),
@@ -301,15 +301,15 @@ public partial class RecordingsView : UserControl
 
     private void StopPlayback_Click(object sender, RoutedEventArgs e) => StopPlayback();
 
-    // ------------------------------------------------------------------ più telecamere insieme
+    // ------------------------------------------------------------------ several cameras together
 
     /// <summary>
-    /// Avvia la riproduzione allineata delle telecamere del piano (la scelta e le spuntate con una
-    /// registrazione nell'intervallo, al massimo <see cref="MultiPlaybackService.MaxChannels"/>).
+    /// Starts the aligned playback of the cameras of the plan (the chosen one and the checked ones with a
+    /// recording in the interval, at most <see cref="MultiPlaybackService.MaxChannels"/>).
     /// </summary>
     private async Task StartTogetherAsync(AppConfig config, TogetherPlan plan, DateTime start, DateTime stop)
     {
-        // Via la riproduzione singola, dentro la griglia
+        // Away with the single playback, in with the grid
         PlaybackVideo.MediaPlayer = null;
         _playback.Stop();
         LeaveTogether();
@@ -320,7 +320,7 @@ public partial class RecordingsView : UserControl
         PositionBar.SetRange(start, (stop - start).TotalSeconds, SegmentsOf(plan.Channels[0].Channel, start, stop));
         ShowPlayer();
 
-        // I VideoView vanno agganciati PRIMA dell'avvio (altrimenti LibVLC apre finestre proprie)
+        // The VideoViews must be attached BEFORE the start (otherwise LibVLC opens windows of its own)
         var slots = _multi.Prepare(plan.Channels, start, stop, (ch, sub, a, b) => config.GetFastPlaybackUrl(ch, a, b, sub));
         for (int i = 0; i < _multiTiles.Length; i++)
         {
@@ -338,7 +338,7 @@ public partial class RecordingsView : UserControl
         if (started) ShowTogetherStatus();
     }
 
-    /// <summary>Chiude la griglia e le sue sessioni, se è aperta, e rimette il riquadro singolo.</summary>
+    /// <summary>Closes the grid and its sessions, if it is open, and puts back the single tile.</summary>
     private void LeaveTogether()
     {
         if (_state.Mode != PlaybackMode.Together) return;
@@ -369,7 +369,7 @@ public partial class RecordingsView : UserControl
         var slots = _multi.Slots;
         if (index >= slots.Count || slots.Count <= MultiPlaybackService.MainStreamUpTo) return;
         int channel = slots[index].Channel;
-        // Secondo click sullo stesso riquadro: torna leggera anche lei
+        // Second click on the same tile: it goes back to the light stream too
         int? target = _multi.PromotedChannel == channel ? null : channel;
         bool done = await _state.RunCommandAsync(RecordingsText.StatusChangingQuality, () => _multi.Promote(target));
         if (_state.Mode != PlaybackMode.Together) return;
@@ -377,7 +377,7 @@ public partial class RecordingsView : UserControl
         if (done) ShowTogetherStatus();
     }
 
-    // ------------------------------------------------------------------ comandi
+    // ------------------------------------------------------------------ commands
 
     private async void PlayPause_Click(object sender, RoutedEventArgs e)
     {
@@ -395,7 +395,7 @@ public partial class RecordingsView : UserControl
             return;
         }
         if (!_playback.IsPaused) return;
-        // In modo veloce, dopo una pausa lunga la ripresa apre una sessione nuova
+        // In fast mode, after a long pause the resume opens a new session
         if (_playback.Rate <= 1) _playback.Resume();
         else if (!await _state.RunCommandAsync(RecordingsText.StatusResuming, _playback.Resume)) return;
         if (_state.Mode == PlaybackMode.Single) _state.ShowPlaying(_playback.Rate, paused: false);
@@ -416,7 +416,7 @@ public partial class RecordingsView : UserControl
         }
         if (_playback.Rate > 1)
         {
-            // In modo veloce il salto apre una sessione nuova da quel punto
+            // In fast mode the seek opens a new session from that point
             if (!await _state.RunCommandAsync(RecordingsText.StatusSeeking, () => _playback.Seek(seconds)) || _state.Mode != PlaybackMode.Single) return;
             _scanClock.Restart();
             UpdatePositionUi();
@@ -433,19 +433,19 @@ public partial class RecordingsView : UserControl
     private void ZoomReset_Click(object sender, RoutedEventArgs e) => PositionBar.ZoomReset();
 
     /// <summary>
-    /// Velocità. Con i registratori che offrono il formato veloce (recording_comb) la riproduzione
-    /// a xN è fluida e la gestisce PlaybackService; con gli altri il dispositivo manda sempre a tempo
-    /// reale (ignora Scale/Speed) e si ripiega sulla scansione a salti (vedi <see cref="ScanTick"/>).
+    /// Speed. With the recorders that offer the fast format (recording_comb) the playback
+    /// at xN is smooth and PlaybackService handles it; with the others the device always sends in real
+    /// time (it ignores Scale/Speed) and it falls back on the scan by seeks (see <see cref="ScanTick"/>).
     /// </summary>
     private async void Speed_Checked(object sender, RoutedEventArgs e)
     {
         if (sender is not RadioButton rb || !IsLoaded) return;
-        // Dal pulsante, non dal suo testo
+        // From the button, not from its text
         var rate = rb == Speed2 ? 2 : rb == Speed4 ? 4 : rb == Speed8 ? 8 : 1;
         if (_state.Mode == PlaybackMode.Together)
         {
             _state.ResetScan();
-            if (_state.IsCommandBusy) return;                  // i pulsanti sono disattivati: qui arriva solo il ripristino a x1
+            if (_state.IsCommandBusy) return;                  // the buttons are disabled: only the reset to x1 arrives here
             _multi.SetRate(rate);
             ShowTogetherStatus();
             return;
@@ -453,11 +453,11 @@ public partial class RecordingsView : UserControl
         if (_state.IsCommandBusy) return;
         if (!_playback.IsActive)
         {
-            _state.ResetScan();                                // nessuna riproduzione: resta solo la scelta sul pulsante
+            _state.ResetScan();                                // no playback: only the choice on the button remains
             return;
         }
-        // Passare da x1 a xN (e viceversa) chiude una sessione e ne apre un'altra: fuori dal
-        // thread dell'interfaccia, che altrimenti resterebbe ferma nell'attesa
+        // Going from x1 to xN (and back) closes one session and opens another: off the
+        // UI thread, which otherwise would stay frozen while waiting
         bool smooth = true;
         if (!await _state.RunCommandAsync(rate == 1 ? RecordingsText.StatusNormalSpeed : TextLookup.Format(RecordingsText.StatusSpeed, rate), () => smooth = _playback.SetRate(rate))
             || _state.Mode != PlaybackMode.Single)
@@ -466,7 +466,7 @@ public partial class RecordingsView : UserControl
         _state.RateApplied(rate, smooth, _playback.IsPaused);
     }
 
-    /// <summary>Scansione a salti: a ogni giro del temporizzatore, se è ora, si salta avanti.</summary>
+    /// <summary>Scan by seeks: at every tick of the timer, if it is time, it seeks forward.</summary>
     private void ScanTick()
     {
         switch (_state.NextScan(_playback.IsPlaying, _playback.PositionSeconds, _playback.DurationSeconds, _scanClock.Elapsed, out var target))
@@ -484,7 +484,7 @@ public partial class RecordingsView : UserControl
     private void UpdatePositionUi()
     {
         bool together = _state.Mode == PlaybackMode.Together;
-        if (together && _state.IsCommandBusy) return;       // il coordinatore è occupato: si aggiorna al giro dopo
+        if (together && _state.IsCommandBusy) return;       // the coordinator is busy: it updates at the next tick
         if (!together && !_state.IsCommandBusy) ScanTick();
         var pos = together ? _multi.PositionSeconds : _playback.PositionSeconds;
         var total = together ? _multi.DurationSeconds : _playback.DurationSeconds;
@@ -499,7 +499,7 @@ public partial class RecordingsView : UserControl
         if (together && _state.IsCommandBusy) return;
         try
         {
-            // Nella griglia: la telecamera in alta qualità, altrimenti la prima partita
+            // In the grid: the camera in high quality, otherwise the first one that started
             var slots = together ? _multi.Slots : [];
             var channel = together ? RecordingPlaybackViewModel.SnapshotChannel(slots.Select(s => (s.Channel, s.Started)), _multi.PromotedChannel) : null;
             var name = slots.FirstOrDefault(s => s.Channel == channel)?.Name ?? _state.ChannelName;
@@ -510,7 +510,7 @@ public partial class RecordingsView : UserControl
         }
         catch (Exception ex) when (ExpectedFailures.IsFileSystem(ex) || ExpectedFailures.IsVlc(ex))
         {
-            Log.Warning("Recordings", "Istantanea non riuscita", ex);
+            Log.Warning("Recordings", "Snapshot failed", ex);
             _state.SnapshotFailed(ex.Message);
         }
     }

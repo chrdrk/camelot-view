@@ -10,13 +10,13 @@
              d:DataContext="{d:DesignInstance Type=vm:DeviceViewModel}"
              Background="{StaticResource Brush.Bg.Window}">
 
-    <!-- Dati e comandi dal modello (ViewModels/DeviceViewModel): il codice della vista lo crea e
-         gli passa entrata e uscita. Gli stati delle schede sono StatusLine (testo + errore):
-         il colore lo mette lo stile Text.Status del tema. -->
+    <!-- Data and commands from the model (ViewModels/DeviceViewModel): the code of the view creates it and
+         passes it entering and leaving. The states of the cards are StatusLine (text + error):
+         the color is set by the Text.Status style of the theme. -->
     <UserControl.Resources>
         <local:StarLengthConverter x:Key="StarLength"/>
 
-        <!-- Riga "etichetta: valore" usata dalle card informative -->
+        <!-- "label: value" row used by the information cards -->
         <DataTemplate x:Key="InfoRowTemplate">
             <Grid Margin="0,3">
                 <Grid.ColumnDefinitions>
@@ -32,7 +32,7 @@
 
     <DockPanel>
 
-        <!-- ===================== Intestazione ===================== -->
+        <!-- ===================== Header ===================== -->
         <Border DockPanel.Dock="Top" Background="{StaticResource Brush.Bg.Surface}"
                 BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1" Padding="16,10">
             <DockPanel>
@@ -52,20 +52,20 @@
             </DockPanel>
         </Border>
 
-        <!-- ===================== Contenuto ===================== -->
+        <!-- ===================== Content ===================== -->
         <ScrollViewer x:Name="ContentScroll" VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled" Padding="16,16,16,24"
                       PreviewMouseWheel="ContentScroll_PreviewMouseWheel">
             <StackPanel MaxWidth="1800" HorizontalAlignment="Left">
 
-                <!-- Riga 1: Dispositivo + Rete e ora -->
+                <!-- Row 1: Device + Network and time -->
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- Card: Dispositivo -->
+                    <!-- Card: Device -->
                     <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,6,12">
                         <StackPanel>
                             <DockPanel>
@@ -78,7 +78,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Card: Rete e ora -->
+                    <!-- Card: Network and time -->
                     <Border Grid.Column="1" Style="{StaticResource Card}" Margin="6,0,0,12">
                         <StackPanel>
                             <DockPanel>
@@ -92,7 +92,7 @@
                     </Border>
                 </Grid>
 
-                <!-- Card: Dischi -->
+                <!-- Card: Disks -->
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <DockPanel>
@@ -123,7 +123,7 @@
                                         <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding StateText}"
                                                    Style="{StaticResource Text.Body}" Margin="12,0,0,0"/>
 
-                                        <!-- Barra di occupazione: due colonne a peso variabile, nessun colore fisso -->
+                                        <!-- Usage bar: two columns with variable weight, no fixed color -->
                                         <Grid Grid.Row="1" Grid.ColumnSpan="3" Height="8" Margin="0,6,0,0">
                                             <Border Background="{StaticResource Brush.Bg.Control}" CornerRadius="4"/>
                                             <Grid>
@@ -142,7 +142,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Card: Canali e telecamere -->
+                <!-- Card: Channels and cameras -->
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <DockPanel>
@@ -164,7 +164,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Card: Piano di registrazione -->
+                <!-- Card: Recording schedule -->
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <DockPanel>
@@ -185,7 +185,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Card: Rilevamento movimento -->
+                <!-- Card: Motion detection -->
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <DockPanel>
@@ -206,14 +206,14 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Riga finale: Utenti + Sessioni -->
+                <!-- Last row: Users + Sessions -->
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- Card: Utenti -->
+                    <!-- Card: Users -->
                     <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,6,12">
                         <StackPanel>
                             <DockPanel>
@@ -233,7 +233,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Card: Sessioni -->
+                    <!-- Card: Sessions -->
                     <Border Grid.Column="1" Style="{StaticResource Card}" Margin="6,0,0,12">
                         <StackPanel>
                             <DockPanel>

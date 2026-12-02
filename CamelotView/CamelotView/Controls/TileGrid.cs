@@ -6,12 +6,12 @@ using CamelotView.Themes;
 namespace CamelotView.Controls;
 
 /// <summary>
-/// La meccanica della griglia dei riquadri: righe e colonne uguali, un elemento per cella, celle
-/// vuote dove la disposizione non ha una telecamera. Non sa niente di telecamere né di flussi.
+/// The mechanics of the tile grid: equal rows and columns, one element per cell, empty cells
+/// where the layout has no camera. It knows nothing about cameras or streams.
 /// </summary>
 public static class TileGrid
 {
-    /// <summary>Rifà righe e colonne, tutte della stessa misura.</summary>
+    /// <summary>Rebuilds rows and columns, all of the same size.</summary>
     public static void SetSize(Grid grid, int rows, int columns)
     {
         grid.RowDefinitions.Clear();
@@ -22,7 +22,7 @@ public static class TileGrid
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
     }
 
-    /// <summary>Mette un elemento nella cella indicata, con le righe e le colonne che occupa.</summary>
+    /// <summary>Puts an element in the given cell, with the rows and columns it spans.</summary>
     public static void Place(UIElement element, CellDefinition cell)
     {
         Grid.SetRow(element, cell.Row);
@@ -31,7 +31,7 @@ public static class TileGrid
         Grid.SetColumnSpan(element, cell.ColumnSpan);
     }
 
-    /// <summary>Scambia di posto due elementi che occupano celle della stessa misura.</summary>
+    /// <summary>Swaps the places of two elements that occupy cells of the same size.</summary>
     public static void Swap(UIElement first, UIElement second)
     {
         int row = Grid.GetRow(first), column = Grid.GetColumn(first);
@@ -41,7 +41,7 @@ public static class TileGrid
         Grid.SetColumn(second, column);
     }
 
-    /// <summary>Aggiunge il riempitivo di una cella senza telecamera e lo ritorna, per poterlo togliere.</summary>
+    /// <summary>Adds the filler of a cell without a camera and returns it, so it can be removed.</summary>
     public static Border AddEmpty(Grid grid, CellDefinition cell)
     {
         var empty = new Border { Background = ThemeBrushes.BgWindow, Margin = new Thickness(2) };

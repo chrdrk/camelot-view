@@ -9,9 +9,9 @@ using CamelotView.ViewModels;
 namespace CamelotView.Controls;
 
 /// <summary>
-/// Le esportazioni della vista Registrazioni: l'elenco in CSV e una clip dell'intervallo
-/// selezionato. Con la cartella fissa (<c>--output-dir</c>, vedi <see cref="OutputFolder"/>) i
-/// file vanno lì con il nome di serie, senza «Salva con nome».
+/// The exports of the Recordings view: the list in CSV and a clip of the selected
+/// interval. With the fixed folder (<c>--output-dir</c>, see <see cref="OutputFolder"/>) the
+/// files go there with the default name, without "Save as".
 /// </summary>
 public partial class RecordingsView
 {
@@ -21,7 +21,7 @@ public partial class RecordingsView
         var fileName = RecordingExportText.CsvFileName(_search.ResultDay);
         try
         {
-            // Con la cartella fissa (--output-dir) si scrive lì con il nome di serie, senza chiedere
+            // With the fixed folder (--output-dir) it writes there with the default name, without asking
             var path = OutputFolder.PathFor(fileName);
             if (path == null)
             {
@@ -34,12 +34,12 @@ public partial class RecordingsView
         }
         catch (Exception ex) when (ExpectedFailures.IsFileSystem(ex))
         {
-            Log.Warning("Recordings", "Esportazione dell'elenco non riuscita", ex);
+            Log.Warning("Recordings", "Exporting the list failed", ex);
             _search.Status.Set(TextLookup.Format(RecordingsText.ListExportFailed, ex.Message), error: true);
         }
     }
 
-    // ------------------------------------------------------------------ esportazione clip
+    // ------------------------------------------------------------------ clip export
 
     private void ExportClip_Click(object sender, RoutedEventArgs e)
     {
@@ -47,8 +47,8 @@ public partial class RecordingsView
         if (SegmentsGrid.SelectedItem is not RecordingSegment seg) return;
 
         var (start, stop) = RecordingRanges.ForSegment(seg);
-        // Il dialogo è modale, ma l'automazione UI può comunque invocare il pulsante:
-        // blocco esplicito finché non si è deciso
+        // The dialog is modal, but UI automation can invoke the button anyway:
+        // explicit block until the decision is made
         _exportDialogOpen = true;
         UpdateActionButtons();
         try
@@ -67,8 +67,8 @@ public partial class RecordingsView
     }
 
     /// <summary>
-    /// Dove salvare la clip: nella cartella fissa (--output-dir) con il nome di serie, altrimenti
-    /// quello che sceglie l'utente partendo da Video\CamelotView. Null se rinuncia o la cartella non si crea.
+    /// Where to save the clip: in the fixed folder (--output-dir) with the default name, otherwise
+    /// what the user chooses starting from Videos\CamelotView. Null if the user gives up or the folder cannot be created.
     /// </summary>
     private string? ChooseClipPath(string fileName)
     {
@@ -79,14 +79,14 @@ public partial class RecordingsView
         }
         catch (Exception ex) when (ExpectedFailures.IsFileSystem(ex))
         {
-            Log.Warning("ClipExport", $"Cartella {OutputFolder.Fixed}: {ex.Message}");
+            Log.Warning("ClipExport", $"Folder {OutputFolder.Fixed}: {ex.Message}");
             _search.Status.Set(TextLookup.Format(RecordingsText.ExportNotStarted, ex.Message), error: true);
             return null;
         }
 
         var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "CamelotView");
         try { Directory.CreateDirectory(dir); }
-        catch (Exception ex) when (ExpectedFailures.IsFileSystem(ex)) { Log.Warning("ClipExport", $"Cartella {dir}: {ex.Message}"); dir = string.Empty; }
+        catch (Exception ex) when (ExpectedFailures.IsFileSystem(ex)) { Log.Warning("ClipExport", $"Folder {dir}: {ex.Message}"); dir = string.Empty; }
 
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
@@ -102,7 +102,7 @@ public partial class RecordingsView
 
     private void StartClipExport(AppConfig config, int channel, DateTime start, DateTime stop, string path)
     {
-        // Una sola sessione RTSP verso il dispositivo: la riproduzione va chiusa prima
+        // Only one RTSP session to the device: the playback has to be closed first
         StopPlayback();
         try
         {
@@ -111,7 +111,7 @@ public partial class RecordingsView
         }
         catch (Exception ex) when (ExpectedFailures.IsVlc(ex) || ExpectedFailures.IsNetwork(ex) || ExpectedFailures.IsFileSystem(ex))
         {
-            Log.Error("ClipExport", "Avvio fallito", ex);
+            Log.Error("ClipExport", "Start failed", ex);
             _search.Status.Set(TextLookup.Format(RecordingsText.ExportNotStarted, ex.Message), error: true);
             return;
         }
@@ -134,8 +134,8 @@ public partial class RecordingsView
     }
 
     /// <summary>
-    /// Avanzamento stimato: il server invia a velocità reale e non aggiorna il tempo
-    /// del player, quindi è il cronometro locale rapportato alla durata dell'intervallo.
+    /// Estimated progress: the server sends at real-time speed and does not update the time
+    /// of the player, so it is the local stopwatch relative to the duration of the interval.
     /// </summary>
     private void UpdateClipExportUi()
     {
@@ -161,8 +161,8 @@ public partial class RecordingsView
 
     private void SetClipProgress(double fraction)
     {
-        // Alla prima chiamata il pannello è appena stato reso visibile e non è ancora
-        // stato misurato: ripiega sulla larghezza dichiarata
+        // At the first call the panel has just been made visible and has not been
+        // measured yet: fall back on the declared width
         var track = ClipProgressTrack.ActualWidth > 0 ? ClipProgressTrack.ActualWidth : ClipProgressTrack.Width;
         ClipProgressFill.Width = Math.Max(0, track * Math.Clamp(fraction, 0, 1));
     }

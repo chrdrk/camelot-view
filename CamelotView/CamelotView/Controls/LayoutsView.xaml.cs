@@ -7,8 +7,8 @@ using CamelotView.Windows;
 namespace CamelotView.Controls;
 
 /// <summary>
-/// Vista «Disposizioni». Elenco, barra, azioni ed editor stanno in <see cref="LayoutsViewModel"/>;
-/// qui restano la creazione del modello e le finestre modali che gli servono (conferma e nome).
+/// «Layouts» view. List, bar, actions and editor live in <see cref="LayoutsViewModel"/>;
+/// what remains here is the creation of the model and the modal windows it needs (confirmation and name).
 /// </summary>
 public partial class LayoutsView : UserControl
 {
@@ -17,12 +17,12 @@ public partial class LayoutsView : UserControl
         InitializeComponent();
     }
 
-    /// <summary>Il modello della pagina, creato alla prima apertura.</summary>
+    /// <summary>The model of the page, created at the first opening.</summary>
     internal LayoutsViewModel? Model => DataContext as LayoutsViewModel;
 
     /// <summary>
-    /// Entrando nella pagina: la prima volta crea il modello sulla configurazione e sullo stato del
-    /// dal vivo, ogni volta rilegge l'elenco (un editor lasciato aperto si chiude senza salvare).
+    /// Entering the page: the first time it creates the model on the configuration and on the state of
+    /// the live view, every time it rereads the list (an editor left open closes without saving).
     /// </summary>
     public void Show(AppConfig config, Action save, LiveLayoutViewModel live)
     {

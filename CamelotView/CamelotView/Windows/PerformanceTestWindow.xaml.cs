@@ -9,15 +9,15 @@ using CamelotView.ViewModels;
 namespace CamelotView.Windows;
 
 /// <summary>
-/// Prova prestazioni. Fasi, tempi, controllo dei flussi in arrivo ed esito stanno in
-/// <see cref="PerformanceTestViewModel"/>; le valutazioni nei servizi. Qui restano il ritmo (un
-/// temporizzatore sul thread dell'interfaccia, acceso finché il modello campiona), la lettura dei
-/// contatori di LibVLC dei flussi a video, le dipendenze vere del modello (processo, carico del
-/// PC, scheda video, appunti, sessioni di controllo) e la chiusura, che annulla il controllo dei
-/// flussi e quindi chiude le sue sessioni.
+/// Performance test. Phases, times, check of the incoming streams and outcome live in
+/// <see cref="PerformanceTestViewModel"/>; the evaluations in the services. What remains here: the pace (a
+/// timer on the UI thread, running while the model samples), the reading of the
+/// LibVLC counters of the streams on screen, the real dependencies of the model (process, load of the
+/// PC, graphics card, clipboard, check sessions) and the close, which cancels the stream
+/// check and so closes its sessions.
 /// </summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
-    Justification = "Una finestra WPF non si smaltisce con Dispose: modello e processo vengono rilasciati alla chiusura (evento Closed).")]
+    Justification = "A WPF window is not disposed with Dispose: model and process are released at the close (Closed event).")]
 public partial class PerformanceTestWindow : Window
 {
     private readonly IReadOnlyList<(int Channel, string Name)> _cameras;
@@ -27,7 +27,7 @@ public partial class PerformanceTestWindow : Window
     private readonly SystemLoad _systemLoad = new();
     private readonly PerformanceTestViewModel _model;
 
-    /// <summary>La prova sulle telecamere a video (canale e nome): parte subito.</summary>
+    /// <summary>The test on the cameras on screen (channel and name): it starts right away.</summary>
     public PerformanceTestWindow(CameraService cameraService, IReadOnlyList<(int Channel, string Name)> cameras)
     {
         InitializeComponent();
@@ -49,9 +49,9 @@ public partial class PerformanceTestWindow : Window
     }
 
     /// <summary>
-    /// La finestra su un modello costruito da fuori, con la lettura dei contatori data da fuori:
-    /// serve alle prove dei collegamenti dello XAML, che non hanno LibVLC. Avviare il modello
-    /// tocca a chi lo passa; la chiusura della finestra lo rilascia come nell'altro caso.
+    /// The window on a model built outside, with the reading of the counters given from outside:
+    /// it serves the tests of the XAML bindings, which have no LibVLC. Starting the model
+    /// is up to whoever passes it; closing the window releases it as in the other case.
     /// </summary>
     internal PerformanceTestWindow(PerformanceTestViewModel model, IReadOnlyList<(int Channel, string Name)> cameras,
         Func<int, StreamCounters?> readCounters)
@@ -78,7 +78,7 @@ public partial class PerformanceTestWindow : Window
         };
     }
 
-    /// <summary>Il temporizzatore gira solo nell'attesa iniziale e nel primo tempo (anche dopo «Ripeti»).</summary>
+    /// <summary>The timer runs only in the initial wait and in the first part (also after "Run again").</summary>
     private void Model_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(PerformanceTestViewModel.IsSampling)) return;
@@ -87,8 +87,8 @@ public partial class PerformanceTestWindow : Window
     }
 
     /// <summary>
-    /// Un secondo: i contatori dei flussi a video al modello. L'ultimo tic del primo tempo aspetta
-    /// il controllo dei flussi in arrivo; un suo errore inatteso arriva al gestore generale.
+    /// One second: the counters of the streams on screen to the model. The last tick of the first part waits for
+    /// the check of the incoming streams; an unexpected error of it reaches the general handler.
     /// </summary>
     private async void Timer_Tick(object? sender, EventArgs e)
     {
@@ -109,7 +109,7 @@ public partial class PerformanceTestWindow : Window
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
-    // ---- Dipendenze vere del modello ----
+    // ---- Real dependencies of the model ----
 
     private ProcessUsage ReadProcess()
     {
@@ -126,7 +126,7 @@ public partial class PerformanceTestWindow : Window
         }
         catch (ExternalException)
         {
-            // Appunti occupati da un altro programma: si può riprovare
+            // Clipboard held by another program: it can be retried
             return false;
         }
     }

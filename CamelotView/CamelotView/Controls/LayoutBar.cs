@@ -9,12 +9,12 @@ using CamelotView.Services;
 namespace CamelotView.Controls;
 
 /// <summary>
-/// I pulsanti delle disposizioni nella barra del dal vivo: uno per disposizione della barra, con
-/// miniatura e nome, e «Altre ▾» con la galleria di quelle che non ci stanno (sparisce se non ce
-/// ne sono). Mostra ciò che riceve e dice quale disposizione è stata scelta (<see cref="Chosen"/>):
-/// le decisioni sono del modello del dal vivo. I pulsanti si rifanno solo quando cambiano le
-/// disposizioni; allineare la selezione fa scattare la scelta di quella già a video, che il
-/// modello ignora.
+/// The layout buttons in the bar of the live view: one per layout of the bar, with
+/// thumbnail and name, and "More ▾" with the gallery of those that do not fit (it disappears if there
+/// are none). It shows what it receives and tells which layout was chosen (<see cref="Chosen"/>):
+/// the decisions belong to the model of the live view. The buttons are rebuilt only when the
+/// layouts change; aligning the selection fires the choice of the one already on screen, which the
+/// model ignores.
 /// </summary>
 public sealed class LayoutBar : StackPanel
 {
@@ -22,7 +22,7 @@ public sealed class LayoutBar : StackPanel
     private List<LayoutEntry> _bar = [];
     private List<LayoutEntry> _others = [];
 
-    /// <summary>Una disposizione scelta dall'utente (o allineata dal codice): la sua chiave.</summary>
+    /// <summary>A layout chosen by the user (or aligned from code): its key.</summary>
     public event EventHandler<string>? Chosen;
 
     public LayoutBar()
@@ -40,7 +40,7 @@ public sealed class LayoutBar : StackPanel
         };
     }
 
-    /// <summary>Il numero di Ctrl+1 … Ctrl+9 (anche dal tastierino), 0 per ogni altro tasto.</summary>
+    /// <summary>The number of Ctrl+1 … Ctrl+9 (also from the numeric keypad), 0 for any other key.</summary>
     public static int ShortcutNumber(Key key, ModifierKeys modifiers)
     {
         if (modifiers != ModifierKeys.Control) return 0;
@@ -48,7 +48,7 @@ public sealed class LayoutBar : StackPanel
         return key is >= Key.NumPad1 and <= Key.NumPad9 ? key - Key.NumPad1 + 1 : 0;
     }
 
-    /// <summary>Mostra le disposizioni della barra e della galleria, con quella a video selezionata.</summary>
+    /// <summary>Shows the layouts of the bar and of the gallery, with the one on screen selected.</summary>
     public void Show(IReadOnlyList<LayoutEntry> bar, IReadOnlyList<LayoutEntry> others, string activeKey)
     {
         if (!bar.SequenceEqual(_bar) || !others.SequenceEqual(_others)) Rebuild(bar, others);
@@ -94,7 +94,7 @@ public sealed class LayoutBar : StackPanel
             AutomationProperties.SetAutomationId(item, "LayoutOther:" + entry.Key);
             item.Click += (_, _) =>
             {
-                // Con il mouse il menu si chiude da sé; scelta da UI Automation o da codice no
+                // With the mouse the menu closes by itself; chosen from UI Automation or from code it does not
                 menu.IsOpen = false;
                 Chosen?.Invoke(this, entry.Key);
             };
@@ -104,7 +104,7 @@ public sealed class LayoutBar : StackPanel
         if (others.Count > 0) Children.Add(_more);
     }
 
-    /// <summary>Il contenuto di un pulsante: miniatura e nome.</summary>
+    /// <summary>The content of a button: thumbnail and name.</summary>
     private static StackPanel Item(LayoutEntry entry)
     {
         var content = new StackPanel { Orientation = Orientation.Horizontal };
