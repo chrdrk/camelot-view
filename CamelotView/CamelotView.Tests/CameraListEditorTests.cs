@@ -3,7 +3,7 @@ using CamelotView.Services;
 
 namespace CamelotView.Tests;
 
-/// <summary>L'elenco delle telecamere come lo salva la scheda «Telecamere» delle Impostazioni.</summary>
+/// <summary>The camera list as the "Cameras" tab of the Settings saves it.</summary>
 public class CameraListEditorTests
 {
     private static readonly Dictionary<int, string> NoNames = [];
@@ -17,7 +17,7 @@ public class CameraListEditorTests
         new(channel, name, "", enabled, true, "Main", 0.05, directIp);
 
     [Fact]
-    public void Le_opzioni_del_pannello_arrivano_nella_configurazione()
+    public void The_panel_options_reach_the_configuration()
     {
         var config = Config(1, 2);
 
@@ -25,25 +25,25 @@ public class CameraListEditorTests
 
         var first = config.Cameras[0];
         Assert.Equal(("Ingresso", "192.0.2.50", false, "Main", 0.05), (first.Name, first.DirectIp, first.Enabled, first.Quality, first.MotionSensitivity));
-        Assert.Equal("Camera 2", config.Cameras[1].Name);      // un nome lasciato vuoto torna quello generico
+        Assert.Equal("Camera 2", config.Cameras[1].Name);      // a name left empty goes back to the generic one
     }
 
     [Fact]
-    public void Un_canale_tolto_dal_pannello_sparisce_anche_se_sta_in_mezzo()
+    public void A_channel_removed_from_the_panel_disappears_even_in_the_middle()
     {
         var config = Config(1, 2, 3);
 
         CameraListEditor.Apply(config, [Edit(1), Edit(3)], desiredCount: null, NoNames);
 
         Assert.Equal([1, 3], config.Cameras.Select(c => c.Channel));
-        Assert.Equal([0, 1], config.Cameras.Select(c => c.Position));       // le posizioni restano senza buchi
+        Assert.Equal([0, 1], config.Cameras.Select(c => c.Position));       // the positions stay without gaps
     }
 
     [Fact]
-    public void Un_canale_nuovo_va_in_fondo_alla_disposizione_senza_spostare_gli_altri()
+    public void A_new_channel_goes_to_the_end_of_the_layout_without_moving_the_others()
     {
         var config = Config(1, 5);
-        config.Cameras[0].Position = 1;      // l'utente aveva scambiato i due riquadri
+        config.Cameras[0].Position = 1;      // the user had swapped the two tiles
         config.Cameras[1].Position = 0;
 
         CameraListEditor.Apply(config, [Edit(1), Edit(3, "Cortile"), Edit(5)], desiredCount: null, NoNames);
@@ -53,7 +53,7 @@ public class CameraListEditorTests
     }
 
     [Fact]
-    public void Un_numero_di_canali_più_alto_aggiunge_in_fondo_alla_numerazione_con_i_nomi_letti_dal_registratore()
+    public void A_higher_channel_count_adds_at_the_end_of_the_numbering_with_the_names_read_from_the_recorder()
     {
         var config = Config(1, 2);
         var names = new Dictionary<int, string> { [3] = "Retro" };
@@ -67,7 +67,7 @@ public class CameraListEditorTests
     }
 
     [Fact]
-    public void Un_numero_di_canali_più_basso_toglie_quelli_con_il_numero_più_alto()
+    public void A_lower_channel_count_removes_the_ones_with_the_highest_number()
     {
         var config = Config(1, 2, 7, 9);
 
@@ -77,7 +77,7 @@ public class CameraListEditorTests
     }
 
     [Fact]
-    public void Da_un_elenco_vuoto_il_numero_di_canali_parte_da_uno()
+    public void From_an_empty_list_the_channel_count_starts_from_one()
     {
         var config = Config();
 
@@ -88,7 +88,7 @@ public class CameraListEditorTests
     }
 
     [Fact]
-    public void Il_numero_uguale_all_elenco_o_non_valido_non_cambia_niente()
+    public void A_count_equal_to_the_list_or_not_valid_changes_nothing()
     {
         var config = Config(1, 4);
 

@@ -6,16 +6,16 @@ using CamelotView.ViewModels;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// La configurazione iniziale senza finestra: il modello con la sessione vera verso il finto
-/// registratore (<see cref="FakeNvrWeb"/>: 4 canali, telecamere sull'1 «Ingresso» e sul 2
-/// «Cortile»), verifica del video e ricerca in rete finte. Le prove girano su un thread solo,
-/// come sull'interfaccia (<see cref="UiThread"/>).
+/// The first-run wizard without a window: the model with the real session towards the fake
+/// recorder (<see cref="FakeNvrWeb"/>: 4 channels, cameras on 1 "Ingresso" and on 2
+/// "Cortile"), fake video check and network search. The tests run on a single thread,
+/// as on the interface (<see cref="UiThread"/>).
 /// </summary>
 public class FirstRunViewModelTests
 {
     private const string Video = "Video del canale: finto.";
 
-    /// <summary>Le dipendenze finte: ricordano le chiamate.</summary>
+    /// <summary>The fake dependencies: they remember the calls.</summary>
     private sealed class Fakes
     {
         public FakeNvrWeb Recorder { get; } = new();
@@ -34,7 +34,7 @@ public class FirstRunViewModelTests
             (progress, token) => Scan(progress, token));
     }
 
-    /// <summary>Una configurazione come quella di serie: indirizzo vuoto, porte 554 e 80, quattro telecamere.</summary>
+    /// <summary>A configuration like the default one: empty address, ports 554 and 80, four cameras.</summary>
     private static AppConfig Config()
     {
         var config = new AppConfig();
@@ -50,7 +50,7 @@ public class FirstRunViewModelTests
         return (fakes, new FirstRunViewModel(config, fakes.Effects()), config);
     }
 
-    /// <summary>I campi di un registratore di prova raggiungibile.</summary>
+    /// <summary>The fields of a reachable test recorder.</summary>
     private static void FillRecorder(FirstRunViewModel model)
     {
         model.Ip = " 192.0.2.10 ";
@@ -58,7 +58,7 @@ public class FirstRunViewModelTests
         model.Password = "prova";
     }
 
-    /// <summary>«Salva e inizia»: true se ha chiesto la chiusura con salvataggio.</summary>
+    /// <summary>"Save and start": true if it requested closing with a save.</summary>
     private static bool Start(FirstRunViewModel model)
     {
         var closed = new List<bool>();
@@ -70,10 +70,10 @@ public class FirstRunViewModelTests
     private static (int Channel, string Name, string RecorderName, int Position, bool Enabled)[] Cameras(AppConfig config) =>
         [.. config.Cameras.Select(c => (c.Channel, c.Name, c.RecorderName, c.Position, c.Enabled))];
 
-    // ------------------------------------------------------------------ Apertura e marca / modello
+    // ------------------------------------------------------------------ Opening and brand / model
 
     [Fact]
-    public void All_apertura_i_campi_vengono_dalla_configurazione_e_il_modello_è_il_primo()
+    public void On_opening_the_fields_come_from_the_configuration_and_the_model_is_the_first()
     {
         var config = Config();
         config.Nvr.Username = "operatore";
@@ -90,22 +90,22 @@ public class FirstRunViewModelTests
     }
 
     [Fact]
-    public void All_apertura_la_porta_salvata_resta_anche_se_diversa_da_quella_del_modello()
+    public void On_opening_the_saved_port_stays_even_if_different_from_the_model_one()
     {
-        // Il primo modello non deve sostituirla con la sua (554)
+        // The first model must not replace it with its own (554)
         var config = Config();
         config.Nvr.Port = 8554;
         var (_, model, _) = Open(config);
 
         Assert.Equal("8554", model.RtspPort);
 
-        // Non è la porta di un modello: cambiando modello resta
+        // It is not a model's port: it stays when the model changes
         model.SelectedPreset = model.Presets.Single(p => p.DefaultRtspPort == 88);
         Assert.Equal("8554", model.RtspPort);
     }
 
     [Fact]
-    public void Cambiando_modello_la_porta_cambia_solo_se_era_quella_proposta()
+    public void Changing_model_the_port_changes_only_if_it_was_the_proposed_one()
     {
         var (_, model, _) = Open();
         var foscam = model.Presets.Single(p => p.DefaultRtspPort == 88);
@@ -117,25 +117,25 @@ public class FirstRunViewModelTests
         model.SelectedPreset = hikvision;
         Assert.Equal("554", model.RtspPort);
 
-        // Scritta a mano: resta
+        // Typed by hand: it stays
         model.RtspPort = "8554";
         model.SelectedPreset = foscam;
         Assert.Equal("8554", model.RtspPort);
 
-        // Non valida: resta com'è
+        // Not valid: it stays as it is
         model.RtspPort = "x";
         model.SelectedPreset = hikvision;
         Assert.Equal("x", model.RtspPort);
 
-        // Una selezione vuota non cancella il modello scelto
+        // An empty selection does not clear the chosen model
         model.SelectedPreset = null;
         Assert.Equal(hikvision.Notes, model.PresetNotes);
     }
 
-    // ------------------------------------------------------------------ Prova di connessione
+    // ------------------------------------------------------------------ Connection test
 
     [Fact]
-    public void Prova_senza_indirizzo_lo_dice_e_non_apre_connessioni() => UiThread.Run(async () =>
+    public void Test_without_an_address_says_so_and_opens_no_connections() => UiThread.Run(async () =>
     {
         var (fakes, model, _) = Open();
         model.Ip = "   ";
@@ -148,7 +148,7 @@ public class FirstRunViewModelTests
     });
 
     [Fact]
-    public void Prova_riuscita_con_un_solo_accesso_dice_quanti_canali_su_quanti_e_compila_il_numero() => UiThread.Run(async () =>
+    public void Successful_test_with_a_single_login_says_how_many_channels_out_of_how_many_and_fills_in_the_count() => UiThread.Run(async () =>
     {
         var (fakes, model, _) = Open();
         FillRecorder(model);
@@ -178,11 +178,11 @@ public class FirstRunViewModelTests
     });
 
     [Fact]
-    public void Prova_con_tutti_i_canali_usati_non_dice_su_quanti() => UiThread.Run(async () =>
+    public void Test_with_all_channels_used_does_not_say_out_of_how_many() => UiThread.Run(async () =>
     {
         var (fakes, model, _) = Open();
         FillRecorder(model);
-        fakes.Recorder.Answer("frmNetDevCFG", null);            // non si sa quali canali sono usati: tutti
+        fakes.Recorder.Answer("frmNetDevCFG", null);            // it is not known which channels are used: all of them
 
         await model.TestConnectionCommand.ExecuteAsync(null);
 
@@ -191,7 +191,7 @@ public class FirstRunViewModelTests
     });
 
     [Fact]
-    public void Prova_con_le_porte_non_valide_usa_quelle_di_serie() => UiThread.Run(async () =>
+    public void Test_with_invalid_ports_uses_the_default_ones() => UiThread.Run(async () =>
     {
         var (fakes, model, _) = Open();
         FillRecorder(model);
@@ -206,11 +206,11 @@ public class FirstRunViewModelTests
     });
 
     [Fact]
-    public void Prova_con_l_accesso_rifiutato_dice_perché_e_prova_lo_stesso_il_video() => UiThread.Run(async () =>
+    public void Test_with_the_login_refused_says_why_and_tests_the_video_anyway() => UiThread.Run(async () =>
     {
         var (fakes, model, _) = Open();
         FillRecorder(model);
-        fakes.Recorder.Answer("frmUserLogin", null);            // come i registratori senza questa interfaccia
+        fakes.Recorder.Answer("frmUserLogin", null);            // like the recorders without this interface
 
         await model.TestConnectionCommand.ExecuteAsync(null);
 
@@ -222,26 +222,26 @@ public class FirstRunViewModelTests
     });
 
     [Fact]
-    public void Una_prova_fallita_dopo_una_riuscita_non_lascia_l_elenco_vecchio() => UiThread.Run(async () =>
+    public void A_failed_test_after_a_successful_one_does_not_leave_the_old_list() => UiThread.Run(async () =>
     {
         var (fakes, model, config) = Open();
         FillRecorder(model);
         await model.TestConnectionCommand.ExecuteAsync(null);
         Assert.Equal("2", model.CameraCount);
 
-        // Altro indirizzo, che non ha l'interfaccia web: la prova fallisce senza eccezioni
+        // Another address, which has no web interface: the test fails without exceptions
         model.Ip = "192.0.2.20";
         fakes.Recorder.Answer("frmUserLogin", null);
         await model.TestConnectionCommand.ExecuteAsync(null);
         Assert.True(model.TestResult.IsError);
-        Assert.Equal(1, fakes.VideoChecks[^1].Channel);         // il video si prova sul canale 1, non sul primo letto prima
+        Assert.Equal(1, fakes.VideoChecks[^1].Channel);         // the video is tested on channel 1, not on the first one read before
 
         Assert.True(Start(model));
         Assert.Equal([(1, "Camera 1", "", 0, true), (2, "Camera 2", "", 1, true)], Cameras(config));
     });
 
     [Fact]
-    public void Un_errore_di_rete_durante_la_prova_finisce_nell_esito_e_dimentica_i_canali() => UiThread.Run(async () =>
+    public void A_network_error_during_the_test_ends_up_in_the_outcome_and_forgets_the_channels() => UiThread.Run(async () =>
     {
         var (fakes, model, config) = Open();
         FillRecorder(model);
@@ -253,15 +253,15 @@ public class FirstRunViewModelTests
         Assert.Equal(1, fakes.Recorder.SessionsClosed);
         Assert.True(model.TestConnectionCommand.CanExecute(null));
 
-        // Il numero compilato dalla prova resta, l'elenco letto no: si salvano telecamere numerate
+        // The count filled in by the test stays, the list read does not: numbered cameras are saved
         Assert.True(Start(model));
         Assert.Equal(["Camera 1", "Camera 2"], config.Cameras.Select(c => c.Name));
     });
 
-    // ------------------------------------------------------------------ Quali telecamere vengono salvate
+    // ------------------------------------------------------------------ Which cameras are saved
 
     [Fact]
-    public void Dopo_una_prova_riuscita_si_salvano_le_telecamere_del_registratore_con_i_loro_nomi() => UiThread.Run(async () =>
+    public void After_a_successful_test_the_recorder_cameras_are_saved_with_their_names() => UiThread.Run(async () =>
     {
         var (_, model, config) = Open();
         FillRecorder(model);
@@ -274,7 +274,7 @@ public class FirstRunViewModelTests
     });
 
     [Fact]
-    public void Con_un_numero_non_valido_dopo_la_prova_vale_l_elenco_del_registratore() => UiThread.Run(async () =>
+    public void With_an_invalid_count_after_the_test_the_recorder_list_applies() => UiThread.Run(async () =>
     {
         var (_, model, config) = Open();
         FillRecorder(model);
@@ -287,7 +287,7 @@ public class FirstRunViewModelTests
     });
 
     [Fact]
-    public void Un_numero_cambiato_a_mano_dopo_la_prova_vince_sull_elenco() => UiThread.Run(async () =>
+    public void A_count_changed_by_hand_after_the_test_wins_over_the_list() => UiThread.Run(async () =>
     {
         var (_, model, config) = Open();
         FillRecorder(model);
@@ -300,7 +300,7 @@ public class FirstRunViewModelTests
     });
 
     [Fact]
-    public void Le_telecamere_del_registratore_si_salvano_anche_se_non_partono_dal_canale_1() => UiThread.Run(async () =>
+    public void The_recorder_cameras_are_saved_even_if_they_do_not_start_from_channel_1() => UiThread.Run(async () =>
     {
         var (fakes, model, config) = Open();
         FillRecorder(model);
@@ -311,13 +311,13 @@ public class FirstRunViewModelTests
         Assert.Equal(2, Assert.Single(fakes.VideoChecks).Channel);
         Assert.True(Start(model));
 
-        // Il canale 4 non ha un nome sul registratore: resta quello di serie, senza ricordo
+        // Channel 4 has no name on the recorder: the default one stays, with nothing remembered
         Assert.Equal([(2, "Cortile", "Cortile", 0, true), (4, "Camera 4", "", 1, true)], Cameras(config));
         Assert.Equal(2, config.Layout.FocusCamera);
     });
 
     [Fact]
-    public void Senza_prova_si_salva_il_numero_scritto_a_mano()
+    public void Without_a_test_the_count_typed_by_hand_is_saved()
     {
         var (_, model, config) = Open();
         model.Ip = "192.0.2.10";
@@ -331,12 +331,12 @@ public class FirstRunViewModelTests
     }
 
     [Theory]
-    [InlineData("4")]          // uguale a quelle che ci sono
+    [InlineData("4")]          // equal to the ones there are
     [InlineData("0")]
     [InlineData("65")]
     [InlineData("")]
     [InlineData("quattro")]
-    public void Senza_prova_un_numero_uguale_o_non_valido_lascia_l_elenco_com_è(string typed)
+    public void Without_a_test_an_equal_or_invalid_count_leaves_the_list_as_it_is(string typed)
     {
         var config = Config();
         config.Cameras[2].Name = "Garage";
@@ -352,7 +352,7 @@ public class FirstRunViewModelTests
     }
 
     [Fact]
-    public void Il_massimo_a_mano_è_64_telecamere()
+    public void The_maximum_by_hand_is_64_cameras()
     {
         var (_, model, config) = Open();
         model.Ip = "192.0.2.10";
@@ -363,10 +363,10 @@ public class FirstRunViewModelTests
         Assert.Equal(64, config.Cameras.Count);
     }
 
-    // ------------------------------------------------------------------ Salvataggio e chiusura
+    // ------------------------------------------------------------------ Saving and closing
 
     [Fact]
-    public void Salva_e_inizia_scrive_indirizzo_porte_credenziali_e_modelli_di_indirizzo()
+    public void Save_and_start_writes_address_ports_credentials_and_address_templates()
     {
         var config = Config();
         config.Nvr.HttpPort = 8080;
@@ -383,7 +383,7 @@ public class FirstRunViewModelTests
     }
 
     [Fact]
-    public void Salva_e_inizia_con_porte_non_valide_tiene_quelle_di_prima()
+    public void Save_and_start_with_invalid_ports_keeps_the_previous_ones()
     {
         var config = Config();
         config.Nvr.HttpPort = 8080;
@@ -398,7 +398,7 @@ public class FirstRunViewModelTests
     }
 
     [Fact]
-    public void Salva_e_inizia_senza_indirizzo_avvisa_non_chiude_e_non_scrive_niente()
+    public void Save_and_start_without_an_address_warns_does_not_close_and_writes_nothing()
     {
         var (_, model, config) = Open();
         var before = JsonSerializer.Serialize(config);
@@ -414,7 +414,7 @@ public class FirstRunViewModelTests
     }
 
     [Fact]
-    public void Configura_più_tardi_chiude_senza_salvare_e_non_tocca_la_configurazione()
+    public void Set_up_later_closes_without_saving_and_does_not_touch_the_configuration()
     {
         var (_, model, config) = Open();
         var before = JsonSerializer.Serialize(config);
@@ -429,10 +429,10 @@ public class FirstRunViewModelTests
         Assert.Equal(before, JsonSerializer.Serialize(config));
     }
 
-    // ------------------------------------------------------------------ Ricerca in rete
+    // ------------------------------------------------------------------ Network search
 
     [Fact]
-    public void La_ricerca_porta_sul_thread_dell_interfaccia_gli_indirizzi_trovati_dai_thread_del_pool() => UiThread.Run(async () =>
+    public void The_search_brings_the_addresses_found_by_the_pool_threads_onto_the_UI_thread() => UiThread.Run(async () =>
     {
         var (fakes, model, _) = Open();
         var uiThread = Environment.CurrentManagedThreadId;
@@ -454,7 +454,7 @@ public class FirstRunViewModelTests
 
         var scan = model.ScanCommand.ExecuteAsync(null);
         await reached.Task;
-        await Task.Yield();                                     // le notizie in coda arrivano a questo thread
+        await Task.Yield();                                     // the queued updates reach this thread
         Assert.True(model.IsScanning);
         Assert.True(model.HasScanned);
         Assert.False(model.ScanCommand.CanExecute(null));
@@ -469,7 +469,7 @@ public class FirstRunViewModelTests
         model.SelectedDevice = "192.0.2.22";
         Assert.Equal("192.0.2.22", model.Ip);
 
-        // Una nuova ricerca riparte da un elenco vuoto
+        // A new search starts again from an empty list
         fakes.Scan = (_, _) => Task.CompletedTask;
         await model.ScanCommand.ExecuteAsync(null);
         Assert.Empty(model.Devices);
@@ -477,7 +477,7 @@ public class FirstRunViewModelTests
     });
 
     [Fact]
-    public void Chiudendo_la_finestra_la_ricerca_si_annulla_senza_errori() => UiThread.Run(async () =>
+    public void Closing_the_window_cancels_the_search_without_errors() => UiThread.Run(async () =>
     {
         var (fakes, model, _) = Open();
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

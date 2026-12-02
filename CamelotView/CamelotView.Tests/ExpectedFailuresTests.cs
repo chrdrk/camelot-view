@@ -5,11 +5,11 @@ using CamelotView.Services;
 
 namespace CamelotView.Tests;
 
-/// <summary>Gli errori attesi per tipo di operazione, usati nei filtri dei catch.</summary>
+/// <summary>The expected errors by kind of operation, used in the catch filters.</summary>
 public class ExpectedFailuresTests
 {
     [Fact]
-    public void Un_errore_di_programmazione_non_passa_per_atteso()
+    public void A_programming_error_does_not_pass_as_expected()
     {
         Exception[] bugs = [new ArgumentNullException("x"), new IndexOutOfRangeException(), new DivideByZeroException(), new OutOfMemoryException()];
 
@@ -23,25 +23,25 @@ public class ExpectedFailuresTests
     }
 
     [Fact]
-    public void Gli_errori_di_rete_si_riconoscono_anche_raggruppati()
+    public void Network_errors_are_recognized_even_when_grouped()
     {
         Assert.True(ExpectedFailures.IsNetwork(new SocketException()));
         Assert.True(ExpectedFailures.IsNetwork(new TimeoutException()));
         Assert.True(ExpectedFailures.IsNetwork(new TaskCanceledException()));
         Assert.True(ExpectedFailures.IsNetwork(new AggregateException(new IOException(), new SocketException())));
 
-        // un gruppo che nasconde un errore di programmazione non è «solo rete»
+        // a group that hides a programming error is not "network only"
         Assert.False(ExpectedFailures.IsNetwork(new AggregateException(new IOException(), new ArgumentNullException("x"))));
         Assert.False(ExpectedFailures.IsNetwork(new AggregateException()));
     }
 
     [Fact]
-    public void File_cifratura_e_risposte_dei_dispositivi()
+    public void Files_encryption_and_device_answers()
     {
         Assert.True(ExpectedFailures.IsFileSystem(new FileNotFoundException()));
         Assert.True(ExpectedFailures.IsFileSystem(new UnauthorizedAccessException()));
         Assert.True(ExpectedFailures.IsCrypto(new System.Security.Cryptography.CryptographicException()));
-        Assert.True(ExpectedFailures.IsCrypto(new FormatException()));          // testo cifrato rovinato
+        Assert.True(ExpectedFailures.IsCrypto(new FormatException()));          // damaged encrypted text
         Assert.True(ExpectedFailures.IsJson(new JsonException()));
         Assert.True(ExpectedFailures.IsDeviceRequest(new JsonException()));
         Assert.True(ExpectedFailures.IsDeviceRequest(new SocketException()));

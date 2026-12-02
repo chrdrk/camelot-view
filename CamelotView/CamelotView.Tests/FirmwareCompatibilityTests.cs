@@ -3,8 +3,8 @@ using CamelotView.Services;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// Il giudizio sul firmware di un registratore dalla versione che dichiara. Le stringhe di
-/// prova sono forme plausibili: il programma non deve dipendere da come è scritta la versione.
+/// The verdict on a recorder's firmware from the version it declares. The test strings are
+/// plausible forms: the program must not depend on how the version is written.
 /// </summary>
 public class FirmwareCompatibilityTests
 {
@@ -14,7 +14,7 @@ public class FirmwareCompatibilityTests
     [InlineData("v1.3.3 build 20180827", 1, 3, 3)]
     [InlineData("IPNVR_V4.0_151215", 4, 0, 0)]
     [InlineData("  Version: 10.12.7 (Official)", 10, 12, 7)]
-    public void La_versione_si_legge_qualunque_cosa_abbia_intorno(string declared, int major, int minor, int patch)
+    public void The_version_is_read_whatever_surrounds_it(string declared, int major, int minor, int patch)
     {
         Assert.Equal(new Version(major, minor, patch), FirmwareCompatibility.ParseVersion(declared));
     }
@@ -24,7 +24,7 @@ public class FirmwareCompatibilityTests
     [InlineData("")]
     [InlineData("Official Version")]
     [InlineData("170928")]
-    public void Senza_un_numero_di_versione_non_si_inventa_niente(string? declared)
+    public void Without_a_version_number_nothing_is_invented(string? declared)
     {
         Assert.Null(FirmwareCompatibility.ParseVersion(declared));
 
@@ -34,7 +34,7 @@ public class FirmwareCompatibilityTests
     }
 
     [Fact]
-    public void La_versione_provata_viene_riconosciuta()
+    public void The_tested_version_is_recognized()
     {
         var verdict = FirmwareCompatibility.ForRecorder("V1.2.2_170928");
 
@@ -47,7 +47,7 @@ public class FirmwareCompatibilityTests
     [InlineData("1.3.3")]
     [InlineData("V1.2.5_171114")]
     [InlineData("1.3.0")]
-    public void La_stessa_linea_non_e_provata_ma_ha_la_stessa_interfaccia(string declared)
+    public void The_same_line_is_not_tested_but_has_the_same_interface(string declared)
     {
         var verdict = FirmwareCompatibility.ForRecorder(declared);
 
@@ -61,7 +61,7 @@ public class FirmwareCompatibilityTests
     [InlineData("1.4.14_89310")]
     [InlineData("2.3.15.7")]
     [InlineData("1.1")]
-    public void Le_altre_versioni_sono_dichiarate_mai_provate(string declared)
+    public void Other_versions_are_declared_never_tested(string declared)
     {
         var verdict = FirmwareCompatibility.ForRecorder(declared);
 

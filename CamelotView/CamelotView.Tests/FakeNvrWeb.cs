@@ -8,15 +8,15 @@ using CamelotView.Services;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// Un finto registratore per l'interfaccia web, al posto della rete: risponde a ogni chiamata con
-/// JSON scritto a mano (un impianto inventato: 4 canali, telecamere sui primi due, un disco) e
-/// ricorda le chiamate ricevute, sessione per sessione. Una chiamata si può trattenere per provare
-/// ciò che succede a metà caricamento. <see cref="Open"/> fa le veci della creazione della sessione
-/// nell'applicazione: un <see cref="NvrApiService"/> vero con questo finto al posto della rete.
+/// A fake recorder for the web interface, in place of the network: it answers every call with
+/// hand-written JSON (an invented installation: 4 channels, cameras on the first two, one disk) and
+/// remembers the calls received, session by session. A call can be held to test what happens
+/// halfway through a load. <see cref="Open"/> stands in for the creation of the session in the
+/// application: a real <see cref="NvrApiService"/> with this fake in place of the network.
 /// </summary>
 internal sealed class FakeNvrWeb
 {
-    /// <summary>Una chiamata trattenuta: <see cref="Reached"/> quando arriva, risponde dopo <see cref="Release"/>.</summary>
+    /// <summary>A held call: <see cref="Reached"/> when it arrives, it answers after <see cref="Release"/>.</summary>
     public sealed class Hold(bool honorCancellation)
     {
         public bool HonorCancellation { get; } = honorCancellation;
@@ -53,19 +53,19 @@ internal sealed class FakeNvrWeb
     private int _opened;
     private int _closed;
 
-    /// <summary>Le chiamate ricevute, in ordine (l'ultima parte dell'indirizzo, per esempio «frmGetHDInfo»).</summary>
+    /// <summary>The calls received, in order (the last part of the address, for example "frmGetHDInfo").</summary>
     public List<string> Calls => _calls.Select(c => c.Call).ToList();
 
-    /// <summary>Le chiamate ricevute da una sessione (1 = la prima aperta).</summary>
+    /// <summary>The calls received by one session (1 = the first opened).</summary>
     public List<string> CallsOf(int session) => _calls.Where(c => c.Session == session).Select(c => c.Call).ToList();
 
     public int SessionsOpened => _opened;
     public int SessionsClosed => _closed;
 
-    /// <summary>Cambia la risposta a una chiamata; null = la chiamata non esiste (HTTP 404).</summary>
+    /// <summary>Changes the answer to a call; null = the call does not exist (HTTP 404).</summary>
     public void Answer(string call, string? json) => _answers[call] = json;
 
-    /// <summary>Trattiene la prossima chiamata con quel nome finché la prova non la rilascia.</summary>
+    /// <summary>Holds the next call with that name until the test releases it.</summary>
     public Hold HoldNext(string call, bool honorCancellation = true)
     {
         var hold = new Hold(honorCancellation);
@@ -73,7 +73,7 @@ internal sealed class FakeNvrWeb
         return hold;
     }
 
-    /// <summary>Come la creazione della sessione nell'applicazione, con questo finto al posto della rete.</summary>
+    /// <summary>Like the creation of the session in the application, with this fake in place of the network.</summary>
     public NvrApiService Open(AppConfig config)
     {
         var api = new NvrApiService();
@@ -82,7 +82,7 @@ internal sealed class FakeNvrWeb
         return api;
     }
 
-    /// <summary>Una configurazione con il registratore all'indirizzo dato (vuoto = non configurato).</summary>
+    /// <summary>A configuration with the recorder at the given address (empty = not configured).</summary>
     public static AppConfig Config(string ip = "192.0.2.10") =>
         new() { Nvr = { Ip = ip, HttpPort = 80, Username = "admin", Password = "prova" } };
 

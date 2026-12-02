@@ -3,19 +3,19 @@ using System.Text.RegularExpressions;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// Le regole di architettura scritte in CLAUDE.md, verificate sui sorgenti: chi le viola fa
-/// fallire la compilazione dei test invece di scoprirlo da un guasto. Sono controlli sul testo
-/// del codice (commenti esclusi), non sul suo significato: riconoscono le forme usate nel
-/// progetto, non ogni modo possibile di aggirarle.
+/// The architecture rules written in CLAUDE.md, checked on the sources: whoever breaks one
+/// makes the test build fail instead of finding out from a fault. They are checks on the text
+/// of the code (comments excluded), not on its meaning: they recognize the forms used in the
+/// project, not every possible way of getting around them.
 /// </summary>
 public partial class ArchitectureRulesTests
 {
     private const string VlcEngine = "Services/VlcEngine.cs";
 
     /// <summary>
-    /// I file che parlano con l'interfaccia web del registratore: la sessione
-    /// (<c>NvrApiService</c>), le letture della pagina Dispositivo, il rapporto di diagnostica e
-    /// i tipi delle risposte.
+    /// The files that talk to the recorder's web interface: the session
+    /// (<c>NvrApiService</c>), the reads of the Device page, the diagnostics report and
+    /// the response types.
     /// </summary>
     private static bool IsRecorderApiFile(SourceFile f) => f.Path.StartsWith("Services/Nvr", StringComparison.Ordinal);
 
@@ -30,82 +30,82 @@ public partial class ArchitectureRulesTests
     private static partial Regex NewLibVlcOrMedia();
 
     /// <summary>
-    /// Istanze di LibVLC e media nascono solo in VlcEngine: è il punto dove stanno le opzioni e
-    /// l'unico da riscrivere quando si passerà a LibVLC 4.
+    /// LibVLC instances and media are created only in VlcEngine: it is where the options live and
+    /// the only place to rewrite when moving to LibVLC 4.
     /// </summary>
     [Fact]
-    public void Solo_VlcEngine_crea_istanze_e_media_di_LibVLC()
+    public void Only_VlcEngine_creates_LibVLC_instances_and_media()
     {
         var elsewhere = SourceTree.Occurrences(
             SourceTree.AppCode().Where(f => f.Path != VlcEngine), NewLibVlcOrMedia(), Code);
 
         Assert.True(elsewhere.Count == 0,
-            "«new LibVLC(…)» e «new Media(…)» vanno solo in VlcEngine (metodi Create…):" + Report(elsewhere));
+            "\"new LibVLC(…)\" and \"new Media(…)\" belong only in VlcEngine (Create… methods):" + Report(elsewhere));
     }
 
     [GeneratedRegex(@"\b\w*[Pp]layer\w*\s*\??\s*\.\s*Stop\s*\(")]
     private static partial Regex PlayerStop();
 
     /// <summary>
-    /// Lo Stop di un player sul thread dell'interfaccia blocca il programma per sempre se il
-    /// flusso sta creando la sua uscita video: si ferma solo attraverso VlcEngine.StopAndWait,
-    /// da codice in background. Riconosce le variabili il cui nome contiene «player».
+    /// Stopping a player on the UI thread freezes the program forever if the stream is creating
+    /// its video output: a player is stopped only through VlcEngine.StopAndWait, from background
+    /// code. It recognizes the variables whose name contains "player".
     /// </summary>
     [Fact]
-    public void I_player_si_fermano_solo_attraverso_VlcEngine()
+    public void Players_are_stopped_only_through_VlcEngine()
     {
         var elsewhere = SourceTree.Occurrences(
             SourceTree.AppCode().Where(f => f.Path != VlcEngine), PlayerStop(), Code);
 
         Assert.True(elsewhere.Count == 0,
-            "Stop() diretto su un player: usare VlcEngine.StopAndWait, mai dal thread dell'interfaccia:" + Report(elsewhere));
+            "Direct Stop() on a player: use VlcEngine.StopAndWait, never from the UI thread:" + Report(elsewhere));
     }
 
-    // ------------------------------------------------------------------ Registro
+    // ------------------------------------------------------------------ Log
 
     [GeneratedRegex(@"\bConsole\s*\.\s*(Write|WriteLine|Error|Out)\b")]
     private static partial Regex ConsoleOutput();
 
     /// <summary>
-    /// Tutto ciò che il programma annota passa da Log, che mette ora, livello e componente e toglie
-    /// le credenziali dagli indirizzi. Una riga scritta direttamente sull'uscita del processo
-    /// salterebbe quei controlli.
+    /// Everything the program records goes through Log, which adds time, level and component and
+    /// strips the credentials from the addresses. A line written directly to the process output
+    /// would skip those checks.
     /// </summary>
     [Fact]
-    public void Il_registro_si_scrive_solo_attraverso_Log()
+    public void The_log_is_written_only_through_Log()
     {
         var elsewhere = SourceTree.Occurrences(
             SourceTree.AppCode().Where(f => f.Path != "Services/Log.cs"), ConsoleOutput(), Code);
 
-        Assert.True(elsewhere.Count == 0, "Scritture dirette sull'uscita del processo: usare Log.Info/Warning/Error:" + Report(elsewhere));
+        Assert.True(elsewhere.Count == 0, "Direct writes to the process output: use Log.Info/Warning/Error:" + Report(elsewhere));
     }
 
-    // ------------------------------------------------------- Interfaccia web del registratore
+    // ------------------------------------------------------- Recorder web interface
 
     [GeneratedRegex(@"""[^""\n]*(/digest/|/goform/|\bfrm[A-Z]\w+)[^""\n]*""")]
     private static partial Regex WebInterfaceLiteral();
 
     /// <summary>
-    /// Ogni accesso al registratore aggiunge una voce fra gli utenti collegati e non esiste un
-    /// logout: tutte le chiamate passano dalla sessione di NvrApiService, che fa un solo accesso e
-    /// lo riusa. Gli indirizzi dell'interfaccia compaiono solo nei file Services/Nvr*.cs.
+    /// Every login to the recorder adds an entry to the online users and there is no working
+    /// logout: all calls go through the NvrApiService session, which logs in once and reuses
+    /// it. The interface addresses appear only in the Services/Nvr*.cs files.
     /// </summary>
     [Fact]
-    public void L_interfaccia_web_del_registratore_si_usa_solo_dai_file_del_registratore()
+    public void The_recorder_web_interface_is_used_only_from_the_recorder_files()
     {
         var elsewhere = SourceTree.Occurrences(
             SourceTree.AppCode().Where(f => !IsRecorderApiFile(f)), WebInterfaceLiteral(), CodeWithStrings);
 
         Assert.True(elsewhere.Count == 0,
-            "Indirizzi dell'interfaccia web («/digest/…», «frm…») fuori dai file Services/Nvr*.cs:" + Report(elsewhere));
+            "Web interface addresses (\"/digest/…\", \"frm…\") outside the Services/Nvr*.cs files:" + Report(elsewhere));
     }
 
     [GeneratedRegex(@"\bnew\s+HttpClient\b|\bLoginAsync\s*\(")]
     private static partial Regex OwnSession();
 
-    /// <summary>Una sola classe apre la sessione con il registratore: le altre gliela chiedono.</summary>
+    /// <summary>A single class opens the session with the recorder: the others ask it for one.</summary>
     [Fact]
-    public void La_sessione_con_il_registratore_la_apre_solo_NvrApiService()
+    public void Only_NvrApiService_opens_the_session_with_the_recorder()
     {
         var files = SourceTree.AppCode().Where(f => IsRecorderApiFile(f) && f.Path != "Services/NvrApiService.cs" && f.Path != "Services/NvrDiagnostics.cs");
 
@@ -127,13 +127,13 @@ public partial class ArchitectureRulesTests
     [GeneratedRegex(@"\\""Type\\""\s*:\s*([1-9])")]
     private static partial Regex NonZeroTypeInJson();
 
-    /// <summary>Le chiamate fatte scrivendo l'indirizzo per intero: l'accesso e lo stato degli allarmi (lettura).</summary>
+    /// <summary>The calls made by writing the full address: the login and the alarm state (read).</summary>
     private static readonly string[] DirectCalls = ["formGetAlarmInfo", "frmUserLogin"];
 
     /// <summary>
-    /// Le chiamate all'interfaccia web che il programma fa, tutte in lettura (tipo 0; il tipo 2
-    /// è il salvataggio). Aggiungerne una vuol dire aggiungerla qui: una scrittura sul
-    /// dispositivo non entra per sbaglio, va decisa e documentata in PROTOCOL.md.
+    /// The web interface calls the program makes, all of them reads (type 0; type 2 is the
+    /// save). Adding one means adding it here: a write to the device does not slip in by
+    /// mistake, it has to be decided and documented in PROTOCOL.md.
     /// </summary>
     private static readonly string[] ReadOnlyCalls =
     [
@@ -144,7 +144,7 @@ public partial class ArchitectureRulesTests
     ];
 
     [Fact]
-    public void Dal_registratore_si_legge_soltanto()
+    public void The_recorder_is_only_read_from()
     {
         var code = string.Join("\n", SourceTree.AppCode().Where(IsRecorderApiFile).OrderBy(f => f.Path, StringComparer.Ordinal).Select(CodeWithStrings));
 
@@ -153,7 +153,7 @@ public partial class ArchitectureRulesTests
         Assert.Equal(ReadOnlyCalls.Order(StringComparer.Ordinal), used);
 
         var writes = calls.Where(m => m.Groups[2].Success && m.Groups[2].Value != "0").Select(m => m.Value).ToList();
-        Assert.True(writes.Count == 0, "Chiamate con un tipo diverso da 0 (lettura):" + Report(writes));
+        Assert.True(writes.Count == 0, "Calls with a type other than 0 (read):" + Report(writes));
 
         Assert.Empty(NonZeroType().Matches(code).Select(m => m.Value));
         Assert.Empty(NonZeroTypeInJson().Matches(code).Select(m => m.Value));
@@ -161,29 +161,29 @@ public partial class ArchitectureRulesTests
         Assert.Empty(SourceTree.Occurrences(SourceTree.AppCode(), WritingHttpMethod(), Code));
     }
 
-    // ------------------------------------------------------------------ Modelli delle viste
+    // ------------------------------------------------------------------ View models
 
     [GeneratedRegex(@"\bSystem\s*\.\s*Windows\s*\.\s*Controls\b|\bMessageBox\b|\bDispatcher\w*|\bFindResource\b|\b\w*Brush\w*\b")]
     private static partial Regex UserInterfaceType();
 
     /// <summary>
-    /// I modelli delle viste (cartella ViewModels) tengono stato e comandi, non l'interfaccia: niente
-    /// controlli, finestre di messaggio, dispatcher, risorse del tema o pennelli. Un colore è un dato
-    /// (per esempio «errore») e lo traduce lo XAML con uno stile del tema. Così un modello si prova
-    /// senza finestra. Nessun debito: la regola è nata con il primo modello.
+    /// The view models (ViewModels folder) hold state and commands, not the interface: no
+    /// controls, message boxes, dispatcher, theme resources or brushes. A color is a piece of data
+    /// (for example "error") and the XAML turns it into a theme style. This way a model is tested
+    /// without a window. No debt: the rule was born with the first model.
     /// </summary>
     [Fact]
-    public void I_modelli_delle_viste_non_nominano_tipi_dell_interfaccia()
+    public void View_models_do_not_name_interface_types()
     {
         var models = SourceTree.AppCode().Where(f => f.Path.StartsWith("ViewModels/", StringComparison.Ordinal)).ToList();
         Assert.NotEmpty(models);
 
         var found = SourceTree.Occurrences(models, UserInterfaceType(), Code);
         Assert.True(found.Count == 0,
-            "Tipi dell'interfaccia in un modello di vista (controlli, MessageBox, Dispatcher, FindResource, pennelli):" + Report(found));
+            "Interface types in a view model (controls, MessageBox, Dispatcher, FindResource, brushes):" + Report(found));
     }
 
-    // ------------------------------------------------------------------ Colori dal tema
+    // ------------------------------------------------------------------ Colors from the theme
 
     [GeneratedRegex(@"\b([\w.:]+)=""([^""]*)""")]
     private static partial Regex XamlAttribute();
@@ -207,37 +207,37 @@ public partial class ArchitectureRulesTests
     private static partial Regex ColorInCode();
 
     /// <summary>
-    /// Colori scritti a mano fuori dal tema. I due numeri possono solo
-    /// scendere: chi ne toglie abbassa il numero, chi ne aggiunge fa fallire il test.
+    /// Hand-written colors outside the theme. The two numbers can only
+    /// go down: whoever removes some lowers the number, whoever adds some makes the test fail.
     /// </summary>
     private const int HandWrittenColorsInViews = 0;
     private const int HandWrittenColorsInCode = 0;
 
-    /// <summary>Le viste prendono colori e stili da Themes/DarkTheme.xaml (risorse Brush.*).</summary>
+    /// <summary>The views take colors and styles from Themes/DarkTheme.xaml (Brush.* resources).</summary>
     [Fact]
-    public void I_colori_scritti_a_mano_nelle_viste_non_aumentano()
+    public void Hand_written_colors_in_the_views_do_not_increase()
     {
         var perFile = SourceTree.AppXaml().Where(f => !f.Path.StartsWith("Themes/", StringComparison.Ordinal))
             .Select(f => (f.Path, Count: HandWrittenColors(f.Text))).Where(x => x.Count > 0).ToList();
 
-        AssertDebt(HandWrittenColorsInViews, perFile, nameof(HandWrittenColorsInViews), "Colori scritti a mano nelle viste XAML");
+        AssertDebt(HandWrittenColorsInViews, perFile, nameof(HandWrittenColorsInViews), "Hand-written colors in the XAML views");
     }
 
     [Fact]
-    public void I_colori_scritti_a_mano_nel_codice_non_aumentano()
+    public void Hand_written_colors_in_the_code_do_not_increase()
     {
         var perFile = SourceTree.AppCode()
             .Select(f => (f.Path, ColorInCode().Matches(CodeWithStrings(f)).Count)).Where(x => x.Count > 0).ToList();
 
-        AssertDebt(HandWrittenColorsInCode, perFile, nameof(HandWrittenColorsInCode), "Colori scritti a mano nel codice");
+        AssertDebt(HandWrittenColorsInCode, perFile, nameof(HandWrittenColorsInCode), "Hand-written colors in the code");
     }
 
-    // ------------------------------------------------------------------ Errori ingoiati
+    // ------------------------------------------------------------------ Swallowed errors
 
     [GeneratedRegex(@"\bcatch\s*(\(\s*(System\s*\.\s*)?Exception(\s+\w+)?\s*\))?\s*\{")]
     private static partial Regex CatchAll();
 
-    /// <summary>Il blocco che comincia alla graffa in <paramref name="open"/>, graffe comprese.</summary>
+    /// <summary>The block that starts at the brace at <paramref name="open"/>, braces included.</summary>
     private static string Block(string code, int open)
     {
         int depth = 0;
@@ -250,28 +250,28 @@ public partial class ArchitectureRulesTests
     }
 
     /// <summary>
-    /// I «catch» che prendono qualunque errore, senza tipo o con «Exception» senza filtro «when».
-    /// Sono ammessi solo ai confini: un gestore di evento dell'interfaccia, un ciclo che deve
-    /// restare vivo, una chiamata che arriva da codice nativo. Altrove si cattura ciò che ci si
-    /// aspetta (<c>ExpectedFailures</c>). Debito contato: può solo scendere.
+    /// The "catch" blocks that take any error, without a type or with "Exception" and no "when"
+    /// filter. They are allowed only at the boundaries: a UI event handler, a loop that must stay
+    /// alive, a call that comes from native code. Elsewhere one catches what one expects
+    /// (<c>ExpectedFailures</c>). Counted debt: it can only go down.
     /// </summary>
     private const int CatchAllBlocks = 9;
 
     [Fact]
-    public void I_catch_generici_non_aumentano()
+    public void Generic_catch_blocks_do_not_increase()
     {
         var perFile = SourceTree.AppCode()
             .Select(f => (f.Path, CatchAll().Matches(Code(f)).Count)).Where(x => x.Count > 0).ToList();
 
-        AssertDebt(CatchAllBlocks, perFile, nameof(CatchAllBlocks), "Blocchi catch generici");
+        AssertDebt(CatchAllBlocks, perFile, nameof(CatchAllBlocks), "Generic catch blocks");
     }
 
     /// <summary>
-    /// Un errore preso da un «catch» generico non può sparire: il blocco lo scrive nel registro
-    /// oppure lo rilancia.
+    /// An error taken by a generic "catch" cannot vanish: the block writes it to the log
+    /// or rethrows it.
     /// </summary>
     [Fact]
-    public void Un_catch_generico_registra_l_errore_o_lo_rilancia()
+    public void A_generic_catch_logs_the_error_or_rethrows_it()
     {
         var silent = new List<string>();
         foreach (var file in SourceTree.AppCode())
@@ -285,7 +285,7 @@ public partial class ArchitectureRulesTests
             }
         }
 
-        Assert.True(silent.Count == 0, "Catch generici che non registrano l'errore:" + Report(silent));
+        Assert.True(silent.Count == 0, "Generic catch blocks that do not log the error:" + Report(silent));
     }
 
     // ------------------------------------------------------------------ async void
@@ -297,57 +297,57 @@ public partial class ArchitectureRulesTests
     private static partial Regex EventHandlerParameters();
 
     /// <summary>
-    /// Metodi <c>async void</c> che non sono gestori di evento. Un'eccezione di un <c>async void</c>
-    /// non torna a chi chiama: sul thread dell'interfaccia arriva al gestore generale, che chiude il
-    /// programma, su un thread del pool chiude il processo. E chi chiama non può aspettarne la fine.
-    /// Si usa solo dove la firma è imposta da un evento, <c>(object sender, …EventArgs e)</c>; altrove
-    /// <c>async Task</c>. Debito contato (<c>MainWindow.ShowView</c>): può solo scendere.
+    /// <c>async void</c> methods that are not event handlers. An exception from an <c>async void</c>
+    /// does not return to the caller: on the UI thread it reaches the general handler, which closes
+    /// the program; on a pool thread it kills the process. And the caller cannot wait for it to end.
+    /// It is used only where the signature is imposed by an event, <c>(object sender, …EventArgs e)</c>;
+    /// elsewhere <c>async Task</c>. Counted debt (<c>MainWindow.ShowView</c>): it can only go down.
     /// </summary>
     private const int AsyncVoidOutsideEventHandlers = 1;
 
     [Fact]
-    public void Async_void_solo_nei_gestori_di_evento()
+    public void Async_void_only_in_event_handlers()
     {
         var perFile = SourceTree.AppCode()
             .Select(f => (f.Path, Count: AsyncVoidMethod().Matches(Code(f)).Count(m => !EventHandlerParameters().IsMatch(m.Groups[2].Value))))
             .Where(x => x.Count > 0).ToList();
 
-        AssertDebt(AsyncVoidOutsideEventHandlers, perFile, nameof(AsyncVoidOutsideEventHandlers), "Metodi async void che non sono gestori di evento");
+        AssertDebt(AsyncVoidOutsideEventHandlers, perFile, nameof(AsyncVoidOutsideEventHandlers), "async void methods that are not event handlers");
     }
 
-    // ------------------------------------------------------------------ Attese bloccanti
+    // ------------------------------------------------------------------ Blocking waits
 
     [GeneratedRegex(@"(?<!Monitor)\.Wait\(|\bTask\s*\.\s*Wait(All|Any)\(|GetAwaiter\(\)\s*\.\s*GetResult\(\)")]
     private static partial Regex BlockingWait();
 
     /// <summary>
-    /// Attese bloccanti su un compito asincrono (<c>.Wait()</c>, <c>Task.WaitAll</c>,
-    /// <c>GetAwaiter().GetResult()</c>): sul thread dell'interfaccia bloccano la finestra, altrove
-    /// tengono fermo un thread. Quelle rimaste sono volute e spiegate dove stanno: l'apertura del
-    /// collegamento nelle sessioni sincrone (<c>TcpConnect</c>), l'arresto di un player eseguito
-    /// altrove mentre chi chiama aspetta (<c>VlcEngine.StopAndWait</c>), e due attese con un tempo
-    /// massimo alla chiusura. Non devono aumentare.
+    /// Blocking waits on an asynchronous task (<c>.Wait()</c>, <c>Task.WaitAll</c>,
+    /// <c>GetAwaiter().GetResult()</c>): on the UI thread they freeze the window, elsewhere
+    /// they hold a thread still. The remaining ones are intended and explained where they are: opening
+    /// the connection in the synchronous sessions (<c>TcpConnect</c>), stopping a player run
+    /// elsewhere while the caller waits (<c>VlcEngine.StopAndWait</c>), and two waits with a time
+    /// limit at shutdown. They must not increase.
     /// </summary>
     private const int BlockingWaits = 4;
 
     [Fact]
-    public void Le_attese_bloccanti_su_compiti_asincroni_non_aumentano()
+    public void Blocking_waits_on_asynchronous_tasks_do_not_increase()
     {
         var perFile = SourceTree.AppCode()
             .Select(f => (f.Path, BlockingWait().Matches(Code(f)).Count)).Where(x => x.Count > 0).ToList();
 
-        AssertDebt(BlockingWaits, perFile, nameof(BlockingWaits), "Attese bloccanti su compiti asincroni");
+        AssertDebt(BlockingWaits, perFile, nameof(BlockingWaits), "Blocking waits on asynchronous tasks");
     }
 
-    // ------------------------------------------------------------------ File troppo grandi
+    // ------------------------------------------------------------------ Files too large
 
-    /// <summary>Oltre queste righe un file fa troppe cose: va diviso prima di crescere ancora.</summary>
+    /// <summary>Beyond this many lines a file does too many things: it must be split before it grows further.</summary>
     private const int MaxLinesPerFile = 600;
 
     /// <summary>
-    /// Debito contato: i file oltre il limite, ognuno con il suo tetto di righe. Possono
-    /// solo ridursi: per aggiungere codice a uno di questi bisogna prima portarne fuori dell'altro
-    /// (di solito logica che sta in una vista e dovrebbe stare in un servizio, dove si può provare).
+    /// Counted debt: the files over the limit, each with its own line ceiling. They can
+    /// only shrink: to add code to one of these, some other code has to be moved out of it first
+    /// (usually logic that sits in a view and should sit in a service, where it can be tested).
     /// </summary>
     private static readonly Dictionary<string, int> LargeFiles = new()
     {
@@ -357,7 +357,7 @@ public partial class ArchitectureRulesTests
     };
 
     [Fact]
-    public void I_file_grandi_non_crescono_e_non_ne_nascono_di_nuovi()
+    public void Large_files_do_not_grow_and_no_new_ones_appear()
     {
         var problems = new List<string>();
         var sizes = SourceTree.AppCode().ToDictionary(f => f.Path, f => f.Text.Count(c => c == '\n'));
@@ -367,52 +367,52 @@ public partial class ArchitectureRulesTests
             if (LargeFiles.TryGetValue(path, out var ceiling))
             {
                 if (lines > ceiling)
-                    problems.Add($"{path}: {lines} righe, il tetto è {ceiling}. Porta fuori del codice prima di aggiungerne.");
+                    problems.Add($"{path}: {lines} lines, the ceiling is {ceiling}. Move some code out before adding more.");
                 else if (lines <= MaxLinesPerFile)
-                    problems.Add($"{path}: sceso a {lines} righe, sotto il limite. Toglilo da {nameof(LargeFiles)}.");
+                    problems.Add($"{path}: down to {lines} lines, under the limit. Remove it from {nameof(LargeFiles)}.");
                 else if (ceiling - lines >= 50)
-                    problems.Add($"{path}: sceso a {lines} righe. Abbassa il suo tetto in {nameof(LargeFiles)}.");
+                    problems.Add($"{path}: down to {lines} lines. Lower its ceiling in {nameof(LargeFiles)}.");
             }
             else if (lines > MaxLinesPerFile)
             {
-                problems.Add($"{path}: {lines} righe, il limite per un file è {MaxLinesPerFile}. Va diviso.");
+                problems.Add($"{path}: {lines} lines, the limit for a file is {MaxLinesPerFile}. It must be split.");
             }
         }
-        problems.AddRange(LargeFiles.Keys.Where(p => !sizes.ContainsKey(p)).Select(p => $"{p}: non esiste più. Toglilo da {nameof(LargeFiles)}."));
+        problems.AddRange(LargeFiles.Keys.Where(p => !sizes.ContainsKey(p)).Select(p => $"{p}: no longer exists. Remove it from {nameof(LargeFiles)}."));
 
         Assert.True(problems.Count == 0, Report(problems));
     }
 
-    // ------------------------------------------------------------------ Metodi troppo complessi
+    // ------------------------------------------------------------------ Methods too complex
 
     [GeneratedRegex(@"SuppressMessage\(\s*""Maintainability""\s*,\s*""CA150\d")]
     private static partial Regex ComplexitySuppression();
 
     /// <summary>
-    /// Debito contato. Il compilatore blocca i metodi con complessità ciclomatica oltre
-    /// 15 e le classi che dipendono da troppi tipi (regole CA1502 e CA1506, soglie in
-    /// CodeMetricsConfig.txt); quelli che c'erano già sono marcati uno per uno con un
-    /// SuppressMessage e contati qui. Il numero può solo scendere: un metodo nuovo troppo
-    /// complesso va spezzato, non marcato.
+    /// Counted debt. The compiler blocks methods with a cyclomatic complexity over
+    /// 15 and classes that depend on too many types (rules CA1502 and CA1506, thresholds in
+    /// CodeMetricsConfig.txt); the ones that already existed are marked one by one with a
+    /// SuppressMessage and counted here. The number can only go down: a new method that is too
+    /// complex gets split, not marked.
     /// </summary>
     private const int ComplexityDebts = 5;
 
     [Fact]
-    public void I_metodi_troppo_complessi_non_aumentano()
+    public void Methods_that_are_too_complex_do_not_increase()
     {
         var perFile = SourceTree.AppCode()
             .Select(f => (f.Path, ComplexitySuppression().Matches(CodeWithStrings(f)).Count)).Where(x => x.Count > 0).ToList();
 
-        AssertDebt(ComplexityDebts, perFile, nameof(ComplexityDebts), "Metodi e classi marcati come troppo complessi");
+        AssertDebt(ComplexityDebts, perFile, nameof(ComplexityDebts), "Methods and classes marked as too complex");
     }
 
-    /// <summary>Un debito può solo scendere: più del previsto è un errore, meno obbliga ad abbassare il numero.</summary>
+    /// <summary>A debt can only go down: more than expected is an error, fewer requires lowering the number.</summary>
     private static void AssertDebt(int expected, List<(string Path, int Count)> perFile, string constant, string what)
     {
         int actual = perFile.Sum(x => x.Count);
         var detail = Report(perFile.OrderByDescending(x => x.Count).Select(x => $"{x.Count,4}  {x.Path}"));
 
-        Assert.True(actual <= expected, $"{what}: {actual}, erano {expected}. Quelli nuovi vanno tolti.{detail}");
-        Assert.True(actual >= expected, $"{what}: scesi a {actual}. Abbassa {constant} a {actual} in questo file.{detail}");
+        Assert.True(actual <= expected, $"{what}: {actual}, there were {expected}. The new ones must be removed.{detail}");
+        Assert.True(actual >= expected, $"{what}: down to {actual}. Lower {constant} to {actual} in this file.{detail}");
     }
 }

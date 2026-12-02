@@ -6,9 +6,9 @@ using CamelotView.Services;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// Salvataggio della configurazione su un file temporaneo: questi test non toccano mai
-/// quella vera dell'utente. La cifratura usata è quella di Windows legata all'utente che
-/// esegue i test.
+/// Saving the configuration on a temporary file: these tests never touch the user's real
+/// one. The encryption used is the Windows one tied to the user who runs the
+/// tests.
 /// </summary>
 public sealed class ConfigServiceTests : IDisposable
 {
@@ -24,7 +24,7 @@ public sealed class ConfigServiceTests : IDisposable
     }
 
     [Fact]
-    public void La_password_non_finisce_in_chiaro_nel_file_e_si_rilegge()
+    public void The_password_does_not_end_up_in_clear_in_the_file_and_reads_back()
     {
         var service = NewService();
         var config = service.Load();
@@ -33,13 +33,13 @@ public sealed class ConfigServiceTests : IDisposable
 
         var onDisk = File.ReadAllText(ConfigPath);
         Assert.DoesNotContain(Secret, onDisk, StringComparison.Ordinal);
-        Assert.Equal(Secret, config.Nvr.Password);                  // in memoria resta disponibile
+        Assert.Equal(Secret, config.Nvr.Password);                  // it stays available in memory
 
-        Assert.Equal(Secret, NewService().Load().Nvr.Password);     // un'altra istanza la decifra
+        Assert.Equal(Secret, NewService().Load().Nvr.Password);     // another instance decrypts it
     }
 
     [Fact]
-    public void Una_configurazione_vecchia_con_la_password_in_chiaro_viene_letta_e_poi_cifrata()
+    public void An_old_configuration_with_the_password_in_clear_is_read_and_then_encrypted()
     {
         Directory.CreateDirectory(_dir);
         var legacy = new AppConfig();
@@ -56,7 +56,7 @@ public sealed class ConfigServiceTests : IDisposable
     }
 
     [Fact]
-    public void La_disposizione_a_cui_tornare_si_salva_solo_quando_c_e()
+    public void The_layout_to_return_to_is_saved_only_when_there_is_one()
     {
         var service = NewService();
         var config = service.Load();
@@ -73,7 +73,7 @@ public sealed class ConfigServiceTests : IDisposable
     }
 
     [Fact]
-    public void La_posizione_della_finestra_si_salva_e_si_rilegge_anche_con_coordinate_negative()
+    public void The_window_position_is_saved_and_read_back_even_with_negative_coordinates()
     {
         var service = NewService();
         var config = service.Load();
@@ -88,7 +88,7 @@ public sealed class ConfigServiceTests : IDisposable
     }
 
     [Fact]
-    public void Una_password_vuota_resta_vuota()
+    public void An_empty_password_stays_empty()
     {
         var service = NewService();
         var config = service.Load();
@@ -99,7 +99,7 @@ public sealed class ConfigServiceTests : IDisposable
     }
 
     [Fact]
-    public void Al_primo_avvio_senza_modello_nasce_una_configurazione_predefinita()
+    public void At_first_run_without_a_template_a_default_configuration_is_created()
     {
         var service = NewService();
         var config = service.Load();
@@ -110,7 +110,7 @@ public sealed class ConfigServiceTests : IDisposable
     }
 
     [Fact]
-    public void La_configurazione_predefinita_non_punta_a_nessun_dispositivo()
+    public void The_default_configuration_points_to_no_device()
     {
         var config = NewService().Load();
 
@@ -120,11 +120,11 @@ public sealed class ConfigServiceTests : IDisposable
     }
 
     [Fact]
-    public void Anche_il_modello_distribuito_con_il_programma_non_punta_a_nessun_dispositivo()
+    public void The_template_shipped_with_the_program_also_points_to_no_device()
     {
-        // Il file copiato al primo avvio: non deve contenere l'indirizzo di un impianto vero
+        // The file copied at first run: it must not contain the address of a real installation
         var template = Path.Combine(AppContext.BaseDirectory, "Resources", "config.json");
-        Assert.True(File.Exists(template), "modello non copiato accanto ai test");
+        Assert.True(File.Exists(template), "template not copied next to the tests");
 
         var config = new ConfigService(ConfigPath, template).Load();
 
@@ -135,7 +135,7 @@ public sealed class ConfigServiceTests : IDisposable
     }
 
     [Fact]
-    public void Con_l_indirizzo_del_registratore_ogni_canale_ha_una_sorgente()
+    public void With_the_recorder_address_every_channel_has_a_source()
     {
         var config = NewService().Load();
         config.Nvr.Ip = "192.0.2.10";
@@ -145,7 +145,7 @@ public sealed class ConfigServiceTests : IDisposable
     }
 
     [Fact]
-    public void Senza_registratore_conta_solo_la_telecamera_con_l_indirizzo_diretto()
+    public void Without_a_recorder_only_the_camera_with_the_direct_address_counts()
     {
         var config = NewService().Load();
         var first = config.Cameras[0];
@@ -156,7 +156,7 @@ public sealed class ConfigServiceTests : IDisposable
         Assert.True(config.HasSource(first.Channel));
         Assert.False(config.HasSource(second.Channel));
 
-        // Una telecamera disattivata non basta a dire che il programma è configurato
+        // A disabled camera is not enough to say the program is configured
         first.Enabled = false;
         Assert.False(config.IsConfigured);
     }

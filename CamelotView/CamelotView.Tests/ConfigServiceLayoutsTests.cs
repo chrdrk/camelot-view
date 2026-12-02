@@ -6,9 +6,9 @@ using CamelotView.ViewModels;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// Le disposizioni nel file di configurazione: andata e ritorno di personalizzate e barra, e i file
-/// scritti prima che esistessero (senza i campi nuovi, con disposizioni con nome), che devono
-/// caricarsi senza perdere niente e dare la barra di sempre. Su un file temporaneo.
+/// The layouts in the configuration file: round trip of custom layouts and bar, and the files
+/// written before they existed (without the new fields, with named layouts), which must load
+/// without losing anything and give the usual bar. On a temporary file.
 /// </summary>
 public sealed class ConfigServiceLayoutsTests : IDisposable
 {
@@ -28,7 +28,7 @@ public sealed class ConfigServiceLayoutsTests : IDisposable
         File.WriteAllText(ConfigPath, json);
     }
 
-    /// <summary>Un file come lo scriveva il programma prima delle disposizioni personalizzate.</summary>
+    /// <summary>A file as the program wrote it before custom layouts.</summary>
     private const string OldFile = """
         {
           "version": 1,
@@ -47,7 +47,7 @@ public sealed class ConfigServiceLayoutsTests : IDisposable
         """;
 
     [Fact]
-    public void Un_file_di_prima_si_carica_con_la_barra_di_sempre_e_le_disposizioni_con_nome_intatte()
+    public void An_older_file_loads_with_the_usual_bar_and_the_named_layouts_intact()
     {
         WriteFile(OldFile);
         var service = NewService();
@@ -63,13 +63,13 @@ public sealed class ConfigServiceLayoutsTests : IDisposable
         Assert.Equal(("wide", 1, 2, 0, 1), (notte.LayoutType, notte.FocusCamera, notte.Positions[1], notte.Positions[2], notte.Positions[3]));
         Assert.Equal([2], notte.HiddenChannels);
 
-        // Il dal vivo riparte com'era e la disposizione con nome si applica come prima
+        // The live view starts again as it was and the named layout applies as before
         var live = new LiveLayoutViewModel(config, () => { });
         Assert.Equal(("focus", LayoutType.Focus), (live.ActiveKey, live.Layout));
         Assert.Equal(LayoutOutcome.Redrawn("Disposizione «Notte» applicata"), live.ChooseEntry("preset:Notte"));
         Assert.Equal(LayoutType.Wide, live.Layout);
 
-        // Salvato, il file non ha la barra finché l'utente non la sceglie, e si rilegge uguale
+        // Once saved, the file has no bar until the user chooses one, and reads back the same
         service.Save(config);
         var text = File.ReadAllText(ConfigPath);
         Assert.DoesNotContain("layoutBar", text, StringComparison.Ordinal);
@@ -80,7 +80,7 @@ public sealed class ConfigServiceLayoutsTests : IDisposable
     }
 
     [Fact]
-    public void Personalizzate_e_barra_fanno_andata_e_ritorno()
+    public void Custom_layouts_and_bar_make_the_round_trip()
     {
         var service = NewService();
         var config = service.Load();
@@ -102,7 +102,7 @@ public sealed class ConfigServiceLayoutsTests : IDisposable
     }
 
     [Fact]
-    public void Una_barra_vuota_resta_vuota()
+    public void An_empty_bar_stays_empty()
     {
         var service = NewService();
         var config = service.Load();
@@ -117,13 +117,13 @@ public sealed class ConfigServiceLayoutsTests : IDisposable
     }
 
     [Fact]
-    public void Un_file_con_le_personalizzate_scritte_come_null_vale_come_rotto_e_si_riprende_la_copia()
+    public void A_file_with_the_custom_layouts_written_as_null_counts_as_broken_and_the_backup_is_restored()
     {
         var service = NewService();
         var config = service.Load();
         config.CustomLayouts.Add(new CustomLayout { Id = "x", Name = "Buona" });
         service.Save(config);
-        service.Save(config);       // ora c'è anche la copia di riserva
+        service.Save(config);       // now the backup copy exists too
         File.WriteAllText(ConfigPath, File.ReadAllText(ConfigPath).Replace("\"customLayouts\": [", "\"customLayouts\": null, \"x\": [", StringComparison.Ordinal));
 
         var recovering = NewService();

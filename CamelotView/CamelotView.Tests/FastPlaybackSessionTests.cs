@@ -3,16 +3,16 @@ using CamelotView.Services;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// La sessione della riproduzione veloce contro un finto registratore: riceve i fotogrammi nel
-/// formato AntsComb, non scarica più di quanto viene consumato e, comunque finisca, chiude la
-/// sessione con TEARDOWN. Senza LibVLC: qui si prova il lato di rete, non la riproduzione.
+/// The fast playback session against a fake recorder: it receives the frames in the
+/// AntsComb format, downloads no more than is consumed and, however it ends, closes the
+/// session with TEARDOWN. Without LibVLC: the network side is tested here, not the playback.
 /// </summary>
 public class FastPlaybackSessionTests
 {
     private const string AntsComb = "110 AntsComb/90000";
     private static readonly DateTime FarStop = new(2100, 1, 1);
 
-    /// <summary>Fotogrammi a raffica, come il registratore che manda senza limite di velocità.</summary>
+    /// <summary>Frames in a burst, like the recorder that sends with no speed limit.</summary>
     private static Task SendFramesAsync(FakeRtspRecorder.Connection connection, CancellationToken token) =>
         SendFramesAsync(connection, frameBytes: 900, token);
 
@@ -33,7 +33,7 @@ public class FastPlaybackSessionTests
         recorder.Url("/recording_comb?ch=1&stream=0&start=20250102100000&stop=20250102110000");
 
     [Fact]
-    public async Task La_sessione_riceve_i_fotogrammi_e_alla_fine_chiude_con_TEARDOWN()
+    public async Task The_session_receives_the_frames_and_closes_with_TEARDOWN_at_the_end()
     {
         using var recorder = new FakeRtspRecorder { VideoFormat = AntsComb, OnPlay = SendFramesAsync, PacketsAfterTeardown = 5 };
 
@@ -54,11 +54,11 @@ public class FastPlaybackSessionTests
     }
 
     [Fact]
-    public async Task Se_nessuno_consuma_il_video_la_sessione_smette_di_scaricare_ma_si_chiude_lo_stesso()
+    public async Task If_nobody_consumes_the_video_the_session_stops_downloading_but_still_closes()
     {
-        // È ciò che dà il ritmo alla riproduzione veloce: il registratore manda a raffica e la
-        // sessione legge dal collegamento solo quanto il lettore video le chiede
-        // Fotogrammi grossi, così la coda della sessione (qualche megabyte) si riempie in un attimo
+        // This is what paces fast playback: the recorder sends in a burst and the
+        // session reads from the connection only as much as the video player asks of it
+        // Large frames, so the session queue (a few megabytes) fills up in a moment
         using var recorder = new FakeRtspRecorder
         {
             VideoFormat = AntsComb,
@@ -76,16 +76,16 @@ public class FastPlaybackSessionTests
         var watch = System.Diagnostics.Stopwatch.StartNew();
         session.Dispose();
 
-        Assert.Equal(afterFirstWait, afterSecondWait);                       // fermo: la coda è piena
-        Assert.InRange(afterFirstWait, 1_000_000, 20_000_000);              // si è riempita, e lì si è fermata
+        Assert.Equal(afterFirstWait, afterSecondWait);                       // stopped: the queue is full
+        Assert.InRange(afterFirstWait, 1_000_000, 20_000_000);              // it filled up, and stopped there
         Assert.Equal(1, await recorder.WaitForAsync("TEARDOWN"));
-        Assert.True(watch.Elapsed.TotalSeconds < 4, $"chiusura in {watch.Elapsed.TotalSeconds:F1} s");
+        Assert.True(watch.Elapsed.TotalSeconds < 4, $"closed in {watch.Elapsed.TotalSeconds:F1} s");
     }
 
     [Fact]
-    public async Task Un_dispositivo_senza_il_formato_veloce_viene_riconosciuto_senza_aprire_sessioni()
+    public async Task A_device_without_the_fast_format_is_recognized_without_opening_sessions()
     {
-        using var recorder = new FakeRtspRecorder();          // dichiara solo H.264
+        using var recorder = new FakeRtspRecorder();          // declares only H.264
 
         using var session = new FastPlaybackSession(RecordingUrl(recorder), FarStop);
         session.Start();
@@ -93,11 +93,11 @@ public class FastPlaybackSessionTests
         Assert.False(session.WaitForFirstFrame(3000));
         Assert.Contains("AntsComb", session.Error, StringComparison.Ordinal);
         await Task.Delay(200);
-        Assert.Equal(["DESCRIBE"], recorder.Methods);        // nessun SETUP: niente da chiudere
+        Assert.Equal(["DESCRIBE"], recorder.Methods);        // no SETUP: nothing to close
     }
 
     [Fact]
-    public async Task Un_registratore_che_cade_a_metà_lascia_un_errore_leggibile()
+    public async Task A_recorder_that_drops_halfway_leaves_a_readable_error()
     {
         using var recorder = new FakeRtspRecorder
         {

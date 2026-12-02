@@ -11,23 +11,23 @@ using CamelotView.ViewModels;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// Gli errori dei collegamenti ai dati arrivano al registro, e le pagine Dispositivo e Impostazioni
-/// non ne hanno: la vista vera, creata su un thread STA con il tema del programma, collegata al suo
-/// modello. Niente finestra a video: la pagina viene solo misurata. Le prove stanno in una classe
-/// sola perché non girino in parallelo: condividono l'applicazione WPF e le sue risorse (le altre
-/// classi che la usano stanno nella stessa collezione, <see cref="WpfApplication"/>).
+/// Data binding errors reach the log, and the Device and Settings pages have none: the real
+/// view, created on an STA thread with the program's theme, bound to its model. No window on
+/// screen: the page is only measured. The tests sit in a single class so that they do not run
+/// in parallel: they share the WPF application and its resources (the other classes that use
+/// it sit in the same collection, <see cref="WpfApplication"/>).
 /// </summary>
 [Collection(WpfApplication)]
 public class BindingErrorTests
 {
-    /// <summary>La collezione delle prove che usano l'applicazione WPF: girano una alla volta.</summary>
-    internal const string WpfApplication = "Applicazione WPF";
+    /// <summary>The collection of the tests that use the WPF application: they run one at a time.</summary>
+    internal const string WpfApplication = "WPF application";
 
-    /// <summary>Raccoglie gli errori dei collegamenti mentre gira <paramref name="body"/>.</summary>
+    /// <summary>Collects the binding errors while <paramref name="body"/> runs.</summary>
     internal static List<string> CollectBindingErrors(Action body)
     {
         var errors = new List<string>();
-        // Lo stesso collegamento che fa l'applicazione all'avvio, con gli errori raccolti qui
+        // The same hook-up the application makes at startup, with the errors collected here
         var listener = BindingErrorListener.Register(message => { lock (errors) errors.Add(message); });
         try
         {
@@ -47,7 +47,7 @@ public class BindingErrorTests
     }
 
     [Fact]
-    public void Un_percorso_che_non_esiste_finisce_fra_gli_errori() => UiThread.RunSta(() =>
+    public void A_path_that_does_not_exist_ends_up_among_the_errors() => UiThread.RunSta(() =>
     {
         var text = new TextBlock();
         var errors = CollectBindingErrors(() =>
@@ -62,7 +62,7 @@ public class BindingErrorTests
         Assert.Equal("esempio", text.ToolTip);
     });
 
-    /// <summary>Lascia lavorare il thread dell'interfaccia finché il compito non finisce (al massimo 10 s).</summary>
+    /// <summary>Lets the UI thread work until the task ends (10 s at most).</summary>
     private static void PumpUntil(Task task)
     {
         var frame = new DispatcherFrame();
@@ -72,15 +72,15 @@ public class BindingErrorTests
         timeout.Start();
         Dispatcher.PushFrame(frame);
         timeout.Stop();
-        Assert.True(task.IsCompletedSuccessfully, "Il caricamento non è finito");
+        Assert.True(task.IsCompletedSuccessfully, "The loading did not finish");
     }
 
     private static Color ThemeColor(string key) => ((SolidColorBrush)Application.Current.FindResource(key)).Color;
 
     [Fact]
-    public void La_pagina_Dispositivo_non_ha_collegamenti_sbagliati_e_colora_gli_errori() => UiThread.RunSta(() =>
+    public void The_Device_page_has_no_wrong_bindings_and_colors_the_errors() => UiThread.RunSta(() =>
     {
-        // Le risorse del tema, come in App.xaml: la vista le cerca nell'applicazione
+        // The theme resources, as in App.xaml: the view looks for them in the application
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.Resources.MergedDictionaries.Add(new ResourceDictionary
         {
@@ -119,8 +119,8 @@ public class BindingErrorTests
     internal static T Named<T>(FrameworkElement view, string name) where T : class => Assert.IsType<T>(view.FindName(name));
 
     /// <summary>
-    /// La pagina Impostazioni vera, con il tema e il suo modello, caricata con la configurazione e
-    /// misurata con ogni scheda selezionata (il contenuto di una scheda nasce quando la si apre).
+    /// The real Settings page, with the theme and its model, loaded with the configuration and
+    /// measured with every tab selected (the content of a tab is created when it is opened).
     /// </summary>
     private static SettingsPanel OpenSettingsPage(AppConfig config, List<SettingsClosedEventArgs> closed, out List<string> errors)
     {
@@ -149,7 +149,7 @@ public class BindingErrorTests
         return view!;
     }
 
-    /// <summary>I valori caricati arrivano nei controlli.</summary>
+    /// <summary>The loaded values reach the controls.</summary>
     private static void AssertShowsConfig(SettingsPanel view)
     {
         Assert.Equal("192.0.2.10", Named<TextBox>(view, "NvrIpBox").Text);
@@ -164,7 +164,7 @@ public class BindingErrorTests
         Assert.Equal(Visibility.Collapsed, Named<TextBlock>(view, "ScheduledExitError").Visibility);
     }
 
-    /// <summary>Campi che si attivano con una spunta: attesa dell'avvio automatico, orario e spegnimento della chiusura programmata.</summary>
+    /// <summary>Fields enabled by a check box: the start-with-Windows delay, the time and the shutdown of the scheduled exit.</summary>
     private static void AssertDependentFields(SettingsPanel view)
     {
         Assert.Equal(Named<CheckBox>(view, "AutostartCheck").IsChecked == true, Named<TextBox>(view, "AutostartDelayBox").IsEnabled);
@@ -178,12 +178,12 @@ public class BindingErrorTests
     }
 
     /// <summary>
-    /// La pagina Impostazioni vera, con le dipendenze vere del suo modello: si usano solo i gesti
-    /// che non toccano niente fuori (senza indirizzo nessuna connessione; l'avvio automatico non
-    /// cambia, quindi il salvataggio non lo scrive).
+    /// The real Settings page, with the real dependencies of its model: only the actions that
+    /// touch nothing outside are used (without an address no connection; start with Windows does
+    /// not change, so saving does not write it).
     /// </summary>
     [Fact]
-    public void La_pagina_Impostazioni_non_ha_collegamenti_sbagliati_e_lega_i_campi_al_modello() => UiThread.RunSta(() =>
+    public void The_Settings_page_has_no_wrong_bindings_and_binds_the_fields_to_the_model() => UiThread.RunSta(() =>
     {
         var config = FakeSettingsEffects.Config();
         var closed = new List<SettingsClosedEventArgs>();
@@ -193,20 +193,20 @@ public class BindingErrorTests
         AssertShowsConfig(view);
         AssertDependentFields(view);
 
-        // Esito in rosso, senza connessioni: manca l'indirizzo
+        // Outcome in red, without connections: the address is missing
         Named<TextBox>(view, "NvrIpBox").Text = "";
         Named<Button>(view, "TestConnectionButton").Command.Execute(null);
         Assert.Equal("Inserisci l'indirizzo IP", Named<TextBlock>(view, "TestResultText").Text);
         Assert.Equal(ThemeColor("Brush.Danger"), ((SolidColorBrush)Named<TextBlock>(view, "TestResultText").Foreground).Color);
 
-        // Orario sbagliato: l'errore compare mentre si scrive, «Salva» porta alla sua scheda
+        // Wrong time: the error appears while typing, "Save" goes to its tab
         Named<TextBox>(view, "ScheduledExitTimeBox").Text = "25:00";
         Assert.Equal(Visibility.Visible, Named<TextBlock>(view, "ScheduledExitError").Visibility);
         Named<Button>(view, "SaveButton").Command.Execute(null);
         Assert.Empty(closed);
         Assert.Same(Named<TabItem>(view, "StartupTab"), Named<TabControl>(view, "SettingsTabs").SelectedItem);
 
-        // Corretti i campi, «Salva» chiude e ciò che è scritto nei controlli arriva nella configurazione
+        // With the fields fixed, "Save" closes and what is written in the controls reaches the configuration
         Named<TextBox>(view, "ScheduledExitTimeBox").Text = "22:00";
         Named<TextBox>(view, "NvrIpBox").Text = "192.0.2.20";
         Named<PasswordBox>(view, "NvrPasswordBox").Password = "nuova";
@@ -219,7 +219,7 @@ public class BindingErrorTests
         Assert.Equal(("192.0.2.20", "nuova", "22:00"), (config.Nvr.Ip, config.Nvr.Password, config.ScheduledExit.Time));
     });
 
-    /// <summary>Il tema del programma nell'applicazione e il thread dell'interfaccia come contesto, come all'avvio.</summary>
+    /// <summary>The program's theme in the application and the UI thread as the context, as at startup.</summary>
     internal static void UseTheme()
     {
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -230,7 +230,7 @@ public class BindingErrorTests
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
     }
 
-    /// <summary>Misura il contenuto di una finestra mai mostrata: i modelli degli elenchi nascono qui.</summary>
+    /// <summary>Measures the content of a window never shown: the list templates are created here.</summary>
     private static void Layout(Window window)
     {
         var content = (FrameworkElement)window.Content;
@@ -242,12 +242,12 @@ public class BindingErrorTests
     private static Color Foreground(TextBlock text) => ((SolidColorBrush)text.Foreground).Color;
 
     /// <summary>
-    /// La configurazione iniziale vera, con le dipendenze vere del suo modello: si usano solo i gesti
-    /// che non toccano niente fuori (la prova senza indirizzo non apre connessioni; niente ricerca,
-    /// niente «Salva e inizia», che chiuderebbe una finestra non modale).
+    /// The real first-run wizard, with the real dependencies of its model: only the actions that
+    /// touch nothing outside are used (the test without an address opens no connections; no search,
+    /// no "Save and start", which would close a non-modal window).
     /// </summary>
     [Fact]
-    public void La_configurazione_iniziale_non_ha_collegamenti_sbagliati_e_lega_i_campi_al_modello() => UiThread.RunSta(() =>
+    public void The_first_run_wizard_has_no_wrong_bindings_and_binds_the_fields_to_the_model() => UiThread.RunSta(() =>
     {
         UseTheme();
         var config = new AppConfig { Nvr = { Username = "operatore", Password = "segreta", HttpPort = 8080 } };
@@ -273,7 +273,7 @@ public class BindingErrorTests
         Assert.Equal(Visibility.Collapsed, Named<ListBox>(window, "DevicesList").Visibility);
         Assert.True(Named<Button>(window, "ScanButton").IsEnabled);
 
-        // Ciò che si scrive nei controlli arriva nel modello, password compresa
+        // What is written in the controls reaches the model, password included
         Named<TextBox>(window, "IpBox").Text = "192.0.2.10";
         Named<TextBox>(window, "CameraCountBox").Text = "3";
         Named<PasswordBox>(window, "PasswordBox").Password = "nuova";
@@ -282,13 +282,13 @@ public class BindingErrorTests
         Assert.Same(model.Presets[1], model.SelectedPreset);
         Assert.Equal(model.Presets[1].Notes, Named<TextBlock>(window, "PresetNotesText").Text);
 
-        // Esito in rosso, senza connessioni: manca l'indirizzo
+        // Outcome in red, without connections: the address is missing
         Named<TextBox>(window, "IpBox").Text = "";
         Named<Button>(window, "TestButton").Command.Execute(null);
         Assert.Equal("Inserire un indirizzo IP", Named<TextBlock>(window, "TestResultText").Text);
         Assert.Equal(ThemeColor("Brush.Danger"), Foreground(Named<TextBlock>(window, "TestResultText")));
 
-        // Un indirizzo scelto dall'elenco della ricerca finisce nel campo
+        // An address picked from the search list ends up in the field
         model.Devices.Add("192.0.2.21");
         Named<ListBox>(window, "DevicesList").SelectedIndex = 0;
         Assert.Equal("192.0.2.21", Named<TextBox>(window, "IpBox").Text);
@@ -296,7 +296,7 @@ public class BindingErrorTests
         Assert.Same(model.StartCommand, Named<Button>(window, "StartButton").Command);
     });
 
-    /// <summary>Le caselle di testo di una riga di un elenco, dopo la misura.</summary>
+    /// <summary>The text blocks of one row of a list, after the measure.</summary>
     private static List<TextBlock> TextsOfRow(ItemsControl list, int index)
     {
         var found = new List<TextBlock>();
@@ -310,11 +310,11 @@ public class BindingErrorTests
     }
 
     /// <summary>
-    /// La prova prestazioni vera su un modello con dipendenze finte (niente LibVLC né sessioni):
-    /// prima durante l'attesa, poi con l'esito, con i colori presi dal tema.
+    /// The real performance test on a model with fake dependencies (no LibVLC, no sessions):
+    /// first during the wait, then with the outcome, with the colors taken from the theme.
     /// </summary>
     [Fact]
-    public void La_prova_prestazioni_non_ha_collegamenti_sbagliati_e_colora_l_esito() => UiThread.RunSta(() =>
+    public void The_performance_test_has_no_wrong_bindings_and_colors_the_outcome() => UiThread.RunSta(() =>
     {
         UseTheme();
         var fakes = new PerformanceTestViewModelTests.Fakes();
@@ -358,7 +358,7 @@ public class BindingErrorTests
         Assert.NotEmpty(Named<ItemsControl>(window!, "FindingsList").Items);
         Assert.NotEmpty(Named<ItemsControl>(window!, "SuggestionsList").Items);
 
-        // Righe: nome, flusso, fotogrammi, persi, scatti, flusso ricevuto, con i colori del tono
+        // Rows: name, stream, frames, lost, stutters, stream received, with the tone colors
         var streams = Named<ItemsControl>(window!, "StreamsList");
         Assert.Equal(4, streams.Items.Count);
         var ingresso = TextsOfRow(streams, 0);
@@ -374,7 +374,7 @@ public class BindingErrorTests
         Assert.Equal(ThemeColor("Brush.Fg.Muted"), Foreground(garage[3]));
         Assert.Equal(ThemeColor("Brush.Fg.Muted"), Foreground(garage[5]));
 
-        // «Copia risultato» passa dal comando del modello
+        // "Copy result" goes through the model's command
         Named<Button>(window!, "CopyButton").Command.Execute(null);
         Assert.Equal("Copiato", Named<Button>(window!, "CopyButton").Content);
         Assert.Equal([model.ResultText], fakes.Copied);

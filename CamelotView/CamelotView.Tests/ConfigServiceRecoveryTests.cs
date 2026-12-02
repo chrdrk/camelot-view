@@ -6,8 +6,8 @@ using CamelotView.Services;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// Scrittura che non lascia mai il file a metà, recupero di un file rotto e numero di versione
-/// del formato. Tutto su una cartella temporanea: mai la configurazione vera dell'utente.
+/// Writing that never leaves the file half done, recovery of a broken file and version number
+/// of the format. All on a temporary folder: never the user's real configuration.
 /// </summary>
 public sealed class ConfigServiceRecoveryTests : IDisposable
 {
@@ -23,7 +23,7 @@ public sealed class ConfigServiceRecoveryTests : IDisposable
         if (Directory.Exists(_dir)) Directory.Delete(_dir, recursive: true);
     }
 
-    /// <summary>Due salvataggi: nel file l'indirizzo .11, nella copia di riserva il .10.</summary>
+    /// <summary>Two saves: address .11 in the file, .10 in the backup copy.</summary>
     private void SaveTwoGenerations()
     {
         var service = NewService();
@@ -42,7 +42,7 @@ public sealed class ConfigServiceRecoveryTests : IDisposable
         {
             case "troncato": File.WriteAllText(path, text[..(text.Length / 2)]); break;
             case "vuoto": File.WriteAllText(path, string.Empty); break;
-            case "zeri": File.WriteAllBytes(path, new byte[text.Length]); break; // come dopo un'interruzione di corrente
+            case "zeri": File.WriteAllBytes(path, new byte[text.Length]); break; // as after a power cut
             default: throw new ArgumentOutOfRangeException(nameof(how));
         }
     }
@@ -50,7 +50,7 @@ public sealed class ConfigServiceRecoveryTests : IDisposable
     private string[] BrokenFiles() => Directory.GetFiles(_dir, "*.broken-*");
 
     [Fact]
-    public void Il_salvataggio_lascia_la_versione_precedente_come_copia_di_riserva()
+    public void Saving_leaves_the_previous_version_as_the_backup_copy()
     {
         SaveTwoGenerations();
 
@@ -64,7 +64,7 @@ public sealed class ConfigServiceRecoveryTests : IDisposable
     [InlineData("troncato")]
     [InlineData("vuoto")]
     [InlineData("zeri")]
-    public void Un_file_rotto_si_recupera_dalla_copia_di_riserva_e_resta_da_parte(string how)
+    public void A_broken_file_is_recovered_from_the_backup_copy_and_set_aside(string how)
     {
         SaveTwoGenerations();
         Break(ConfigPath, how);
@@ -81,7 +81,7 @@ public sealed class ConfigServiceRecoveryTests : IDisposable
         var setAside = Assert.Single(service.SetAsideFiles);
         Assert.Equal(brokenContent, File.ReadAllBytes(setAside));
 
-        // Il file ripreso è stato riscritto: la volta dopo si legge normalmente
+        // The recovered file was rewritten: the next time it reads normally
         var next = NewService();
         Assert.Equal("192.0.2.10", next.Load().Nvr.Ip);
         Assert.Equal(ConfigLoadOutcome.Normal, next.LoadOutcome);
@@ -91,7 +91,7 @@ public sealed class ConfigServiceRecoveryTests : IDisposable
     [InlineData("nvr")]
     [InlineData("cameras")]
     [InlineData("layout")]
-    public void Un_file_con_una_sezione_nulla_vale_come_rotto(string section)
+    public void A_file_with_a_null_section_counts_as_broken(string section)
     {
         SaveTwoGenerations();
         var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(ConfigPath))!.AsObject();
@@ -108,9 +108,9 @@ public sealed class ConfigServiceRecoveryTests : IDisposable
     }
 
     [Fact]
-    public void Senza_il_file_ma_con_la_copia_di_riserva_si_riprende_quella()
+    public void Without_the_file_but_with_the_backup_copy_that_one_is_restored()
     {
-        // Ciò che resta se il PC si spegne a metà della sostituzione
+        // What is left if the PC turns off halfway through the replacement
         SaveTwoGenerations();
         File.Delete(ConfigPath);
 
@@ -124,7 +124,7 @@ public sealed class ConfigServiceRecoveryTests : IDisposable
     }
 
     [Fact]
-    public void Con_file_e_copia_rotti_si_riparte_da_quella_di_serie_senza_cancellare_il_file_rotto()
+    public void With_file_and_backup_broken_it_restarts_from_the_default_without_deleting_the_broken_file()
     {
         SaveTwoGenerations();
         Break(ConfigPath, "troncato");
@@ -139,7 +139,7 @@ public sealed class ConfigServiceRecoveryTests : IDisposable
         Assert.Equal(2, service.SetAsideFiles.Count);
         Assert.Contains(service.SetAsideFiles, f => File.ReadAllText(f) == brokenContent);
 
-        // Altri salvataggi non toccano i file messi da parte
+        // Further saves do not touch the files set aside
         service.Save(config);
         service.Save(config);
         Assert.Equal(2, BrokenFiles().Length);
@@ -147,7 +147,7 @@ public sealed class ConfigServiceRecoveryTests : IDisposable
     }
 
     [Fact]
-    public void Il_file_porta_la_versione_del_formato()
+    public void The_file_carries_the_format_version()
     {
         var service = NewService();
         service.Save(service.Load());
@@ -157,7 +157,7 @@ public sealed class ConfigServiceRecoveryTests : IDisposable
     }
 
     [Fact]
-    public void Un_file_senza_versione_si_legge_e_al_salvataggio_la_prende()
+    public void A_file_without_a_version_is_read_and_gets_one_when_saved()
     {
         Directory.CreateDirectory(_dir);
         File.WriteAllText(ConfigPath, """
@@ -181,7 +181,7 @@ public sealed class ConfigServiceRecoveryTests : IDisposable
     }
 
     [Fact]
-    public void Un_file_di_una_versione_futura_si_legge_e_lo_si_segnala()
+    public void A_file_from_a_future_version_is_read_and_flagged()
     {
         Directory.CreateDirectory(_dir);
         File.WriteAllText(ConfigPath, """
@@ -204,10 +204,10 @@ public sealed class ConfigServiceRecoveryTests : IDisposable
     }
 
     [Fact]
-    public void Nessun_file_prodotto_contiene_la_password_in_chiaro()
+    public void No_file_produced_contains_the_password_in_clear()
     {
-        // Si parte da un file di prima della cifratura, con la password in chiaro: dopo il primo
-        // salvataggio non deve restarne traccia nemmeno nella copia di riserva
+        // It starts from a file from before encryption, with the password in clear: after the first
+        // save no trace of it must remain, not even in the backup copy
         Directory.CreateDirectory(_dir);
         var legacy = new AppConfig();
         legacy.Nvr.Ip = "192.0.2.10";
@@ -225,7 +225,7 @@ public sealed class ConfigServiceRecoveryTests : IDisposable
         Assert.True(File.Exists(BackupPath));
         AssertNoFileContainsSecret();
 
-        // Anche dopo un recupero
+        // Also after a recovery
         Break(ConfigPath, "troncato");
         Assert.Equal(Secret, NewService().Load().Nvr.Password);
         AssertNoFileContainsSecret();

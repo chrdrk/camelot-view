@@ -3,13 +3,13 @@ using CamelotView.ViewModels;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// La pagina Dispositivo senza interfaccia: il modello con la sessione vera verso un finto
-/// registratore (<see cref="FakeNvrWeb"/>). Le prove girano su un thread solo, come
-/// sull'interfaccia (<see cref="UiThread"/>).
+/// The Device page without an interface: the model with the real session towards a fake
+/// recorder (<see cref="FakeNvrWeb"/>). The tests run on a single thread, as
+/// on the interface (<see cref="UiThread"/>).
 /// </summary>
 public class DeviceViewModelTests
 {
-    /// <summary>Un orologio fermo: «Aggiornato alle 12:00:00».</summary>
+    /// <summary>A stopped clock: "Aggiornato alle 12:00:00".</summary>
     private sealed class FixedClock : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => new(2025, 1, 2, 12, 0, 0, TimeSpan.Zero);
@@ -28,7 +28,7 @@ public class DeviceViewModelTests
 
     private static DeviceViewModel Model(FakeNvrWeb recorder) => new(recorder.Open, new FixedClock());
 
-    /// <summary>Entra nella vista e restituisce il caricamento partito.</summary>
+    /// <summary>Enters the view and returns the load that started.</summary>
     private static Task Visit(DeviceViewModel model, string ip = "192.0.2.10")
     {
         model.Activate(FakeNvrWeb.Config(ip));
@@ -39,7 +39,7 @@ public class DeviceViewModelTests
         [m.DeviceStatus, m.NetworkStatus, m.DisksStatus, m.ChannelsStatus, m.PlansStatus, m.MotionStatus, m.UsersStatus, m.SessionsStatus];
 
     [Fact]
-    public void Una_visita_legge_le_schede_nell_ordine_della_pagina_con_un_solo_accesso() => UiThread.Run(async () =>
+    public void A_visit_reads_the_cards_in_page_order_with_a_single_login() => UiThread.Run(async () =>
     {
         var recorder = new FakeNvrWeb();
         using var model = Model(recorder);
@@ -80,7 +80,7 @@ public class DeviceViewModelTests
     });
 
     [Fact]
-    public void Aggiorna_rilegge_tutto_con_la_stessa_sessione_senza_righe_doppie() => UiThread.Run(async () =>
+    public void Refresh_reads_everything_again_with_the_same_session_without_duplicate_rows() => UiThread.Run(async () =>
     {
         var recorder = new FakeNvrWeb();
         using var model = Model(recorder);
@@ -96,7 +96,7 @@ public class DeviceViewModelTests
     });
 
     [Fact]
-    public void All_uscita_la_sessione_viene_rilasciata_e_la_visita_dopo_fa_un_nuovo_accesso() => UiThread.Run(async () =>
+    public void On_leaving_the_session_is_released_and_the_next_visit_logs_in_again() => UiThread.Run(async () =>
     {
         var recorder = new FakeNvrWeb();
         using var model = Model(recorder);
@@ -112,7 +112,7 @@ public class DeviceViewModelTests
     });
 
     [Fact]
-    public void Senza_registratore_configurato_non_si_apre_nessuna_connessione() => UiThread.Run(async () =>
+    public void Without_a_configured_recorder_no_connection_is_opened() => UiThread.Run(async () =>
     {
         var recorder = new FakeNvrWeb();
         using var model = Model(recorder);
@@ -127,10 +127,10 @@ public class DeviceViewModelTests
     });
 
     [Fact]
-    public void Con_l_accesso_fallito_tutte_le_schede_sono_non_disponibili_e_il_motivo_sta_in_alto() => UiThread.Run(async () =>
+    public void With_a_failed_login_all_cards_are_unavailable_and_the_reason_is_on_top() => UiThread.Run(async () =>
     {
         var recorder = new FakeNvrWeb();
-        recorder.Answer("frmUserLogin", null);      // come i registratori senza questa interfaccia
+        recorder.Answer("frmUserLogin", null);      // like the recorders without this interface
         using var model = Model(recorder);
 
         await Visit(model);
@@ -144,7 +144,7 @@ public class DeviceViewModelTests
     });
 
     [Fact]
-    public void Durante_il_caricamento_Aggiorna_è_disattivato_e_le_schede_dicono_cosa_leggono() => UiThread.Run(async () =>
+    public void During_the_load_Refresh_is_disabled_and_the_cards_say_what_they_read() => UiThread.Run(async () =>
     {
         var recorder = new FakeNvrWeb();
         var disks = recorder.HoldNext("frmGetHDInfo");
@@ -155,8 +155,8 @@ public class DeviceViewModelTests
 
         Assert.True(model.IsLoading);
         Assert.False(model.RefreshCommand.CanExecute(null));
-        Assert.Equal("2 account", model.UsersStatus.Text);            // le schede già lette
-        Assert.Equal("Caricamento…", model.DisksStatus.Text);         // e quelle che mancano
+        Assert.Equal("2 account", model.UsersStatus.Text);            // the cards already read
+        Assert.Equal("Caricamento…", model.DisksStatus.Text);         // and the missing ones
         Assert.Equal("Lettura da 192.0.2.10…", model.GlobalStatus.Text);
 
         var motion = recorder.HoldNext("frmMotionDetPara");
@@ -171,7 +171,7 @@ public class DeviceViewModelTests
     });
 
     [Fact]
-    public void Uscendo_durante_il_caricamento_non_si_scrive_più_niente() => UiThread.Run(async () =>
+    public void Leaving_during_the_load_writes_nothing_more() => UiThread.Run(async () =>
     {
         var recorder = new FakeNvrWeb();
         var disks = recorder.HoldNext("frmGetHDInfo");
@@ -182,7 +182,7 @@ public class DeviceViewModelTests
         model.Deactivate();
         await load;
 
-        Assert.Equal("frmGetHDInfo", recorder.Calls[^1]);              // nessuna chiamata dopo
+        Assert.Equal("frmGetHDInfo", recorder.Calls[^1]);              // no call afterwards
         Assert.Equal(1, recorder.SessionsClosed);
         Assert.Empty(model.DiskRows);
         Assert.Equal("Caricamento…", model.DisksStatus.Text);
@@ -193,10 +193,10 @@ public class DeviceViewModelTests
     });
 
     [Fact]
-    public void Un_caricamento_superato_non_sblocca_Aggiorna_e_non_scrive_sopra_quello_nuovo() => UiThread.Run(async () =>
+    public void A_superseded_load_does_not_reenable_Refresh_and_does_not_overwrite_the_new_one() => UiThread.Run(async () =>
     {
         var recorder = new FakeNvrWeb();
-        // La prima visita resta appesa su una richiesta che non si accorge dell'uscita
+        // The first visit hangs on a request that does not notice the exit
         var oldDisks = recorder.HoldNext("frmGetHDInfo", honorCancellation: false);
         using var model = Model(recorder);
         var oldLoad = Visit(model);
@@ -207,7 +207,7 @@ public class DeviceViewModelTests
         var newLoad = Visit(model);
         await newDisks.Reached.Task;
 
-        // Ora la richiesta vecchia risponde, e il caricamento vecchio finisce mentre il nuovo è a metà
+        // Now the old request answers, and the old load ends while the new one is halfway
         oldDisks.Release.SetResult();
         await oldLoad;
 
@@ -226,7 +226,7 @@ public class DeviceViewModelTests
     });
 
     [Fact]
-    public void Uno_stato_in_errore_torna_normale_dopo_un_aggiornamento_riuscito() => UiThread.Run(async () =>
+    public void A_status_in_error_goes_back_to_normal_after_a_successful_refresh() => UiThread.Run(async () =>
     {
         var recorder = new FakeNvrWeb();
         recorder.Answer("frmUserManage", """{"Result":-1}""");
@@ -241,7 +241,7 @@ public class DeviceViewModelTests
     });
 
     [Fact]
-    public void Una_risposta_di_forma_inattesa_ferma_il_caricamento_con_l_errore_in_alto() => UiThread.Run(async () =>
+    public void An_answer_of_unexpected_shape_stops_the_load_with_the_error_on_top() => UiThread.Run(async () =>
     {
         var recorder = new FakeNvrWeb();
         recorder.Answer("frmUserOnline", """{"Result":0,"Data":{"LoginUserInfoList":[{"UserName":5}]}}""");

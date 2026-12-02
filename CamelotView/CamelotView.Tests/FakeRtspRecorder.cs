@@ -5,17 +5,17 @@ using System.Text;
 
 namespace CamelotView.Tests;
 
-/// <summary>Una richiesta arrivata al finto registratore.</summary>
+/// <summary>A request that reached the fake recorder.</summary>
 internal sealed record RtspRequest(string Method, string Url, IReadOnlyDictionary<string, string> Headers)
 {
     public string? Header(string name) => Headers.TryGetValue(name, out var value) ? value : null;
 }
 
 /// <summary>
-/// Un registratore RTSP finto, in ascolto solo su questo PC (127.0.0.1) e su una porta libera
-/// qualunque: risponde alle richieste di una sessione (DESCRIBE, SETUP, PLAY, GET_PARAMETER,
-/// TEARDOWN), manda i pacchetti che il test gli dice e ricorda ciò che ha ricevuto. Serve a
-/// provare senza un dispositivo che le sessioni vengano aperte e soprattutto chiuse come si deve.
+/// A fake RTSP recorder, listening only on this PC (127.0.0.1) and on any free port: it
+/// answers the requests of a session (DESCRIBE, SETUP, PLAY, GET_PARAMETER, TEARDOWN), sends
+/// the packets the test tells it and remembers what it received. It serves to test, without a
+/// device, that the sessions are opened and above all closed properly.
 /// </summary>
 internal sealed class FakeRtspRecorder : IDisposable
 {
@@ -30,19 +30,19 @@ internal sealed class FakeRtspRecorder : IDisposable
     public string Username { get; init; } = "utente";
     public string Password { get; init; } = "segreto";
 
-    /// <summary>Risposta al DESCRIBE: 200 di serie; 404 per un indirizzo che il dispositivo non conosce.</summary>
+    /// <summary>Answer to DESCRIBE: 200 by default; 404 for an address the device does not know.</summary>
     public int DescribeStatus { get; init; } = 200;
 
-    /// <summary>Il formato dichiarato per la traccia video: H.264 di serie; «110 AntsComb/90000» per la riproduzione veloce.</summary>
+    /// <summary>The format declared for the video track: H.264 by default; "110 AntsComb/90000" for fast playback.</summary>
     public string VideoFormat { get; init; } = "96 H264/90000";
 
-    /// <summary>Cosa dichiara il flusso oltre al video.</summary>
+    /// <summary>What the stream declares besides the video.</summary>
     public bool WithMetadataTrack { get; init; } = true;
 
-    /// <summary>Dopo il PLAY: il test manda da qui i pacchetti, finché il gettone non viene annullato.</summary>
+    /// <summary>After PLAY: the test sends the packets from here, until the token is canceled.</summary>
     public Func<Connection, CancellationToken, Task>? OnPlay { get; init; }
 
-    /// <summary>Pacchetti che il dispositivo manda ancora dopo aver risposto al TEARDOWN, prima di chiudere.</summary>
+    /// <summary>Packets the device still sends after answering the TEARDOWN, before closing.</summary>
     public int PacketsAfterTeardown { get; init; }
 
     public FakeRtspRecorder()
@@ -53,7 +53,7 @@ internal sealed class FakeRtspRecorder : IDisposable
         _acceptLoop = Task.Run(AcceptLoopAsync);
     }
 
-    /// <summary>L'indirizzo come lo scriverebbe il programma, credenziali comprese.</summary>
+    /// <summary>The address as the program would write it, credentials included.</summary>
     public string Url(string path = "/ch01.264", string? password = null) =>
         $"rtsp://{Username}:{password ?? Password}@127.0.0.1:{Port}{path}";
 
@@ -65,9 +65,9 @@ internal sealed class FakeRtspRecorder : IDisposable
     public List<string> Methods => Requests.Select(r => r.Method).ToList();
 
     /// <summary>
-    /// Aspetta che siano arrivate almeno <paramref name="count"/> richieste con quel metodo. Chi
-    /// chiude una sessione scrive il TEARDOWN e prosegue: il finto registratore lo legge un
-    /// attimo dopo, quindi un test deve aspettarlo prima di contare.
+    /// Waits until at least <paramref name="count"/> requests with that method have arrived. Whoever
+    /// closes a session writes the TEARDOWN and moves on: the fake recorder reads it a moment
+    /// later, so a test must wait for it before counting.
     /// </summary>
     public async Task<int> WaitForAsync(string method, int count = 1, int timeoutMs = 5000)
     {
@@ -92,7 +92,7 @@ internal sealed class FakeRtspRecorder : IDisposable
         }
         catch (Exception ex) when (ex is OperationCanceledException or SocketException or ObjectDisposedException)
         {
-            // chiusura del finto registratore
+            // shutdown of the fake recorder
         }
     }
 
@@ -138,7 +138,7 @@ internal sealed class FakeRtspRecorder : IDisposable
                         await playing.CancelAsync();
                         if (play != null) await play;
                         await connection.RespondAsync(200, "OK", cseq, $"Session: {SessionId}\r\n");
-                        // Un dispositivo vero non smette di colpo: qualche pacchetto arriva ancora
+                        // A real device does not stop at once: a few packets still arrive
                         for (int i = 0; i < PacketsAfterTeardown; i++)
                             await connection.SendPacketAsync(0, new byte[1200]);
                         return;
@@ -150,7 +150,7 @@ internal sealed class FakeRtspRecorder : IDisposable
         }
         catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException or ObjectDisposedException)
         {
-            // il programma ha chiuso il collegamento
+            // the program closed the connection
         }
         finally
         {
@@ -166,7 +166,7 @@ internal sealed class FakeRtspRecorder : IDisposable
         }
         catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException or ObjectDisposedException)
         {
-            // fine del flusso
+            // end of the stream
         }
     }
 
@@ -184,7 +184,7 @@ internal sealed class FakeRtspRecorder : IDisposable
         _cts.Dispose();
     }
 
-    /// <summary>Un pacchetto RTP: intestazione di 12 byte e contenuto.</summary>
+    /// <summary>An RTP packet: 12-byte header and payload.</summary>
     public static byte[] Rtp(int payloadType, bool marker, int sequence, uint timestamp, byte[] payload)
     {
         var packet = new byte[12 + payload.Length];
@@ -200,7 +200,7 @@ internal sealed class FakeRtspRecorder : IDisposable
         return packet;
     }
 
-    /// <summary>Il collegamento con un client: richieste in arrivo, risposte e pacchetti in uscita.</summary>
+    /// <summary>The connection with a client: incoming requests, outgoing answers and packets.</summary>
     internal sealed class Connection(NetworkStream stream)
     {
         private readonly SemaphoreSlim _writeLock = new(1, 1);
@@ -235,10 +235,10 @@ internal sealed class FakeRtspRecorder : IDisposable
             return WriteAsync(Encoding.ASCII.GetBytes(text));
         }
 
-        /// <summary>Chiude il collegamento di colpo, come un dispositivo che si riavvia o un cavo staccato.</summary>
+        /// <summary>Closes the connection abruptly, like a device that restarts or a cable pulled out.</summary>
         public void Drop() => stream.Close();
 
-        /// <summary>Manda un pacchetto come viaggia sul collegamento RTSP: «$», canale, lunghezza, contenuto.</summary>
+        /// <summary>Sends a packet as it travels on the RTSP connection: "$", channel, length, payload.</summary>
         public Task SendPacketAsync(int channel, byte[] packet) =>
             WriteAsync([(byte)'$', (byte)channel, (byte)(packet.Length >> 8), (byte)packet.Length, .. packet]);
 

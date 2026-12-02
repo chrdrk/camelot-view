@@ -3,7 +3,7 @@ using CamelotView.Services;
 
 namespace CamelotView.Tests;
 
-/// <summary>Lo scambio di due telecamere nella disposizione, trascinando un riquadro o dal menu.</summary>
+/// <summary>Swapping two cameras in the layout, by dragging a tile or from the menu.</summary>
 public class CameraArrangementTests
 {
     private static AppConfig Config(int focus = 1)
@@ -24,7 +24,7 @@ public class CameraArrangementTests
     private static int[] Order(AppConfig config) => config.Cameras.OrderBy(c => c.Position).Select(c => c.Channel).ToArray();
 
     [Fact]
-    public void In_una_griglia_le_due_telecamere_si_scambiano_di_posto()
+    public void In_a_grid_the_two_cameras_swap_places()
     {
         var config = Config();
 
@@ -33,11 +33,11 @@ public class CameraArrangementTests
         Assert.Equal(ArrangementChange.Swapped, result.Change);
         Assert.Equal([5, 2, 1], Order(config));
         Assert.Equal(("Ingresso", "Retro"), (result.FirstName, result.SecondName));
-        Assert.Equal(1, config.Layout.FocusCamera);        // in griglia la principale non c'entra
+        Assert.Equal(1, config.Layout.FocusCamera);        // in a grid the main camera plays no part
     }
 
     [Fact]
-    public void Portare_una_telecamera_sulla_principale_la_rende_principale()
+    public void Moving_a_camera_onto_the_main_one_makes_it_the_main_camera()
     {
         var config = Config(focus: 1);
 
@@ -46,13 +46,13 @@ public class CameraArrangementTests
         Assert.Equal(ArrangementChange.FocusChanged, result.Change);
         Assert.Equal(5, result.FocusCamera);
         Assert.Equal(5, config.Layout.FocusCamera);
-        Assert.Equal([1, 2, 5], Order(config));            // le posizioni restano
+        Assert.Equal([1, 2, 5], Order(config));            // the positions stay
     }
 
     [Fact]
-    public void Lo_scambio_con_la_principale_vale_in_tutti_e_due_i_versi()
+    public void The_swap_with_the_main_camera_works_in_both_directions()
     {
-        // Portare la principale su una piccola, o la piccola sulla principale: la piccola diventa principale
+        // Moving the main camera onto a small one, or the small one onto the main: the small one becomes the main camera
         var fromMain = Config(focus: 1);
         var toMain = Config(focus: 1);
 
@@ -60,11 +60,11 @@ public class CameraArrangementTests
         Assert.Equal(5, CameraArrangement.Exchange(toMain, true, source: 5, target: 1).FocusCamera);
         Assert.Equal(2, fromMain.Layout.FocusCamera);
         Assert.Equal(5, toMain.Layout.FocusCamera);
-        Assert.Equal([1, 2, 5], Order(fromMain));          // le posizioni restano
+        Assert.Equal([1, 2, 5], Order(fromMain));          // the positions stay
     }
 
     [Fact]
-    public void Due_telecamere_secondarie_si_scambiano_anche_con_una_principale()
+    public void Two_secondary_cameras_swap_even_with_a_main_camera()
     {
         var config = Config(focus: 1);
 
@@ -76,10 +76,10 @@ public class CameraArrangementTests
     }
 
     [Theory]
-    [InlineData(1, 9)]      // la seconda non esiste
-    [InlineData(9, 1)]      // la prima non esiste
-    [InlineData(2, 2)]      // la stessa telecamera
-    public void Uno_scambio_impossibile_non_tocca_niente(int source, int target)
+    [InlineData(1, 9)]      // the second does not exist
+    [InlineData(9, 1)]      // the first does not exist
+    [InlineData(2, 2)]      // the same camera
+    public void An_impossible_swap_touches_nothing(int source, int target)
     {
         var config = Config(focus: 5);
 

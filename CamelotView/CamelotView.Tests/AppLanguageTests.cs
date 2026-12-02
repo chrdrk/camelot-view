@@ -116,7 +116,7 @@ public sealed class AppLanguageTests : IDisposable
         Assert.Equal("{ \"language\": \"it\", ", File.ReadAllText(ConfigPath));
         Assert.Equal(2, Directory.GetFiles(_dir).Length);
 
-        // A value of the wrong type, or JSON that is not an object, counts as «not said»
+        // A value of the wrong type, or JSON that is not an object, counts as "not said"
         WriteFile(ConfigPath, "{ \"language\": 42 }");
         Assert.Null(NewService().ReadLanguage());
         WriteFile(ConfigPath, "[ \"it\" ]");

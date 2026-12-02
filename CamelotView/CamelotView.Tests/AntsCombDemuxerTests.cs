@@ -4,14 +4,14 @@ using CamelotView.Services;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// Il formato è documentato in docs/PROTOCOL.md («Contenitore AntsComb»). I flussi di
-/// prova sono costruiti qui, byte per byte, secondo quella descrizione.
+/// The format is documented in docs/PROTOCOL.md ("AntsComb container"). The test streams
+/// are built here, byte by byte, following that description.
 /// </summary>
 public class AntsCombDemuxerTests
 {
     internal const uint KeyMain = 1, DeltaMain = 9, KeySub = 18, DeltaSub = 19, Filler = 27;
 
-    /// <summary>Un record: intestazione di 36 byte little-endian seguita dai dati.</summary>
+    /// <summary>A record: a 36-byte little-endian header followed by the data.</summary>
     internal static byte[] Record(uint type, uint number, byte[] data, uint seconds = 1_795_770_055, uint micros = 640_185,
         ushort width = 1920, ushort height = 1080, uint timestamp = 725_072_901)
     {
@@ -30,7 +30,7 @@ public class AntsCombDemuxerTests
         return r;
     }
 
-    /// <summary>Il riempitivo osservato nel flusso: 36 byte con magic 0 e tipo 27.</summary>
+    /// <summary>The filler observed in the stream: 36 bytes with magic 0 and type 27.</summary>
     private static byte[] FillerRecord()
     {
         var r = new byte[36];
@@ -38,14 +38,14 @@ public class AntsCombDemuxerTests
         return r;
     }
 
-    /// <summary>Pacchetto RTP come li manda il registratore: estensione C4DB di 4 parole, payload 110.</summary>
+    /// <summary>An RTP packet as the recorder sends them: C4DB extension of 4 words, payload 110.</summary>
     internal static byte[] Rtp(ReadOnlySpan<byte> payload, int payloadType = 110, ushort sequence = 1)
     {
         var p = new byte[12 + 20 + payload.Length];
-        p[0] = 0x90;                                                 // versione 2, bit di estensione
+        p[0] = 0x90;                                                 // version 2, extension bit
         p[1] = (byte)payloadType;
         BinaryPrimitives.WriteUInt16BigEndian(p.AsSpan(2), sequence);
-        p[12] = 0xC4; p[13] = 0xDB; p[14] = 0x00; p[15] = 0x04;      // profilo, lunghezza in parole
+        p[12] = 0xC4; p[13] = 0xDB; p[14] = 0x00; p[15] = 0x04;      // profile, length in words
         p[16] = 0x80; p[17] = 0x01; p[18] = 0x04;
         payload.CopyTo(p.AsSpan(32));
         return p;
@@ -66,7 +66,7 @@ public class AntsCombDemuxerTests
     }
 
     [Fact]
-    public void Un_fotogramma_in_un_pacchetto_viene_letto_con_tutti_i_campi()
+    public void A_frame_in_one_packet_is_read_with_all_its_fields()
     {
         var data = Bytes(500, 1);
         var demuxer = new AntsCombDemuxer();
@@ -83,10 +83,10 @@ public class AntsCombDemuxerTests
     }
 
     [Fact]
-    public void L_ora_e_quella_locale_del_registratore_con_i_microsecondi()
+    public void The_time_is_the_recorder_local_time_with_the_microseconds()
     {
         var demuxer = new AntsCombDemuxer();
-        // 1.795.770.055 s dal 1970 = 27/11/2026 09:00:55, letto come ora locale (non UTC)
+        // 1,795,770,055 s since 1970 = 27/11/2026 09:00:55, read as local time (not UTC)
         demuxer.PushRtpPacket(Rtp(Record(KeyMain, 1, Bytes(10, 1), seconds: 1_795_770_055, micros: 640_185)));
 
         var frame = Assert.Single(ReadAll(demuxer));
@@ -95,13 +95,13 @@ public class AntsCombDemuxerTests
     }
 
     [Fact]
-    public void Un_fotogramma_spezzato_su_piu_pacchetti_viene_ricomposto()
+    public void A_frame_split_across_packets_is_reassembled()
     {
         var data = Bytes(100_000, 2);
         var record = Record(KeyMain, 7, data);
         var demuxer = new AntsCombDemuxer();
 
-        // Pezzi da 32.748 byte come quelli veri; finché manca l'ultimo non esce nulla
+        // Pieces of 32,748 bytes like the real ones; until the last one arrives nothing comes out
         const int chunk = 32_748;
         for (int offset = 0; offset < record.Length; offset += chunk)
         {
@@ -114,7 +114,7 @@ public class AntsCombDemuxerTests
     }
 
     [Fact]
-    public void Piu_record_nello_stesso_pacchetto_e_riempitivi_in_mezzo()
+    public void Several_records_in_the_same_packet_with_fillers_in_between()
     {
         var a = Bytes(300, 3);
         var b = Bytes(200, 4);
@@ -132,7 +132,7 @@ public class AntsCombDemuxerTests
     }
 
     [Fact]
-    public void I_tipi_del_flusso_secondario_sono_riconosciuti()
+    public void The_sub_stream_types_are_recognized()
     {
         var demuxer = new AntsCombDemuxer();
         demuxer.PushRtpPacket(Rtp([.. Record(KeySub, 1, Bytes(50, 5), width: 640, height: 360),
@@ -147,7 +147,7 @@ public class AntsCombDemuxerTests
     }
 
     [Fact]
-    public void Un_record_di_tipo_sconosciuto_viene_saltato_con_la_sua_lunghezza()
+    public void A_record_of_unknown_type_is_skipped_by_its_length()
     {
         var wanted = Bytes(120, 7);
         var demuxer = new AntsCombDemuxer();
@@ -159,7 +159,7 @@ public class AntsCombDemuxerTests
     }
 
     [Fact]
-    public void Dopo_byte_non_riconosciuti_si_riallinea_sul_record_successivo()
+    public void After_unrecognized_bytes_it_realigns_on_the_next_record()
     {
         var wanted = Bytes(150, 9);
         var garbage = new byte[60];
@@ -173,21 +173,21 @@ public class AntsCombDemuxerTests
     }
 
     [Fact]
-    public void I_pacchetti_di_un_altro_tipo_di_payload_sono_ignorati()
+    public void Packets_of_another_payload_type_are_ignored()
     {
         var demuxer = new AntsCombDemuxer();
         demuxer.PushRtpPacket(Rtp(Record(KeyMain, 1, Bytes(50, 10)), payloadType: 96));
-        demuxer.PushRtpPacket([0x80, 110, 0, 1]);                    // troppo corto per essere RTP
+        demuxer.PushRtpPacket([0x80, 110, 0, 1]);                    // too short to be RTP
 
         Assert.Empty(ReadAll(demuxer));
     }
 
     [Fact]
-    public void Una_lunghezza_non_credibile_non_blocca_il_flusso()
+    public void An_implausible_length_does_not_block_the_stream()
     {
         var wanted = Bytes(90, 11);
         var broken = Record(KeyMain, 1, []);
-        BinaryPrimitives.WriteUInt32LittleEndian(broken.AsSpan(20), 0x7FFF_FFFF);    // 2 GB dichiarati
+        BinaryPrimitives.WriteUInt32LittleEndian(broken.AsSpan(20), 0x7FFF_FFFF);    // 2 GB declared
         var demuxer = new AntsCombDemuxer();
         demuxer.PushRtpPacket(Rtp([.. broken, .. Record(KeyMain, 2, wanted)]));
 

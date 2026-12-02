@@ -5,15 +5,15 @@ using CamelotView.ViewModels;
 namespace CamelotView.Tests;
 
 /// <summary>
-/// Le dipendenze delle Impostazioni senza effetti sul PC: il finto registratore al posto della rete,
-/// e al posto di verifica del video, rapporto, apertura di file, Esecuzione automatica e suono
-/// funzioni che ricordano le chiamate. Ognuna si può far fallire.
+/// The Settings dependencies without effects on the PC: the fake recorder in place of the network,
+/// and in place of video check, report, file opening, Windows startup entry and sound,
+/// functions that remember the calls. Each one can be made to fail.
 /// </summary>
 internal sealed class FakeSettingsEffects
 {
     public FakeNvrWeb Recorder { get; } = new();
 
-    /// <summary>Le verifiche del video chieste: il registratore (dai campi) e il canale.</summary>
+    /// <summary>The video checks requested: the recorder (from the fields) and the channel.</summary>
     public List<(AppConfig Target, int Channel)> VideoChecks { get; } = [];
     public string VideoAnswer { get; set; } = "Video del canale 1: finto.";
     public Exception? VideoFailure { get; set; }
@@ -25,7 +25,7 @@ internal sealed class FakeSettingsEffects
     public List<string> Opened { get; } = [];
     public Exception? OpenFailure { get; set; }
 
-    /// <summary>Il collegamento in Esecuzione automatica, finto.</summary>
+    /// <summary>The Windows startup entry, fake.</summary>
     public bool Autostart { get; set; }
     public List<bool> AutostartChanges { get; } = [];
     public string? AutostartFailure { get; set; }
@@ -78,9 +78,9 @@ internal sealed class FakeSettingsEffects
     }
 
     /// <summary>
-    /// Un impianto inventato: il finto registratore (192.0.2.10) e due telecamere, una con il nome
-    /// di serie e una con nome, IP diretto e opzioni scelte dall'utente. Ogni campo ha un valore
-    /// diverso da quello di serie, così una scrittura sbagliata si vede.
+    /// An invented installation: the fake recorder (192.0.2.10) and two cameras, one with the default
+    /// name and one with name, direct IP and options chosen by the user. Every field has a value
+    /// different from the default, so a wrong write shows.
     /// </summary>
     public static AppConfig Config()
     {
