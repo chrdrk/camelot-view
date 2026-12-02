@@ -5,7 +5,7 @@ using Xunit.Abstractions;
 
 namespace CamelotView.UiTests;
 
-/// <summary>La pagina Dispositivo contro la finta interfaccia web del registratore.</summary>
+/// <summary>The Device page against the recorder's fake web interface.</summary>
 public sealed class DeviceViewTests(ITestOutputHelper output)
 {
     private static FakeRecorder FiveChannelsThreeCameras() => new(new FakeRecorderModel(
@@ -20,14 +20,14 @@ public sealed class DeviceViewTests(ITestOutputHelper output)
     private static void OpenDevicePage(AppSession app)
     {
         app.Find("NavDevice").Select();
-        Wait.For(() => app.IsShown("GlobalStatusText"), TimeSpan.FromSeconds(10), () => "la pagina Dispositivo non è comparsa");
+        Wait.For(() => app.IsShown("GlobalStatusText"), TimeSpan.FromSeconds(10), () => "the Device page did not appear");
     }
 
     private static string WaitForGlobalStatus(AppSession app, Func<string, bool> done)
     {
-        Wait.For(() => done(app.Text("GlobalStatusText")), TimeSpan.FromSeconds(30), () => $"stato generale: «{app.Text("GlobalStatusText")}»");
+        Wait.For(() => done(app.Text("GlobalStatusText")), TimeSpan.FromSeconds(30), () => $"overall status: «{app.Text("GlobalStatusText")}»");
         var status = app.Text("GlobalStatusText");
-        app.Note($"stato generale: {status}");
+        app.Note($"overall status: {status}");
         return status;
     }
 
@@ -35,7 +35,7 @@ public sealed class DeviceViewTests(ITestOutputHelper output)
         ((GridPattern)app.Find(gridId).GetCurrentPattern(GridPattern.Pattern)).Current.RowCount;
 
     [UiFact]
-    public void La_pagina_legge_tutte_le_schede_con_un_solo_accesso_e_Aggiorna_lo_riusa()
+    public void The_page_reads_all_the_tabs_with_a_single_login_and_Refresh_reuses_it()
     {
         using var recorder = FiveChannelsThreeCameras();
         using var app = AppSession.Start(output, recorder, TestConfig.For(recorder));
@@ -48,7 +48,7 @@ public sealed class DeviceViewTests(ITestOutputHelper output)
         Assert.Equal("2 account", app.Text("UsersStatusText"));
         Assert.Equal("1 sessioni da 1 origini", app.Text("SessionsStatusText"));
         Assert.Equal("", app.Text("DeviceStatusText"));
-        // Nella tabella dei canali solo quelli con una telecamera
+        // In the channel table only those with a camera
         Assert.Equal(3, Rows(app, "ChannelsGrid"));
         Assert.Equal(3, Rows(app, "PlansGrid"));
         Assert.Equal(3, Rows(app, "MotionGrid"));
@@ -57,16 +57,16 @@ public sealed class DeviceViewTests(ITestOutputHelper output)
 
         var page = app.MainWindow!;
         foreach (var label in new[] { "Versione firmware", "Compatibilità", "Canali", "Indirizzo IP", "DNS", "Ora del dispositivo", "NTP" })
-            Assert.True(page.FindByName(label) != null, $"Voce «{label}» non trovata nella pagina");
+            Assert.True(page.FindByName(label) != null, $"Item «{label}» not found in the page");
         Assert.NotNull(page.FindByName("Ingresso"));
         Assert.Equal(1, recorder.Web.Logins);
 
-        // «Aggiorna» rilegge tutto con la stessa sessione: nessun accesso in più sul registratore
+        // "Refresh" reads everything again with the same session: no extra login on the recorder
         int reads = recorder.Web.Calls.Count(c => c == "GetFactoryInfo");
         int completed = app.Log.Matching(new Regex("Caricamento completato")).Count;
         app.Find("RefreshButton").Invoke();
         Wait.For(() => app.Log.Matching(new Regex("Caricamento completato")).Count > completed, TimeSpan.FromSeconds(30),
-            () => $"«Aggiorna» non ha riletto la pagina; stato «{app.Text("GlobalStatusText")}»");
+            () => $"«Refresh» did not read the page again; status «{app.Text("GlobalStatusText")}»");
         WaitForGlobalStatus(app, s => s.StartsWith("Aggiornato alle", StringComparison.Ordinal));
         Assert.True(recorder.Web.Calls.Count(c => c == "GetFactoryInfo") > reads);
         Assert.Equal(1, recorder.Web.Logins);
@@ -78,7 +78,7 @@ public sealed class DeviceViewTests(ITestOutputHelper output)
     }
 
     [UiFact]
-    public void Un_registratore_senza_l_interfaccia_web_viene_riconosciuto_e_il_dal_vivo_funziona()
+    public void A_recorder_without_the_web_interface_is_recognized_and_the_live_view_works()
     {
         using var recorder = new FakeRecorder();
         recorder.Web.Mode = FakeWebMode.NotSupported;
@@ -98,14 +98,14 @@ public sealed class DeviceViewTests(ITestOutputHelper output)
     }
 
     [UiFact]
-    public void Credenziali_rifiutate_dall_interfaccia_web_vengono_dette_all_utente()
+    public void Credentials_refused_by_the_web_interface_are_reported_to_the_user()
     {
         using var recorder = new FakeRecorder();
         using var app = AppSession.Start(output, recorder, TestConfig.For(recorder));
         app.WaitForMainWindow();
         app.WaitForStreams(4);
 
-        // Sul registratore la password è cambiata (il video resta collegato con quella di prima)
+        // On the recorder the password has changed (the video stays connected with the previous one)
         recorder.Model.Password = "cambiata";
         OpenDevicePage(app);
 

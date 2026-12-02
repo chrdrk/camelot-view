@@ -4,9 +4,9 @@ using System.Text.Json.Nodes;
 namespace CamelotView.UiTests.Fakes;
 
 /// <summary>
-/// Le risposte del finto registratore alle letture dell'interfaccia web, nella forma che il
-/// programma si aspetta (<c>Services/NvrApiService.cs</c>, <c>NvrDeviceReader.cs</c>, <c>NvrJson.cs</c>)
-/// e che i test con JSON scritto a mano descrivono. Dati inventati.
+/// The fake recorder's answers to the web interface reads, in the shape the
+/// program expects (<c>Services/NvrApiService.cs</c>, <c>NvrDeviceReader.cs</c>, <c>NvrJson.cs</c>)
+/// and that the tests with hand-written JSON describe. Invented data.
 /// </summary>
 internal static class FakeWebResponses
 {
@@ -88,22 +88,22 @@ internal static class FakeWebResponses
                 ["IsLocal"] = 0,
             }),
         }),
-        // Questa risposta sul dispositivo vero non ha «Result»: solo «Data»
+        // On the real device this answer has no "Result": only "Data"
         "frmVideoPlanPara" => new JsonObject { ["Data"] = Plan() },
         "frmMotionDetPara" => Ok(new JsonObject
         {
             ["MotionDetetion"] = new JsonObject { ["EnableHandleMotion"] = 1, ["MotionSensitive"] = 3 },
             ["MotionScope"] = Array(Enumerable.Range(0, 18).Select(_ => (JsonNode)Array(Enumerable.Range(0, 22).Select(c => (JsonNode)(c % 2))))),
         }),
-        // Lo stato degli allarmi: come molti firmware, non supportato
+        // The alarm state: like many firmwares, not supported
         _ => new JsonObject { ["Result"] = -1, ["ErrorString"] = "not support" },
     };
 
     /// <summary>
-    /// La ricerca delle registrazioni (<c>frmFlashVideoQuery</c>), con le chiavi minuscole di questa
-    /// chiamata: chiede canali da 1 (<c>content</c>), il giorno (<c>date</c>) e la maschera dei tipi
-    /// (<c>trig_type</c>); risponde canali da 0 e, per ognuno, <c>[tipo, inizio, fine, maschera]</c>
-    /// in secondi dalla mezzanotte, o <c>[[0, 0, 0, 0]]</c> se non c'è niente.
+    /// The recording search (<c>frmFlashVideoQuery</c>), with the lowercase keys of this
+    /// call: it asks for channels from 1 (<c>content</c>), the day (<c>date</c>) and the type mask
+    /// (<c>trig_type</c>); it answers channels from 0 and, for each one, <c>[type, start, end, mask]</c>
+    /// in seconds since midnight, or <c>[[0, 0, 0, 0]]</c> if there is nothing.
     /// </summary>
     public static JsonNode RecordingSearch(string body, FakeRecorderModel model)
     {
@@ -126,7 +126,7 @@ internal static class FakeWebResponses
         };
     }
 
-    /// <summary>Canali, giorno e maschera della richiesta; un corpo malformato vale come ricerca vuota.</summary>
+    /// <summary>Channels, day and mask of the request; a malformed body counts as an empty search.</summary>
     private static (int[] Channels, DateOnly Day, int Mask) ReadSearch(string body)
     {
         try
@@ -153,7 +153,7 @@ internal static class FakeWebResponses
 
     private static JsonArray Array(IEnumerable<JsonNode> items) => [.. items];
 
-    /// <summary>I canali da 1 al più alto, con un buco dove il modello non ne ha (canale senza nome né telecamera).</summary>
+    /// <summary>The channels from 1 to the highest, with a gap where the model has none (channel without name or camera).</summary>
     private static IEnumerable<FakeChannel?> AllChannels(FakeRecorderModel model)
     {
         var channels = model.Channels;
@@ -187,7 +187,7 @@ internal static class FakeWebResponses
         return new JsonArray(t.Year, t.Month, t.Day, t.Hour, t.Minute, t.Second);
     }
 
-    /// <summary>Registrazione continua tutti i giorni: sette giorni con una fascia ciascuno.</summary>
+    /// <summary>Continuous recording every day: seven days with one time slot each.</summary>
     private static JsonObject Plan() => new()
     {
         ["RecordMode"] = 0,

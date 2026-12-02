@@ -1,10 +1,10 @@
 namespace CamelotView.UiTests;
 
 /// <summary>
-/// Una prova dell'interfaccia. Viene saltata, con il motivo, se le prove non sono state chieste
-/// (variabile CAMELOTVIEW_UI_TESTS diversa da 1), se CamelotView è già aperto (non si chiude
-/// mai un'istanza avviata da altri) o se la sessione di Windows è bloccata. Così un normale
-/// «dotnet test» non apre finestre.
+/// A UI test. It is skipped, with the reason, if the tests were not requested
+/// (variable CAMELOTVIEW_UI_TESTS other than 1), if CamelotView is already open (an instance
+/// started by someone else is never closed) or if the Windows session is locked. So a plain
+/// "dotnet test" opens no windows.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class UiFactAttribute : FactAttribute

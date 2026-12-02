@@ -4,15 +4,15 @@ using System.Text;
 
 namespace CamelotView.UiTests.Fakes;
 
-/// <summary>La lettura delle richieste di RTSP e HTTP, che hanno la stessa forma: riga, intestazioni, corpo.</summary>
+/// <summary>Reading of RTSP and HTTP requests, which have the same shape: line, headers, body.</summary>
 internal static class TextProtocol
 {
     private const int MaxHeaderBytes = 32768;
 
     /// <summary>
-    /// Le righe di intestazione di una richiesta, o null se il collegamento si è chiuso. Con
-    /// <paramref name="skipInterleaved"/> salta i pacchetti RTP/RTCP interleaved («$», canale,
-    /// lunghezza) che un client RTSP manda sullo stesso collegamento (i rapporti RTCP di LibVLC).
+    /// The header lines of a request, or null if the connection closed. With
+    /// <paramref name="skipInterleaved"/> it skips the interleaved RTP/RTCP packets ("$", channel,
+    /// length) that an RTSP client sends on the same connection (LibVLC's RTCP reports).
     /// </summary>
     public static async Task<string[]?> ReadHeadAsync(Stream stream, bool skipInterleaved, CancellationToken token)
     {
@@ -27,7 +27,7 @@ internal static class TextProtocol
                 continue;
             }
             bytes.Add(one[0]);
-            if (bytes.Count > MaxHeaderBytes) throw new IOException("richiesta troppo lunga");
+            if (bytes.Count > MaxHeaderBytes) throw new IOException("request too long");
         }
         return Encoding.ASCII.GetString([.. bytes]).Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
     }
@@ -45,7 +45,7 @@ internal static class TextProtocol
         await stream.ReadExactlyAsync(new byte[(head[1] << 8) | head[2]], token);
     }
 
-    /// <summary>Le intestazioni (dopo la prima riga), con i nomi senza distinzione fra maiuscole e minuscole.</summary>
+    /// <summary>The headers (after the first line), with case-insensitive names.</summary>
     public static Dictionary<string, string> Headers(string[] lines)
     {
         var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -57,7 +57,7 @@ internal static class TextProtocol
         return headers;
     }
 
-    /// <summary>Il corpo dichiarato con Content-Length (vuoto se non c'è).</summary>
+    /// <summary>The body declared with Content-Length (empty if there is none).</summary>
     public static async Task<string> ReadBodyAsync(Stream stream, Dictionary<string, string> headers, CancellationToken token)
     {
         if (!headers.TryGetValue("content-length", out var cl) || !int.TryParse(cl, CultureInfo.InvariantCulture, out var length) || length <= 0)

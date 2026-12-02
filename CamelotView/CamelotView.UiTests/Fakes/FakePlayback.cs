@@ -4,9 +4,9 @@ using System.Text.RegularExpressions;
 namespace CamelotView.UiTests.Fakes;
 
 /// <summary>
-/// L'intervallo chiesto in un indirizzo di riproduzione dei registratori antsvision:
-/// <c>/recording?ch=…&amp;stream=…&amp;start=yyyyMMddHHmmss&amp;stop=…</c> (a tempo reale) o lo stesso
-/// con <c>/recording_comb?</c> (formato veloce AntsComb).
+/// The interval requested in a playback address of the antsvision recorders:
+/// <c>/recording?ch=…&amp;stream=…&amp;start=yyyyMMddHHmmss&amp;stop=…</c> (real time) or the same
+/// with <c>/recording_comb?</c> (AntsComb fast format).
 /// </summary>
 public sealed partial record PlaybackRequest(bool Fast, int Channel, bool SubStream, DateTime Start, DateTime Stop)
 {
@@ -18,7 +18,7 @@ public sealed partial record PlaybackRequest(bool Fast, int Channel, bool SubStr
     [GeneratedRegex(@"(?:\?|&)(ch|stream|start|stop)=([^&/]*)", RegexOptions.CultureInvariant)]
     private static partial Regex Field();
 
-    /// <summary>L'intervallo chiesto, o null se il percorso non è una riproduzione (o è incompleto).</summary>
+    /// <summary>The requested interval, or null if the path is not a playback (or is incomplete).</summary>
     public static PlaybackRequest? Parse(string path)
     {
         var kind = PathStart().Match(path);
@@ -37,35 +37,35 @@ public sealed partial record PlaybackRequest(bool Fast, int Channel, bool SubStr
     }
 }
 
-/// <summary>Come è finita una sessione di riproduzione, visto dal finto registratore.</summary>
+/// <summary>How a playback session ended, as seen by the fake recorder.</summary>
 public enum FakePlaybackEnd
 {
-    /// <summary>Ancora aperta.</summary>
+    /// <summary>Still open.</summary>
     Open,
 
-    /// <summary>TEARDOWN ricevuto (riproduzione a tempo reale: il client chiude subito, ed è corretto).</summary>
+    /// <summary>TEARDOWN received (real-time playback: the client closes at once, and that is correct).</summary>
     Teardown,
 
-    /// <summary>Riproduzione veloce: TEARDOWN, poi il client ha letto fino al silenzio e ha chiuso con garbo.</summary>
+    /// <summary>Fast playback: TEARDOWN, then the client read up to the silence and closed gracefully.</summary>
     TeardownAndDrained,
 
     /// <summary>
-    /// Riproduzione veloce: dopo il TEARDOWN il client ha chiuso con dati ancora da leggere (RESET).
-    /// Sul registratore vero così il TEARDOWN può andare perso e la sessione resta appesa.
+    /// Fast playback: after the TEARDOWN the client closed with data still to read (RESET).
+    /// On the real recorder this way the TEARDOWN can get lost and the session stays hanging.
     /// </summary>
     ResetAfterTeardown,
 
-    /// <summary>Riproduzione veloce: dopo il TEARDOWN il client non ha chiuso il collegamento entro qualche secondo.</summary>
+    /// <summary>Fast playback: after the TEARDOWN the client did not close the connection within a few seconds.</summary>
     LeftOpenAfterTeardown,
 
-    /// <summary>Collegamento chiuso senza TEARDOWN.</summary>
+    /// <summary>Connection closed without TEARDOWN.</summary>
     ClosedWithoutTeardown,
 }
 
 /// <summary>
-/// Una sessione di riproduzione di una registrazione come la vede il finto registratore: cosa è
-/// stato chiesto, i comandi ricevuti, i fotogrammi mandati e come si è chiusa. Le prove la leggono
-/// da <see cref="FakeRtspServer.Playbacks"/>.
+/// A playback session of a recording as the fake recorder sees it: what was
+/// requested, the commands received, the frames sent and how it closed. The tests read it
+/// from <see cref="FakeRtspServer.Playbacks"/>.
 /// </summary>
 public sealed class FakePlayback
 {
@@ -86,7 +86,7 @@ public sealed class FakePlayback
         Seq = (ushort)Random.Shared.Next(65536);
     }
 
-    /// <summary>Il collegamento RTSP (numero progressivo nel registro del finto registratore).</summary>
+    /// <summary>The RTSP connection (sequence number in the fake recorder's log).</summary>
     public int Connection { get; }
 
     public PlaybackRequest Request { get; }
@@ -95,15 +95,15 @@ public sealed class FakePlayback
     public bool SubStream => Request.SubStream;
     public int Fps { get; }
 
-    /// <summary>Istante del primo PLAY, dall'avvio del finto registratore.</summary>
+    /// <summary>Time of the first PLAY, since the fake recorder started.</summary>
     public TimeSpan? Opened { get; internal set; }
 
-    /// <summary>Istante della chiusura (TEARDOWN o collegamento chiuso).</summary>
+    /// <summary>Time of the closing (TEARDOWN or connection closed).</summary>
     public TimeSpan? Closed { get; internal set; }
 
     public FakePlaybackEnd End { get; private set; }
 
-    /// <summary>Il punto di partenza di ogni PLAY in secondi dall'inizio dell'intervallo (Range npt), null se senza Range.</summary>
+    /// <summary>The starting point of each PLAY in seconds from the start of the interval (Range npt), null if without Range.</summary>
     public IReadOnlyList<double?> PlayRanges
     {
         get { lock (_lock) return [.. _playRanges]; }
@@ -112,7 +112,7 @@ public sealed class FakePlayback
     public int Pauses => Volatile.Read(ref _pauses);
     public long FramesSent => Interlocked.Read(ref _framesSent);
 
-    /// <summary>Ora di registrazione del primo e dell'ultimo fotogramma mandati.</summary>
+    /// <summary>Recording time of the first and of the last frame sent.</summary>
     public DateTime? FirstFrameTime
     {
         get { lock (_lock) return _firstFrame; }
@@ -123,18 +123,18 @@ public sealed class FakePlayback
         get { lock (_lock) return _lastFrame; }
     }
 
-    // ---- stato del flusso, usato dal server
+    // ---- stream state, used by the server
     internal long NextFrame;
     internal ushort Seq;
     internal uint Ssrc;
     internal CancellationTokenSource? Streaming;
 
-    /// <summary>Numero del fotogramma dalla mezzanotte del giorno dell'intervallo: è anche il numero progressivo e la base dei tempi.</summary>
+    /// <summary>Frame number since midnight of the interval's day: it is also the sequence number and the time base.</summary>
     internal long FrameOf(DateTime time) => (long)Math.Floor((time - Request.Start.Date).TotalSeconds * Fps);
 
     internal DateTime TimeOf(long frame) => Request.Start.Date.AddTicks(frame * TimeSpan.TicksPerSecond / Fps);
 
-    /// <summary>Secondi dall'inizio dell'intervallo del prossimo fotogramma da mandare.</summary>
+    /// <summary>Seconds from the start of the interval of the next frame to send.</summary>
     internal double PositionSeconds => (NextFrame - FrameOf(Request.Start)) / (double)Fps;
 
     internal void Played(double? range)
@@ -163,7 +163,7 @@ public sealed class FakePlayback
 
     public override string ToString() =>
         string.Create(CultureInfo.InvariantCulture,
-            $"rtsp{Connection} CH{Channel}{(SubStream ? " sub" : "")} {(Fast ? "veloce" : "tempo reale")} {Request.Start:HH:mm:ss}-{Request.Stop:HH:mm:ss}: " +
+            $"rtsp{Connection} CH{Channel}{(SubStream ? " sub" : "")} {(Fast ? "fast" : "real time")} {Request.Start:HH:mm:ss}-{Request.Stop:HH:mm:ss}: " +
             $"PLAY [{string.Join(", ", PlayRanges.Select(r => r?.ToString("F1", CultureInfo.InvariantCulture) ?? "-"))}], pause {Pauses}, " +
-            $"{FramesSent} fotogrammi ({FirstFrameTime:HH:mm:ss.f} → {LastFrameTime:HH:mm:ss.f}), {End}");
+            $"{FramesSent} frames ({FirstFrameTime:HH:mm:ss.f} → {LastFrameTime:HH:mm:ss.f}), {End}");
 }

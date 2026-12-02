@@ -3,44 +3,44 @@ using System.Text.Json.Nodes;
 namespace CamelotView.UiTests;
 
 /// <summary>
-/// I gesti sulla pagina «Disposizioni» e sulla barra delle disposizioni del dal vivo, per nome dei
-/// controlli: apertura e ritorno, galleria «Altre», ordine dei riquadri a video, personalizzate
-/// lette dal file di configurazione.
+/// The gestures on the "Layouts" page and on the layout bar of the live view, by control
+/// name: opening and going back, the "More" gallery, order of the tiles on screen, custom layouts
+/// read from the configuration file.
 /// </summary>
 public static class LayoutsPage
 {
-    /// <summary>Apre la pagina dalla barra laterale e aspetta che sia a video.</summary>
+    /// <summary>Opens the page from the sidebar and waits until it is on screen.</summary>
     public static void Open(AppSession app)
     {
         app.Find("NavLayouts").Select();
-        Wait.For(() => app.IsShown("NewLayoutButton"), TimeSpan.FromSeconds(10), () => "la pagina «Disposizioni» non è a video");
-        app.Note("pagina Disposizioni");
+        Wait.For(() => app.IsShown("NewLayoutButton"), TimeSpan.FromSeconds(10), () => "the Layouts page is not on screen");
+        app.Note("Layouts page");
     }
 
-    /// <summary>Torna al dal vivo dalla barra laterale e aspetta i flussi.</summary>
+    /// <summary>Goes back to the live view from the sidebar and waits for the streams.</summary>
     public static void BackToLive(AppSession app, int streams)
     {
         app.Find("NavLive").Select();
-        Wait.For(() => app.IsShown("ReconnectAllButton"), TimeSpan.FromSeconds(10), () => "il dal vivo non è a video");
+        Wait.For(() => app.IsShown("ReconnectAllButton"), TimeSpan.FromSeconds(10), () => "the live view is not on screen");
         app.WaitForStreams(streams);
     }
 
-    /// <summary>Aspetta la scritta d'esito della pagina.</summary>
+    /// <summary>Waits for the page's outcome text.</summary>
     public static void WaitForMessage(AppSession app, string text) =>
         Wait.For(() => app.Text("LayoutsMessageText") == text, TimeSpan.FromSeconds(5),
-            () => $"esito della pagina: «{app.Text("LayoutsMessageText")}», atteso «{text}»");
+            () => $"page outcome: «{app.Text("LayoutsMessageText")}», expected «{text}»");
 
-    /// <summary>Sceglie dalla galleria «Altre ▾» la disposizione con quella chiave.</summary>
+    /// <summary>Chooses from the "More ▾" gallery the layout with that key.</summary>
     public static void ChooseOther(AppSession app, string key)
     {
         app.Find("LayoutMoreButton").Invoke();
         app.Find("LayoutOther:" + key).Invoke();
-        Wait.For(() => app.TryFind("LayoutOther:" + key) == null, TimeSpan.FromSeconds(5), () => "la galleria «Altre» non si è chiusa");
+        Wait.For(() => app.TryFind("LayoutOther:" + key) == null, TimeSpan.FromSeconds(5), () => "the «More» gallery did not close");
     }
 
     /// <summary>
-    /// I nomi delle telecamere a video in ordine di lettura: per righe dall'alto, in ogni riga da
-    /// sinistra. Le barre dei riquadri di una riga stanno alla stessa altezza.
+    /// The names of the cameras on screen in reading order: by rows from the top, in each row from
+    /// the left. The bars of the tiles of one row sit at the same height.
     /// </summary>
     public static List<string> TilesInReadingOrder(AppSession app) =>
         app.FindAll("CameraNameText").Where(e => e.IsShown())
@@ -48,25 +48,25 @@ public static class LayoutsPage
             .OrderBy(t => Math.Round(t.Rect.Top / 20)).ThenBy(t => t.Rect.Left)
             .Select(t => t.Name).ToList();
 
-    /// <summary>Quelli fra i controlli indicati che sono a video, da sinistra a destra.</summary>
+    /// <summary>Those among the given controls that are on screen, from left to right.</summary>
     public static List<string> ShownLeftToRight(AppSession app, params string[] ids) =>
         ids.Select(id => (Id: id, Element: app.TryFind(id))).Where(x => x.Element.IsShown())
             .OrderBy(x => x.Element!.Current.BoundingRectangle.Left).Select(x => x.Id).ToList();
 
-    /// <summary>La personalizzata con quel nome nel file di configurazione.</summary>
+    /// <summary>The custom layout with that name in the configuration file.</summary>
     public static JsonObject Custom(AppSession app, string name) =>
         TestConfig.Read(app.ConfigPath)["customLayouts"]?.AsArray()
             .OfType<JsonObject>().FirstOrDefault(l => l["name"]?.GetValue<string>() == name)
-        ?? throw new InvalidOperationException($"Nel file di configurazione non c'è la personalizzata «{name}»");
+        ?? throw new InvalidOperationException($"The configuration file has no custom layout «{name}»");
 
-    /// <summary>Le telecamere dei posti di una personalizzata scritta nel file (null = posto vuoto).</summary>
+    /// <summary>The cameras of the slots of a custom layout written in the file (null = empty slot).</summary>
     public static List<int?> Channels(JsonObject layout) =>
         [.. layout["channels"]!.AsArray().Select(c => c?.GetValue<int>())];
 
-    /// <summary>Le chiavi della barra scritte nel file, o null se non c'è il campo.</summary>
+    /// <summary>The bar keys written in the file, or null if the field is not there.</summary>
     public static List<string>? Bar(AppSession app) =>
         TestConfig.Read(app.ConfigPath)["layoutBar"]?.AsArray().Select(k => k!.GetValue<string>()).ToList();
 
-    /// <summary>La disposizione a video scritta nel file.</summary>
+    /// <summary>The layout on screen written in the file.</summary>
     public static string? Current(AppSession app) => TestConfig.Read(app.ConfigPath)["layout"]?["current"]?.GetValue<string>();
 }

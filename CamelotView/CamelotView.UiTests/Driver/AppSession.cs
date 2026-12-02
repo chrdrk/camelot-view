@@ -11,12 +11,12 @@ using Xunit.Abstractions;
 namespace CamelotView.UiTests;
 
 /// <summary>
-/// Il pilota del programma per una prova: prende il turno (un avvio alla volta sul PC), scrive la
-/// configurazione di prova in una cartella temporanea, avvia l'eseguibile con
-/// <c>--config … --verbose</c>, trova i controlli per identificativo e, alla fine, chiude il
-/// programma come farebbe l'utente e controlla che abbia lasciato tutto in ordine: uscito da
-/// solo, ogni sessione RTSP chiusa con TEARDOWN, nessun errore di collegamento ai dati né riga
-/// d'errore nel registro.
+/// The program's driver for one test: it takes its turn (one start at a time on the PC), writes the
+/// test configuration to a temporary folder, starts the executable with
+/// <c>--config … --verbose</c>, finds the controls by identifier and, at the end, closes the
+/// program as the user would and checks that it left everything in order: exited by
+/// itself, every RTSP session closed with TEARDOWN, no data binding error nor error line
+/// in the log.
 /// </summary>
 public sealed partial class AppSession : IDisposable
 {
@@ -45,10 +45,10 @@ public sealed partial class AppSession : IDisposable
 
     public FakeRecorder? Recorder { get; }
 
-    /// <summary>Il file di configurazione di questa prova (in una cartella temporanea, cancellata alla fine).</summary>
+    /// <summary>The configuration file of this test (in a temporary folder, deleted at the end).</summary>
     public string ConfigPath { get; }
 
-    /// <summary>Dove il programma salva esportazioni e istantanee (<c>--output-dir</c>), nella cartella della prova.</summary>
+    /// <summary>Where the program saves exports and snapshots (<c>--output-dir</c>), in the test folder.</summary>
     public string OutputFolder => Path.Combine(_folder, "uscita");
 
     public AppLog Log { get; private set; } = null!;
@@ -56,20 +56,20 @@ public sealed partial class AppSession : IDisposable
     public int ProcessId => Process.Id;
 
     /// <summary>
-    /// Avvia il programma. Con <paramref name="config"/> null il file di configurazione non esiste:
-    /// è il primo avvio, con la configurazione iniziale.
+    /// Starts the program. With <paramref name="config"/> null the configuration file does not exist:
+    /// it is the first start, with the first-run wizard.
     /// </summary>
     public static AppSession Start(ITestOutputHelper output, FakeRecorder? recorder, JsonObject? config, params string[] extraArgs)
     {
         var exe = AppUnderTest.ExePath;
-        Assert.True(File.Exists(exe), $"Eseguibile da provare non trovato: {exe} (compila il progetto, o indica {AppUnderTest.ExeVariable})");
+        Assert.True(File.Exists(exe), $"Executable under test not found: {exe} (build the project, or set {AppUnderTest.ExeVariable})");
 
         var launchLock = LaunchLock.Acquire(LockTimeout);
         var folder = Path.Combine(Path.GetTempPath(), "CamelotView.UiTests", Guid.NewGuid().ToString("N")[..12]);
         var session = new AppSession(output, launchLock, folder, recorder);
         try
         {
-            Assert.False(AppUnderTest.IsRunning(), "CamelotView è già in esecuzione: le prove non chiudono un'istanza che non hanno avviato");
+            Assert.False(AppUnderTest.IsRunning(), "CamelotView is already running: the tests do not close an instance they did not start");
             Directory.CreateDirectory(folder);
             if (config != null) TestConfig.Write(session.ConfigPath, config);
             session.Launch(exe, extraArgs);
@@ -96,39 +96,39 @@ public sealed partial class AppSession : IDisposable
         info.ArgumentList.Add("--verbose");
         info.ArgumentList.Add("--log-dir");
         info.ArgumentList.Add(logFolder);
-        // Esportazioni e istantanee nella cartella della prova: niente «Salva con nome», niente
-        // file nelle cartelle dell'utente, niente appunti
+        // Exports and snapshots in the test folder: no "Save as", no
+        // files in the user's folders, no clipboard
         info.ArgumentList.Add("--output-dir");
         info.ArgumentList.Add(OutputFolder);
-        // Le prove leggono i testi in italiano: lingua fissa, qualunque sia quella di Windows (una
-        // prova che vuole un'altra lingua passa il suo «--lang»)
+        // The tests read the texts in Italian: fixed language, whatever the Windows one is (a
+        // test that wants another language passes its own "--lang")
         if (!extraArgs.Contains("--lang", StringComparer.OrdinalIgnoreCase))
         {
             info.ArgumentList.Add("--lang");
             info.ArgumentList.Add("it");
         }
         foreach (var arg in extraArgs) info.ArgumentList.Add(arg);
-        // Nessuna opzione LibVLC in più ereditata da chi lancia le prove
+        // No extra LibVLC options inherited from whoever runs the tests
         info.Environment.Remove("CAMELOTVIEW_VLC_ARGS");
 
-        Process = Process.Start(info) ?? throw new InvalidOperationException($"Avvio non riuscito: {exe}");
-        _output.WriteLine($"Avviato {exe} (processo {Process.Id})");
+        Process = Process.Start(info) ?? throw new InvalidOperationException($"Start failed: {exe}");
+        _output.WriteLine($"Started {exe} (process {Process.Id})");
         Wait.For(() => Process.HasExited || TopWindows().Count > 0, TimeSpan.FromSeconds(30),
-            () => "nessuna finestra del programma");
-        Assert.False(Process.HasExited, $"Il programma è uscito subito (codice {SafeExitCode()})");
-        Note("prima finestra a video");
+            () => "no window of the program");
+        Assert.False(Process.HasExited, $"The program exited at once (code {SafeExitCode()})");
+        Note("first window on screen");
     }
 
-    /// <summary>Scrive nell'uscita della prova, con i secondi dall'avvio.</summary>
+    /// <summary>Writes to the test output, with the seconds since start-up.</summary>
     public void Note(string text) => _output.WriteLine($"{_clock.Elapsed.TotalSeconds,6:F1} s  {text}");
 
-    // ------------------------------------------------------------------ finestre e controlli
+    // ------------------------------------------------------------------ windows and controls
 
-    /// <summary>Le finestre di primo livello del processo (finestra principale, finestre di dialogo).</summary>
+    /// <summary>The top-level windows of the process (main window, dialogs).</summary>
     public List<AutomationElement> TopWindows()
     {
-        // Le finestre visibili del processo da Windows, poi una per una a UI Automation: chiedere
-        // a UI Automation i figli del desktop interroga ogni finestra di ogni programma, ed è lento
+        // The visible windows of the process from Windows, then one by one to UI Automation: asking
+        // UI Automation for the children of the desktop queries every window of every program, and is slow
         var handles = new List<IntPtr>();
         uint pid = (uint)Process.Id;
         EnumWindows((hwnd, _) =>
@@ -146,7 +146,7 @@ public sealed partial class AppSession : IDisposable
             }
             catch (ElementNotAvailableException)
             {
-                // Chiusa nel frattempo
+                // Closed in the meantime
             }
         }
         return windows;
@@ -165,14 +165,14 @@ public sealed partial class AppSession : IDisposable
     [DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
 
-    /// <summary>Le finestre di primo livello del processo, con classe e rettangolo: per le note e i messaggi.</summary>
+    /// <summary>The top-level windows of the process, with class and rectangle: for notes and messages.</summary>
     public string DescribeWindows() => string.Join(" | ", TopWindows().Select(w => Safe(() =>
     {
         var r = w.Current.BoundingRectangle;
-        return $"«{w.Current.Name}» {w.Current.ClassName} {r.Width:0}x{r.Height:0} a {r.X:0},{r.Y:0}{(w.Current.IsOffscreen ? " fuori schermo" : "")}";
-    }, "(chiusa)")));
+        return $"«{w.Current.Name}» {w.Current.ClassName} {r.Width:0}x{r.Height:0} at {r.X:0},{r.Y:0}{(w.Current.IsOffscreen ? " off screen" : "")}";
+    }, "(closed)")));
 
-    /// <summary>Legge una proprietà di una finestra che può chiudersi proprio in quel momento.</summary>
+    /// <summary>Reads a property of a window that can close right at that moment.</summary>
     private static T Safe<T>(Func<T> read, T whenGone)
     {
         try
@@ -186,24 +186,24 @@ public sealed partial class AppSession : IDisposable
     }
 
     /// <summary>
-    /// Finestre video di LibVLC che stanno da sole sul desktop invece che dentro un riquadro: il
-    /// segno che un player è rimasto senza la sua finestra (LibVLC ne apre una sua).
+    /// LibVLC video windows standing alone on the desktop instead of inside a tile: the
+    /// sign that a player was left without its window (LibVLC opens one of its own).
     /// </summary>
     public List<string> StrayVideoWindows() =>
         TopWindows().Where(w => Safe(() => w.Current.ClassName.StartsWith("VLC", StringComparison.Ordinal) || w.Current.Name.StartsWith("VLC", StringComparison.Ordinal), false))
-            .Select(w => Safe(() => $"«{w.Current.Name}» {w.Current.BoundingRectangle}", "(chiusa)")).ToList();
+            .Select(w => Safe(() => $"«{w.Current.Name}» {w.Current.BoundingRectangle}", "(closed)")).ToList();
 
-    /// <summary>La finestra principale, quando c'è (durante la configurazione iniziale non c'è ancora).</summary>
+    /// <summary>The main window, when there is one (during the first-run wizard there is none yet).</summary>
     public AutomationElement? MainWindow => TopWindows().FirstOrDefault(w => Safe(() => w.Current.Name, "") == MainWindowTitle);
 
     public AutomationElement WaitForMainWindow(TimeSpan? timeout = null) =>
         Wait.ForValue(() => MainWindow, timeout ?? TimeSpan.FromSeconds(30))
-        ?? throw new InvalidOperationException("La finestra principale non è comparsa");
+        ?? throw new InvalidOperationException("The main window did not appear");
 
     /// <summary>
-    /// Un controllo per identificativo (x:Name), in tutte le finestre del processo. Null se non c'è.
-    /// Le finestre possedute (dialoghi, barre dei riquadri video) UI Automation le mostra a volte
-    /// come figlie della finestra principale, a volte come finestre a sé: si guarda ovunque.
+    /// A control by identifier (x:Name), in all the windows of the process. Null if it is not there.
+    /// Owned windows (dialogs, bars of the video tiles) UI Automation shows sometimes
+    /// as children of the main window, sometimes as windows of their own: it looks everywhere.
     /// </summary>
     public AutomationElement? TryFind(string automationId)
     {
@@ -217,18 +217,18 @@ public sealed partial class AppSession : IDisposable
             }
             catch (ElementNotAvailableException)
             {
-                // La finestra si è chiusa mentre la si guardava
+                // The window closed while it was being looked at
             }
         }
         return null;
     }
 
-    /// <summary>Un controllo che deve esserci: lo aspetta fino alla scadenza, poi la prova fallisce.</summary>
+    /// <summary>A control that must be there: it waits for it up to the timeout, then the test fails.</summary>
     public AutomationElement Find(string automationId, TimeSpan? timeout = null) =>
         Wait.ForValue(() => TryFind(automationId), timeout ?? TimeSpan.FromSeconds(10))
-        ?? throw new InvalidOperationException($"Controllo «{automationId}» non trovato");
+        ?? throw new InvalidOperationException($"Control «{automationId}» not found");
 
-    /// <summary>Tutti i controlli con quell'identificativo (per esempio i nomi dei riquadri), senza doppioni.</summary>
+    /// <summary>All the controls with that identifier (for example the tile names), without duplicates.</summary>
     public List<AutomationElement> FindAll(string automationId)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -243,13 +243,13 @@ public sealed partial class AppSession : IDisposable
             }
             catch (ElementNotAvailableException)
             {
-                // Finestra chiusa nel frattempo
+                // Window closed in the meantime
             }
         }
         return result;
     }
 
-    /// <summary>Il testo di un controllo (testo fisso o campo), stringa vuota se non c'è.</summary>
+    /// <summary>The text of a control (static text or field), empty string if it is not there.</summary>
     public string Text(string automationId)
     {
         try
@@ -264,7 +264,7 @@ public sealed partial class AppSession : IDisposable
 
     public bool IsShown(string automationId) => TryFind(automationId).IsShown();
 
-    /// <summary>Una finestra di messaggio di Windows (MessageBox) del programma, se ce n'è una aperta.</summary>
+    /// <summary>A Windows message box (MessageBox) of the program, if one is open.</summary>
     public AutomationElement? MessageBox()
     {
         var dialog = new AndCondition(
@@ -278,32 +278,32 @@ public sealed partial class AppSession : IDisposable
         return null;
     }
 
-    /// <summary>Preme un pulsante di una finestra di messaggio: «6» = Sì, «7» = No, «1»/«2» = OK.</summary>
+    /// <summary>Presses a button of a message box: "6" = Yes, "7" = No, "1"/"2" = OK.</summary>
     public string AnswerMessageBox(params string[] buttonIds)
     {
-        var box = Wait.ForValue(MessageBox, TimeSpan.FromSeconds(10)) ?? throw new InvalidOperationException("Nessuna finestra di messaggio");
+        var box = Wait.ForValue(MessageBox, TimeSpan.FromSeconds(10)) ?? throw new InvalidOperationException("No message box");
         var text = string.Join(" ", box.FindAllOfType(ControlType.Text).Select(t => t.Current.Name));
-        // Solo i pulsanti del messaggio: la barra del titolo ha i suoi, con altri identificativi
+        // Only the buttons of the message: the title bar has its own, with other identifiers
         var buttons = box.FindAllOfType(ControlType.Button);
         var button = buttonIds.Select(id => buttons.FirstOrDefault(b => b.Current.AutomationId == id)).FirstOrDefault(b => b != null)
-                     ?? throw new InvalidOperationException($"Nella finestra di messaggio «{text}» non c'è il pulsante {string.Join("/", buttonIds)}; " +
-                                                            $"ci sono: {string.Join(", ", buttons.Select(b => $"{b.Current.AutomationId}=«{b.Current.Name}»"))}");
-        // Il comando di UI Automation su una finestra di messaggio che non è in primo piano a volte
-        // viene rifiutato (errori diversi da una corsa all'altra): le si manda direttamente il
-        // comando del pulsante (WM_COMMAND con il suo identificativo), quello che riceverebbe da un
-        // clic, senza portarla in primo piano
+                     ?? throw new InvalidOperationException($"In the message box «{text}» there is no button {string.Join("/", buttonIds)}; " +
+                                                            $"there are: {string.Join(", ", buttons.Select(b => $"{b.Current.AutomationId}=«{b.Current.Name}»"))}");
+        // The UI Automation command on a message box that is not in the foreground is sometimes
+        // refused (different errors from one run to the next): it is sent the button's
+        // command directly (WM_COMMAND with its identifier), the one it would receive from a
+        // click, without bringing it to the foreground
         int id = int.Parse(button.Current.AutomationId, System.Globalization.CultureInfo.InvariantCulture);
         PostMessage(new IntPtr(box.Current.NativeWindowHandle), WmCommand, id, button.Current.NativeWindowHandle);
-        Wait.For(() => MessageBox() == null, TimeSpan.FromSeconds(5), () => "la finestra di messaggio non si è chiusa");
+        Wait.For(() => MessageBox() == null, TimeSpan.FromSeconds(5), () => "the message box did not close");
         return text;
     }
 
-    // ------------------------------------------------------------------ barra di stato e flussi
+    // ------------------------------------------------------------------ status bar and streams
 
     [GeneratedRegex(@"(\d+)/(\d+) stream")]
     private static partial Regex StreamCounter();
 
-    /// <summary>Il contatore dei flussi nella barra di stato («connessi/a video»), o null se non c'è.</summary>
+    /// <summary>The stream counter in the status bar ("connected/on screen"), or null if it is not there.</summary>
     public (int Connected, int Shown)? StreamCount()
     {
         var m = StreamCounter().Match(Text("ConnectionInfo"));
@@ -311,19 +311,19 @@ public sealed partial class AppSession : IDisposable
                             int.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture)) : null;
     }
 
-    /// <summary>Aspetta che la barra di stato dica «n/n stream».</summary>
+    /// <summary>Waits until the status bar says "n/n stream".</summary>
     public void WaitForStreams(int expected, TimeSpan? timeout = null)
     {
         Wait.For(() => StreamCount() is var (c, s) && c == expected && s == expected, timeout ?? TimeSpan.FromSeconds(20),
-            () => $"la barra di stato dice «{Text("ConnectionInfo")}», attesi {expected}/{expected} flussi");
-        Note($"barra di stato: {Text("ConnectionInfo")}");
+            () => $"the status bar says «{Text("ConnectionInfo")}», expected {expected}/{expected} streams");
+        Note($"status bar: {Text("ConnectionInfo")}");
     }
 
-    /// <summary>I nomi delle telecamere nei riquadri a video.</summary>
+    /// <summary>The camera names in the tiles on screen.</summary>
     public List<string> TileNames() =>
         FindAll("CameraNameText").Where(e => e.IsShown()).Select(e => e.Current.Name).Order(StringComparer.Ordinal).ToList();
 
-    // ------------------------------------------------------------------ tasti
+    // ------------------------------------------------------------------ keys
 
     private const uint WmKeyDown = 0x0100;
     private const uint WmKeyUp = 0x0101;
@@ -335,22 +335,22 @@ public sealed partial class AppSession : IDisposable
     private static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
 
     /// <summary>
-    /// Manda un tasto alla finestra principale come messaggio di Windows, senza portarla in primo
-    /// piano: non arriva ad altri programmi anche se l'utente sta scrivendo altrove.
+    /// Sends a key to the main window as a Windows message, without bringing it to the
+    /// foreground: it does not reach other programs even if the user is typing elsewhere.
     /// </summary>
     public void PressKey(int virtualKey)
     {
-        var window = MainWindow ?? throw new InvalidOperationException("Finestra principale assente");
+        var window = MainWindow ?? throw new InvalidOperationException("Main window missing");
         var hwnd = new IntPtr(window.Current.NativeWindowHandle);
         PostMessage(hwnd, WmKeyDown, virtualKey, 1);
         PostMessage(hwnd, WmKeyUp, virtualKey, unchecked((int)0xC0000001));
     }
 
-    // ------------------------------------------------------------------ chiusura e verifica
+    // ------------------------------------------------------------------ exit and verification
 
     /// <summary>
-    /// Chiude il programma come l'utente (chiusura della finestra) e controlla che abbia lasciato
-    /// tutto in ordine. <paramref name="tolerated"/>: righe d'errore del registro attese dalla prova.
+    /// Closes the program as the user does (closing the window) and checks that it left
+    /// everything in order. <paramref name="tolerated"/>: error lines of the log expected by the test.
     /// </summary>
     public void CloseAndVerify(params Regex[] tolerated)
     {
@@ -361,14 +361,14 @@ public sealed partial class AppSession : IDisposable
     }
 
     /// <summary>
-    /// Il programma si è chiuso da solo (per esempio la chiusura programmata): aspetta l'uscita e fa
-    /// gli stessi controlli di <see cref="CloseAndVerify"/>.
+    /// The program exited by itself (for example the scheduled exit): waits for the exit and makes
+    /// the same checks as <see cref="CloseAndVerify"/>.
     /// </summary>
     public void VerifyExitedByItself(TimeSpan timeout, params Regex[] tolerated)
     {
         var problems = new List<string>();
         if (!Process.WaitForExit(timeout))
-            problems.Add($"il programma non si è chiuso da solo entro {timeout.TotalSeconds:0} s");
+            problems.Add($"the program did not exit by itself within {timeout.TotalSeconds:0} s");
         problems.AddRange(Close());
         problems.AddRange(Verify(tolerated));
         _verified = true;
@@ -384,29 +384,29 @@ public sealed partial class AppSession : IDisposable
         if (!Process.HasExited)
         {
             var clock = Stopwatch.StartNew();
-            Note($"finestre del processo alla chiusura: {DescribeWindows()}");
-            problems.AddRange(StrayVideoWindows().Select(w => $"finestra video di LibVLC fuori dai riquadri: {w}"));
-            // Come la X della finestra: WM_CLOSE alla finestra principale. Process.CloseMainWindow
-            // sceglie da sé la finestra e può prenderne un'altra del processo (un menu a comparsa)
+            Note($"windows of the process at exit: {DescribeWindows()}");
+            problems.AddRange(StrayVideoWindows().Select(w => $"LibVLC video window outside the tiles: {w}"));
+            // Like the window's X: WM_CLOSE to the main window. Process.CloseMainWindow
+            // picks the window by itself and can take another one of the process (a pop-up menu)
             var main = MainWindow;
             if (main != null) PostMessage(new IntPtr(main.Current.NativeWindowHandle), WmClose, 0, 0);
             else Process.CloseMainWindow();
             if (Process.WaitForExit(CloseTimeout))
             {
-                Note($"programma chiuso in {clock.Elapsed.TotalSeconds:F1} s (codice {Process.ExitCode})");
+                Note($"program closed in {clock.Elapsed.TotalSeconds:F1} s (code {Process.ExitCode})");
             }
             else
             {
-                problems.Add($"il programma non si è chiuso entro {CloseTimeout.TotalSeconds:0} s: terminato a forza");
+                problems.Add($"the program did not close within {CloseTimeout.TotalSeconds:0} s: killed");
                 Process.Kill(entireProcessTree: true);
                 Process.WaitForExit(5000);
             }
         }
         if (Process.HasExited && Process.ExitCode != 0)
-            problems.Add($"codice di uscita {Process.ExitCode}");
+            problems.Add($"exit code {Process.ExitCode}");
 
         if (Recorder != null && !Recorder.WaitForAllClosed(TimeSpan.FromSeconds(5)))
-            problems.Add($"dopo la chiusura restano {Recorder.Rtsp.OpenConnections} collegamenti RTSP e {Recorder.Rtsp.OpenSessions} sessioni");
+            problems.Add($"after the exit {Recorder.Rtsp.OpenConnections} RTSP connections and {Recorder.Rtsp.OpenSessions} sessions remain");
         return problems;
     }
 
@@ -423,40 +423,40 @@ public sealed partial class AppSession : IDisposable
         {
             var rtsp = Recorder.Rtsp;
             if (rtsp.SessionsWithoutTeardown > 0)
-                problems.Add($"{rtsp.SessionsWithoutTeardown} sessioni RTSP chiuse senza TEARDOWN");
-            problems.AddRange(Recorder.Web.Violations.Select(v => $"interfaccia web: {v}"));
-            // Riproduzione veloce: dopo il TEARDOWN il client deve leggere finché il registratore
-            // tace, poi chiudere. Un RESET su quello vero può far perdere il TEARDOWN
+                problems.Add($"{rtsp.SessionsWithoutTeardown} RTSP sessions closed without TEARDOWN");
+            problems.AddRange(Recorder.Web.Violations.Select(v => $"web interface: {v}"));
+            // Fast playback: after the TEARDOWN the client must read until the recorder
+            // goes silent, then close. A RESET on the real one can make the TEARDOWN get lost
             problems.AddRange(rtsp.Playbacks.Where(p => p.End is FakePlaybackEnd.ResetAfterTeardown or FakePlaybackEnd.LeftOpenAfterTeardown)
-                .Select(p => $"riproduzione chiusa male: {p}"));
-            foreach (var playback in rtsp.Playbacks) Note($"riproduzione: {playback}");
-            Note($"finto registratore: {string.Join(", ", rtsp.Counts.OrderBy(k => k.Key, StringComparer.Ordinal).Select(k => $"{k.Key}={k.Value}"))}; " +
-                 $"accessi web {Recorder.Web.Logins}");
+                .Select(p => $"playback closed badly: {p}"));
+            foreach (var playback in rtsp.Playbacks) Note($"playback: {playback}");
+            Note($"fake recorder: {string.Join(", ", rtsp.Counts.OrderBy(k => k.Key, StringComparer.Ordinal).Select(k => $"{k.Key}={k.Value}"))}; " +
+                 $"web logins {Recorder.Web.Logins}");
         }
 
         var lines = Log.Lines();
-        problems.AddRange(lines.Where(l => BindingLine().IsMatch(l)).Select(l => $"collegamento ai dati: {l}"));
-        problems.AddRange(lines.Where(l => ErrorLine().IsMatch(l) && !tolerated.Any(t => t.IsMatch(l))).Select(l => $"errore nel registro: {l}"));
+        problems.AddRange(lines.Where(l => BindingLine().IsMatch(l)).Select(l => $"data binding: {l}"));
+        problems.AddRange(lines.Where(l => ErrorLine().IsMatch(l) && !tolerated.Any(t => t.IsMatch(l))).Select(l => $"error in the log: {l}"));
         return problems;
     }
 
     private void Report(List<string> problems)
     {
         if (problems.Count == 0) return;
-        var text = new StringBuilder("Il programma non ha lasciato tutto in ordine:").AppendLine();
+        var text = new StringBuilder("The program did not leave everything in order:").AppendLine();
         foreach (var p in problems) text.Append("  - ").AppendLine(p);
         Assert.Fail(text.Append(Diagnostics()).ToString());
     }
 
-    /// <summary>Registro del programma e del finto registratore, da allegare a un esito negativo.</summary>
+    /// <summary>Log of the program and of the fake recorder, to attach to a failed outcome.</summary>
     public string Diagnostics()
     {
         var text = new StringBuilder();
-        text.AppendLine().AppendLine("--- registro del programma (ultime righe)").AppendLine(Log?.Tail() ?? "");
+        text.AppendLine().AppendLine("--- program log (last lines)").AppendLine(Log?.Tail() ?? "");
         if (Recorder != null)
         {
             var fake = Recorder.Transcript().Split(Environment.NewLine);
-            text.AppendLine("--- finto registratore (ultime righe)").AppendLine(string.Join(Environment.NewLine, fake.TakeLast(60)));
+            text.AppendLine("--- fake recorder (last lines)").AppendLine(string.Join(Environment.NewLine, fake.TakeLast(60)));
         }
         return text.ToString();
     }
@@ -473,7 +473,7 @@ public sealed partial class AppSession : IDisposable
         {
             if (Process != null)
             {
-                // Una prova fallita a metà: si chiude comunque, senza aggiungere altri errori
+                // A test that failed halfway: it closes anyway, without adding further errors
                 if (!_closed) Close();
                 if (!Process.HasExited)
                 {

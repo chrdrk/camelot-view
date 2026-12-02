@@ -9,17 +9,17 @@ using System.Text.RegularExpressions;
 
 namespace CamelotView.UiTests.Fakes;
 
-/// <summary>Dimensioni e distanza fra due fotogrammi chiave di un flusso sintetico.</summary>
+/// <summary>Size and distance between two key frames of a synthetic stream.</summary>
 public sealed record StreamSpec(int Width, int Height, int Gop);
 
 /// <summary>
-/// La parte RTSP del finto registratore, in ascolto solo su 127.0.0.1. Indirizzi come i
-/// registratori antsvision: /chNN.264 (principale) e /chNN_sub.264 (secondario); traccia video
-/// trackID=0 e traccia metadata ONVIF «?ctype=app106». Autenticazione Basic. Video H.264 sintetico
-/// e decodificabile (<see cref="H264Synth"/>) su RTP interleaved nello stesso collegamento.
-/// Le registrazioni (/recording e /recording_comb) stanno in FakeRtspServer.Playback.cs.
-/// Conta le sessioni avviate e quelle chiuse con o senza TEARDOWN: è da qui che le prove sanno se
-/// il programma ha lasciato sessioni appese.
+/// The RTSP part of the fake recorder, listening on 127.0.0.1 only. Addresses like the
+/// antsvision recorders: /chNN.264 (main) and /chNN_sub.264 (sub); video track
+/// trackID=0 and ONVIF metadata track "?ctype=app106". Basic authentication. Synthetic, decodable
+/// H.264 video (<see cref="H264Synth"/>) over RTP interleaved on the same connection.
+/// The recordings (/recording and /recording_comb) are in FakeRtspServer.Playback.cs.
+/// It counts the sessions started and those closed with or without TEARDOWN: this is where the tests learn whether
+/// the program left sessions hanging.
 /// </summary>
 public sealed partial class FakeRtspServer : IDisposable
 {
@@ -49,32 +49,32 @@ public sealed partial class FakeRtspServer : IDisposable
 
     public int Port { get; }
 
-    /// <summary>Canali serviti (da 1); gli altri rispondono 404.</summary>
+    /// <summary>Channels served (from 1); the others answer 404.</summary>
     public int Channels { get; set; }
 
     public int Fps { get; init; } = 25;
     public StreamSpec Main { get; init; } = new(640, 360, 25);
     public StreamSpec Sub { get; init; } = new(320, 180, 25);
 
-    /// <summary>Richieste ricevute per metodo, più «401», «404», «senza TEARDOWN».</summary>
+    /// <summary>Requests received per method, plus "401", "404", "senza TEARDOWN" (without TEARDOWN).</summary>
     public ConcurrentDictionary<string, int> Counts { get; } = new();
 
     public int OpenConnections => Volatile.Read(ref _openConnections);
 
-    /// <summary>Sessioni in riproduzione (dopo PLAY, prima di TEARDOWN o della chiusura del collegamento).</summary>
+    /// <summary>Sessions playing (after PLAY, before TEARDOWN or the closing of the connection).</summary>
     public int OpenSessions => Volatile.Read(ref _openSessions);
 
-    /// <summary>Sessioni in riproduzione finite perché il collegamento si è chiuso, senza TEARDOWN.</summary>
+    /// <summary>Playing sessions that ended because the connection closed, without TEARDOWN.</summary>
     public int SessionsWithoutTeardown => Volatile.Read(ref _sessionsWithoutTeardown);
 
     public int Count(string key) => Counts.GetValueOrDefault(key);
 
-    /// <summary>Le sessioni video avviate finora, in ordine: canale e flusso (secondario o no).</summary>
+    /// <summary>The video sessions started so far, in order: channel and stream (sub or not).</summary>
     public IReadOnlyList<(int Channel, bool Sub)> VideoPlays => [.. _videoPlays];
 
     /// <summary>
-    /// Movimento su un canale: finché è acceso, chi ha la traccia metadata di quel canale riceve un
-    /// evento «State=true» al secondo. Come i dispositivi veri, la fine non viene mai annunciata.
+    /// Motion on a channel: while it is on, whoever has the metadata track of that channel receives one
+    /// "State=true" event per second. Like the real devices, the end is never announced.
     /// </summary>
     public void SetMotion(int channel, bool active) => _motion[channel] = active;
 
@@ -96,7 +96,7 @@ public sealed partial class FakeRtspServer : IDisposable
         public CancellationTokenSource? Playing;
         public Task? PlayTask;
 
-        /// <summary>Riproduzione di una registrazione (null per il dal vivo).</summary>
+        /// <summary>Playback of a recording (null for the live view).</summary>
         public FakePlayback? Playback;
     }
 
@@ -113,22 +113,22 @@ public sealed partial class FakeRtspServer : IDisposable
         }
         catch (Exception ex) when (ex is OperationCanceledException or SocketException or ObjectDisposedException)
         {
-            // Arresto del finto registratore
+            // Shutdown of the fake recorder
         }
     }
 
     private async Task ServeAsync(TcpClient client, int id)
     {
         Interlocked.Increment(ref _openConnections);
-        _log($"rtsp{id}: aperto (collegamenti aperti {OpenConnections})");
+        _log($"rtsp{id}: opened (open connections {OpenConnections})");
         using var owned = client;
         var stream = client.GetStream();
         var writer = new Writer(stream);
-        // Letture a blocchi: quando il client chiude con dati non letti arriva un RST subito dopo
-        // il TEARDOWN, e i byte non ancora letti dal socket andrebbero persi
+        // Block reads: when the client closes with unread data an RST arrives right after
+        // the TEARDOWN, and the bytes not yet read from the socket would be lost
         var reader = new BufferedStream(stream, 65536);
         Session? session = null;
-        string reason = "chiuso dal client";
+        string reason = "closed by the client";
         try
         {
             while (!_cts.IsCancellationRequested)
@@ -138,11 +138,11 @@ public sealed partial class FakeRtspServer : IDisposable
                 session = await HandleAsync(request.Value, session, writer, id);
                 if (session is { Id: "closed" })
                 {
-                    // Riproduzione veloce: il collegamento resta aperto finché lo chiude il client,
-                    // per vedere se ha letto fino in fondo (vedi AwaitCloseAfterTeardownAsync)
+                    // Fast playback: the connection stays open until the client closes it,
+                    // to see whether it read to the end (see AwaitCloseAfterTeardownAsync)
                     reason = session.Playback is { Fast: true } fast
                         ? await AwaitCloseAfterTeardownAsync(reader, fast)
-                        : "dopo il TEARDOWN";
+                        : "after the TEARDOWN";
                     session = null;
                     break;
                 }
@@ -150,13 +150,13 @@ public sealed partial class FakeRtspServer : IDisposable
         }
         catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException or ObjectDisposedException)
         {
-            reason = $"interrotto ({ex.GetType().Name})";
+            reason = $"interrupted ({ex.GetType().Name})";
         }
         finally
         {
             if (session?.Playing != null)
             {
-                _log($"rtsp{id}: ATTENZIONE sessione CH{session.Channel} chiusa senza TEARDOWN");
+                _log($"rtsp{id}: WARNING session CH{session.Channel} closed without TEARDOWN");
                 Interlocked.Increment(ref _sessionsWithoutTeardown);
                 CountKey("senza TEARDOWN");
                 session.Playback?.Ended(FakePlaybackEnd.ClosedWithoutTeardown);
@@ -164,14 +164,14 @@ public sealed partial class FakeRtspServer : IDisposable
             }
             else if (session?.Playback is { End: FakePlaybackEnd.Open } neverPlayed)
             {
-                neverPlayed.Ended(FakePlaybackEnd.ClosedWithoutTeardown);   // preparata (SETUP) e mai avviata
+                neverPlayed.Ended(FakePlaybackEnd.ClosedWithoutTeardown);   // prepared (SETUP) and never started
             }
             Interlocked.Decrement(ref _openConnections);
-            _log($"rtsp{id}: {reason} (collegamenti aperti {OpenConnections})");
+            _log($"rtsp{id}: {reason} (open connections {OpenConnections})");
         }
     }
 
-    /// <summary>Risponde a una richiesta. Ritorna la sessione del collegamento; Id «closed» dopo un TEARDOWN.</summary>
+    /// <summary>Answers a request. Returns the session of the connection; Id "closed" after a TEARDOWN.</summary>
     private async Task<Session?> HandleAsync((string Method, string Url, Dictionary<string, string> Headers) request, Session? session, Writer writer, int id)
     {
         var (method, url, headers) = request;
@@ -198,7 +198,7 @@ public sealed partial class FakeRtspServer : IDisposable
             : await HandleLiveAsync(method, url, path, headers, session, writer, id, cseq);
     }
 
-    /// <summary>Le richieste di una sessione dal vivo (/chNN.264, /chNN_sub.264).</summary>
+    /// <summary>The requests of a live session (/chNN.264, /chNN_sub.264).</summary>
     private async Task<Session?> HandleLiveAsync(string method, string url, string path, Dictionary<string, string> headers, Session? session, Writer writer, int id, string cseq)
     {
         var m = LivePath().Match(path);
@@ -219,18 +219,18 @@ public sealed partial class FakeRtspServer : IDisposable
                 await PlayAsync(session, cseq, writer, id);
                 return session;
             case "TEARDOWN":
-                // Contato subito: LibVLC chiude il collegamento senza aspettare la risposta
+                // Counted at once: LibVLC closes the connection without waiting for the answer
                 CountKey("TEARDOWN ricevuti");
                 await StopPlayingAsync(session, id);
                 await writer.RespondAsync(200, "OK", cseq, session != null ? $"Session: {session.Id}\r\n" : "");
                 return new Session { Id = "closed" };
-            default: // GET_PARAMETER, SET_PARAMETER: tengono viva la sessione
+            default: // GET_PARAMETER, SET_PARAMETER: keep the session alive
                 await writer.RespondAsync(200, "OK", cseq, session != null ? $"Session: {session.Id}\r\n" : "");
                 return session;
         }
     }
 
-    /// <summary>Credenziali sbagliate (401) o canale inesistente (404); null se la richiesta va servita.</summary>
+    /// <summary>Wrong credentials (401) or nonexistent channel (404); null if the request is to be served.</summary>
     private (int Status, string Reason, string Headers)? Refusal(string method, string path, Dictionary<string, string> headers)
     {
         if (headers.GetValueOrDefault("authorization") != _expectedAuth)
@@ -273,8 +273,8 @@ public sealed partial class FakeRtspServer : IDisposable
         session.Playing = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
         Interlocked.Increment(ref _openSessions);
         if (session.VideoRtp != null) _videoPlays.Enqueue((session.Channel, session.SubStream));
-        _log($"rtsp{id}: PLAY CH{session.Channel}{(session.SubStream ? " sub" : "")} video={(session.VideoRtp != null ? "sì" : "no")} " +
-             $"metadata={(session.MetaRtp != null ? "sì" : "no")} (sessioni in riproduzione {OpenSessions})");
+        _log($"rtsp{id}: PLAY CH{session.Channel}{(session.SubStream ? " sub" : "")} video={(session.VideoRtp != null ? "yes" : "no")} " +
+             $"metadata={(session.MetaRtp != null ? "yes" : "no")} (sessions playing {OpenSessions})");
         var token = session.Playing.Token;
         session.PlayTask = Task.Run(() => StreamAsync(session, writer, token));
     }
@@ -286,13 +286,13 @@ public sealed partial class FakeRtspServer : IDisposable
         if (s.PlayTask != null)
         {
             try { await s.PlayTask; }
-            catch (OperationCanceledException) { /* fine voluta */ }
+            catch (OperationCanceledException) { /* intended end */ }
         }
         s.Playing.Dispose();
         s.Playing = null;
         Interlocked.Decrement(ref _openSessions);
         if (s.Playback != null) PlaybackStopped(s.Playback);
-        _log($"rtsp{id}: fine riproduzione CH{s.Channel} (sessioni in riproduzione {OpenSessions})");
+        _log($"rtsp{id}: end of playback CH{s.Channel} (sessions playing {OpenSessions})");
     }
 
     private string Sdp(H264Synth s)
@@ -306,7 +306,7 @@ public sealed partial class FakeRtspServer : IDisposable
                "m=application 0 RTP/AVP 106\r\na=rtpmap:106 vnd.onvif.metadata/90000\r\na=control:?ctype=app106\r\n";
     }
 
-    /// <summary>Invia i fotogrammi al ritmo giusto e, se il canale ha movimento, un evento al secondo.</summary>
+    /// <summary>Sends the frames at the right pace and, if the channel has motion, one event per second.</summary>
     private async Task StreamAsync(Session s, Writer writer, CancellationToken token)
     {
         var spec = s.SubStream ? Sub : Main;
@@ -328,9 +328,9 @@ public sealed partial class FakeRtspServer : IDisposable
                 {
                     bool idr = frame % Math.Max(1, spec.Gop) == 0;
                     if (idr) lastIdr = frame;
-                    // Fotogrammi P con una riga ritrasmessa: i byte si distribuiscono su tutti i
-                    // fotogrammi come in un flusso vero (con tutto nel fotogramma chiave la «Prova
-                    // prestazioni» vede secondi quasi vuoti)
+                    // P frames with one row retransmitted: the bytes spread over all the
+                    // frames as in a real stream (with everything in the key frame the "Performance
+                    // test" sees almost empty seconds)
                     var nals = idr ? synth.IdrFrame(frame, idrCount++)
                                    : synth.RefreshFrame(frame % spec.Gop, lastIdr, frame % spec.Gop - 1);
                     for (int i = 0; i < nals.Count; i++)
@@ -355,7 +355,7 @@ public sealed partial class FakeRtspServer : IDisposable
         }
         catch (Exception ex) when (ex is IOException or SocketException or ObjectDisposedException)
         {
-            // Collegamento chiuso dal client
+            // Connection closed by the client
         }
     }
 
@@ -366,7 +366,7 @@ public sealed partial class FakeRtspServer : IDisposable
         "<tt:Source><tt:SimpleItem Name=\"Source\" Value=\"VideoSource_1\"/></tt:Source>" +
         "<tt:Data><tt:SimpleItem Name=\"State\" Value=\"true\"/></tt:Data></tt:Message></wsnt:Message></wsnt:NotificationMessage></tt:Event></tt:MetadataStream>";
 
-    /// <summary>RFC 6184: unità NAL singola se ci sta, altrimenti frammenti FU-A.</summary>
+    /// <summary>RFC 6184: single NAL unit if it fits, otherwise FU-A fragments.</summary>
     private static IEnumerable<(byte[] Data, bool Last)> Packetize(byte[] nal, int max)
     {
         if (nal.Length <= max)
@@ -424,8 +424,8 @@ public sealed partial class FakeRtspServer : IDisposable
     }
 
     /// <summary>
-    /// Legge una richiesta RTSP. Il client può mandare sullo stesso collegamento pacchetti
-    /// interleaved («$», canale, lunghezza: i rapporti RTCP di LibVLC): vengono saltati.
+    /// Reads an RTSP request. The client can send interleaved packets on the same connection
+    /// ("$", channel, length: LibVLC's RTCP reports): they are skipped.
     /// </summary>
     private static async Task<(string Method, string Url, Dictionary<string, string> Headers)?> ReadRequestAsync(Stream stream, CancellationToken token)
     {
@@ -477,7 +477,7 @@ public sealed partial class FakeRtspServer : IDisposable
         }
         catch (AggregateException)
         {
-            // Collegamenti interrotti dall'arresto: niente da fare
+            // Connections interrupted by the shutdown: nothing to do
         }
         _cts.Dispose();
     }

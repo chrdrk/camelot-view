@@ -3,7 +3,7 @@ using Xunit.Abstractions;
 
 namespace CamelotView.UiTests;
 
-/// <summary>Il passaggio fra le viste: uscendo dal vivo i flussi si chiudono, tornando ripartono tutti.</summary>
+/// <summary>Switching between views: leaving the live view the streams close, coming back they all restart.</summary>
 public sealed class NavigationTests(ITestOutputHelper output)
 {
     private const int VkF1 = 0x70;
@@ -13,7 +13,7 @@ public sealed class NavigationTests(ITestOutputHelper output)
     private const int VkF5 = 0x74;
 
     [UiFact]
-    public void Live_Registrazioni_Dispositivo_Impostazioni_e_ritorno_con_i_pulsanti()
+    public void Live_Recordings_Device_Settings_and_back_with_the_buttons()
     {
         using var recorder = new FakeRecorder();
         using var app = AppSession.Start(output, recorder, TestConfig.For(recorder));
@@ -21,14 +21,14 @@ public sealed class NavigationTests(ITestOutputHelper output)
         app.WaitForStreams(4);
 
         GoTo(app, "NavRecordings", "TodayButton");
-        // Le altre viste non hanno bisogno dei flussi: tutte le sessioni (video e movimento) chiuse con il TEARDOWN
-        Wait.For(() => recorder.Rtsp.OpenSessions == 0, TimeSpan.FromSeconds(10), () => $"sessioni ancora aperte: {recorder.Rtsp.OpenSessions}");
+        // The other views do not need the streams: all the sessions (video and motion) closed with the TEARDOWN
+        Wait.For(() => recorder.Rtsp.OpenSessions == 0, TimeSpan.FromSeconds(10), () => $"sessions still open: {recorder.Rtsp.OpenSessions}");
         Assert.Equal(0, recorder.Rtsp.SessionsWithoutTeardown);
         Assert.False(app.IsShown("LayoutGridButton"));
 
         GoTo(app, "NavDevice", "GlobalStatusText");
         Wait.For(() => app.Text("GlobalStatusText").StartsWith("Aggiornato", StringComparison.Ordinal), TimeSpan.FromSeconds(20),
-            () => $"pagina Dispositivo: «{app.Text("GlobalStatusText")}»");
+            () => $"Device page: «{app.Text("GlobalStatusText")}»");
 
         GoTo(app, "NavSettings", "SaveButton");
 
@@ -43,7 +43,7 @@ public sealed class NavigationTests(ITestOutputHelper output)
     }
 
     [UiFact]
-    public void I_tasti_F1_F5_cambiano_vista_anche_con_la_finestra_in_secondo_piano()
+    public void The_F1_F5_keys_change_view_even_with_the_window_in_the_background()
     {
         using var recorder = new FakeRecorder();
         using var app = AppSession.Start(output, recorder, TestConfig.For(recorder));
@@ -63,15 +63,15 @@ public sealed class NavigationTests(ITestOutputHelper output)
     private static void GoTo(AppSession app, string navId, string controlOfTheView)
     {
         app.Find(navId).Select();
-        Wait.For(() => app.IsShown(controlOfTheView), TimeSpan.FromSeconds(10), () => $"dopo {navId} il controllo «{controlOfTheView}» non è a video");
+        Wait.For(() => app.IsShown(controlOfTheView), TimeSpan.FromSeconds(10), () => $"after {navId} the control «{controlOfTheView}» is not on screen");
         Assert.True(app.Find(navId).IsSelected());
-        app.Note($"vista {navId}");
+        app.Note($"view {navId}");
     }
 
     private static void PressAndExpect(AppSession app, int key, string navId)
     {
         app.PressKey(key);
-        Wait.For(() => app.Find(navId).IsSelected(), TimeSpan.FromSeconds(5), () => $"il tasto 0x{key:X2} non ha portato a {navId}");
-        app.Note($"tasto 0x{key:X2}: {navId}");
+        Wait.For(() => app.Find(navId).IsSelected(), TimeSpan.FromSeconds(5), () => $"the key 0x{key:X2} did not lead to {navId}");
+        app.Note($"key 0x{key:X2}: {navId}");
     }
 }

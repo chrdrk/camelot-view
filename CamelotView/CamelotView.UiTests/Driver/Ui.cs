@@ -3,9 +3,9 @@ using System.Windows.Automation;
 namespace CamelotView.UiTests;
 
 /// <summary>
-/// Comandi di UI Automation sui controlli del programma. Usano i «pattern» di UI Automation
-/// (premere, selezionare, spuntare, scrivere), che non richiedono il fuoco né spostano il mouse:
-/// le prove non disturbano chi sta usando il PC.
+/// UI Automation commands on the program's controls. They use the UI Automation "patterns"
+/// (press, select, check, type), which need no focus and do not move the mouse:
+/// the tests do not disturb whoever is using the PC.
 /// </summary>
 public static class Ui
 {
@@ -24,7 +24,7 @@ public static class Ui
     public static bool IsOn(this AutomationElement e) =>
         ((TogglePattern)e.GetCurrentPattern(TogglePattern.Pattern)).Current.ToggleState == ToggleState.On;
 
-    /// <summary>Porta la casella nello stato voluto (spuntata o no).</summary>
+    /// <summary>Brings the check box to the wanted state (checked or not).</summary>
     public static void SetChecked(this AutomationElement e, bool on)
     {
         if (e.IsOn() != on) e.Toggle();
@@ -33,7 +33,7 @@ public static class Ui
     public static void SetValue(this AutomationElement e, string value) =>
         ((ValuePattern)e.GetCurrentPattern(ValuePattern.Pattern)).SetValue(value);
 
-    /// <summary>Il testo di un campo (ValuePattern) o, per un testo fisso, il suo nome.</summary>
+    /// <summary>The text of a field (ValuePattern) or, for a static text, its name.</summary>
     public static string Value(this AutomationElement e) =>
         e.TryGetCurrentPattern(ValuePattern.Pattern, out var p) ? ((ValuePattern)p).Current.Value : e.Current.Name;
 
@@ -42,8 +42,8 @@ public static class Ui
     public static bool IsEnabled(this AutomationElement e) => e.Current.IsEnabled;
 
     /// <summary>
-    /// Vero se il controllo occupa spazio a video. Un controllo nascosto (Collapsed) ha dimensioni
-    /// nulle; uno solo fuori dalla parte visibile di una lista scorrevole no, e conta come mostrato.
+    /// True if the control takes up space on screen. A hidden control (Collapsed) has zero
+    /// size; one that is merely outside the visible part of a scrolling list does not, and counts as shown.
     /// </summary>
     public static bool IsShown(this AutomationElement? e)
     {
@@ -72,7 +72,7 @@ public static class Ui
     public static List<AutomationElement> FindAllOfType(this AutomationElement root, ControlType type) =>
         [.. root.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, type)).Cast<AutomationElement>()];
 
-    /// <summary>L'elemento selezionato di una casella a elenco, letto senza aprirla quando si può.</summary>
+    /// <summary>The selected item of a combo box, read without opening it when possible.</summary>
     public static string SelectedText(this AutomationElement combo)
     {
         if (combo.TryGetCurrentPattern(SelectionPattern.Pattern, out var p))
@@ -83,7 +83,7 @@ public static class Ui
         return combo.TryGetCurrentPattern(ValuePattern.Pattern, out var v) ? ((ValuePattern)v).Current.Value : string.Empty;
     }
 
-    /// <summary>Gli elementi di una casella a elenco: la apre, li legge e la richiude.</summary>
+    /// <summary>The items of a combo box: it opens it, reads them and closes it again.</summary>
     public static List<string> ComboItems(this AutomationElement combo)
     {
         var expand = (ExpandCollapsePattern)combo.GetCurrentPattern(ExpandCollapsePattern.Pattern);
@@ -103,7 +103,7 @@ public static class Ui
         }
     }
 
-    /// <summary>Sceglie un elemento di una casella a elenco per nome: la apre, lo seleziona, la richiude.</summary>
+    /// <summary>Chooses an item of a combo box by name: it opens it, selects it, closes it again.</summary>
     public static void ChooseComboItem(this AutomationElement combo, string itemName)
     {
         var expand = (ExpandCollapsePattern)combo.GetCurrentPattern(ExpandCollapsePattern.Pattern);
@@ -111,7 +111,7 @@ public static class Ui
         try
         {
             var item = Wait.ForValue(() => combo.FindByName(itemName, ControlType.ListItem), TimeSpan.FromSeconds(3));
-            Assert.True(item != null, $"Nella casella «{combo.Current.AutomationId}» non c'è l'elemento «{itemName}»");
+            Assert.True(item != null, $"The combo box «{combo.Current.AutomationId}» has no item «{itemName}»");
             item.Select();
         }
         finally

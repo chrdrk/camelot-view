@@ -9,25 +9,25 @@ using System.Text.RegularExpressions;
 namespace CamelotView.UiTests.Fakes;
 
 /// <summary>
-/// La riproduzione delle registrazioni nel finto registratore, come i registratori antsvision
-/// (<c>docs/PROTOCOL.md</c>, «Riproduzione delle registrazioni via RTSP»):
+/// Playback of recordings in the fake recorder, like the antsvision recorders
+/// (<c>docs/PROTOCOL.md</c>, "Playback of recordings via RTSP"):
 /// <list type="bullet">
-/// <item><c>/recording?…</c>: H.264 su RTP (tipo 96) a tempo reale, durata dichiarata nell'SDP
-/// (<c>a=range:npt=0-…</c>), salto con <c>PLAY Range: npt=…-</c>, pausa con PAUSE.</item>
-/// <item><c>/recording_comb?…</c>: lo stesso video nel contenitore AntsComb (tipo 110, estensione
-/// C4DB, record di 36 byte), mandato alla velocità a cui il client legge (il ritmo lo dà il TCP),
-/// dal fotogramma chiave che precede l'inizio a mezzo secondo oltre la fine, poi silenzio.
-/// <c>Scale</c>/<c>Speed</c> vengono ignorati come sul dispositivo vero. Dopo il TEARDOWN manda
-/// ancora qualche pacchetto e tiene aperto il collegamento finché il client lo chiude: un client
-/// che chiude senza aver letto fino al silenzio produce un RESET, che viene contato
+/// <item><c>/recording?…</c>: H.264 over RTP (type 96) in real time, duration declared in the SDP
+/// (<c>a=range:npt=0-…</c>), seek with <c>PLAY Range: npt=…-</c>, pause with PAUSE.</item>
+/// <item><c>/recording_comb?…</c>: the same video in the AntsComb container (type 110, extension
+/// C4DB, 36-byte records), sent at the speed at which the client reads (TCP sets the pace),
+/// from the key frame that precedes the start to half a second past the end, then silence.
+/// <c>Scale</c>/<c>Speed</c> are ignored as on the real device. After the TEARDOWN it still sends
+/// a few packets and keeps the connection open until the client closes it: a client
+/// that closes without having read up to the silence produces a RESET, which is counted
 /// (<see cref="FakePlaybackEnd.ResetAfterTeardown"/>).</item>
 /// </list>
-/// Il video è quello sintetico di <see cref="H264Synth"/>, con il numero del fotogramma dalla
-/// mezzanotte: un fotogramma ha sempre lo stesso contenuto, da qualunque punto si parta.
+/// The video is the synthetic one of <see cref="H264Synth"/>, with the frame number counted from
+/// midnight: a frame always has the same content, from whatever point playback starts.
 /// </summary>
 public sealed partial class FakeRtspServer
 {
-    /// <summary>Byte di registrazione per pacchetto nel formato veloce (il vero arriva fino a 32.768).</summary>
+    /// <summary>Recording bytes per packet in the fast format (the real one goes up to 32,768).</summary>
     private const int CombChunk = 32000;
 
     private readonly Stopwatch _uptime = Stopwatch.StartNew();
@@ -35,23 +35,23 @@ public sealed partial class FakeRtspServer
     private int _activePlaybacks;
     private int _peakPlaybacks;
 
-    /// <summary>Le sessioni di riproduzione, nell'ordine in cui sono state preparate (SETUP).</summary>
+    /// <summary>The playback sessions, in the order in which they were prepared (SETUP).</summary>
     public IReadOnlyList<FakePlayback> Playbacks => [.. _playbacks];
 
-    /// <summary>Riproduzioni in corso (dal primo PLAY alla chiusura).</summary>
+    /// <summary>Playbacks in progress (from the first PLAY to the closing).</summary>
     public int ActivePlaybacks => Volatile.Read(ref _activePlaybacks);
 
-    /// <summary>Il massimo di riproduzioni contemporanee dall'ultimo <see cref="ResetPeakPlaybacks"/>.</summary>
+    /// <summary>The maximum of simultaneous playbacks since the last <see cref="ResetPeakPlaybacks"/>.</summary>
     public int PeakPlaybacks => Volatile.Read(ref _peakPlaybacks);
 
     public void ResetPeakPlaybacks() => Interlocked.Exchange(ref _peakPlaybacks, ActivePlaybacks);
 
-    /// <summary>Pacchetti che il registratore manda ancora dopo aver risposto al TEARDOWN di una riproduzione veloce.</summary>
+    /// <summary>Packets the recorder still sends after answering the TEARDOWN of a fast playback.</summary>
     public int PacketsAfterTeardown { get; set; } = 16;
 
     /// <summary>
-    /// Falso per imitare un registratore senza il formato veloce: <c>/recording_comb</c> risponde
-    /// 404 al DESCRIBE e il programma deve ripiegare sulla scansione a salti a tempo reale.
+    /// False to imitate a recorder without the fast format: <c>/recording_comb</c> answers
+    /// 404 to the DESCRIBE and the program must fall back on the real-time seek scan.
     /// </summary>
     public bool FastFormat { get; set; } = true;
 
@@ -81,13 +81,13 @@ public sealed partial class FakeRtspServer
                 {
                     await StopStreamingAsync(session);
                     paused.Paused();
-                    _log($"rtsp{id}: PAUSE CH{paused.Channel} a {paused.PositionSeconds:F1} s");
+                    _log($"rtsp{id}: PAUSE CH{paused.Channel} at {paused.PositionSeconds:F1} s");
                 }
                 await writer.RespondAsync(200, "OK", cseq, session != null ? $"Session: {session.Id}\r\n" : "");
                 return session;
             case "TEARDOWN":
                 return await TeardownPlaybackAsync(session, writer, id, cseq);
-            default: // GET_PARAMETER: tiene viva la sessione
+            default: // GET_PARAMETER: keeps the session alive
                 await writer.RespondAsync(200, "OK", cseq, session != null ? $"Session: {session.Id}\r\n" : "");
                 return session;
         }
@@ -112,7 +112,7 @@ public sealed partial class FakeRtspServer
         session.VideoRtp = rtp;
         await writer.RespondAsync(200, "OK", cseq,
             $"Session: {session.Id};timeout=60\r\nTransport: RTP/AVP/TCP;unicast;interleaved={rtp}-{rtp + 1}\r\n");
-        _log($"rtsp{id}: SETUP riproduzione {session.Playback!}");
+        _log($"rtsp{id}: SETUP playback {session.Playback!}");
         return session;
     }
 
@@ -128,11 +128,11 @@ public sealed partial class FakeRtspServer
         var range = NptStart().Match(headers.GetValueOrDefault("range", ""));
         double? npt = range.Success ? double.Parse(range.Groups[1].Value, CultureInfo.InvariantCulture) : null;
         playback.Played(npt);
-        // Il formato veloce parte sempre dall'inizio dell'intervallo; quello a tempo reale dal
-        // punto chiesto o, senza Range, da dove si era fermato (ripresa dopo una pausa)
+        // The fast format always starts from the beginning of the interval; the real-time one from the
+        // requested point or, without Range, from where it had stopped (resume after a pause)
         double from = Math.Clamp(playback.Fast ? 0 : npt ?? playback.PositionSeconds, 0, playback.Request.DurationSeconds);
         long first = playback.FrameOf(playback.Request.Start) + (long)Math.Round(from * Fps);
-        if (playback.Fast) first -= first % Math.Max(1, (playback.SubStream ? Sub : Main).Gop);   // fotogramma chiave precedente
+        if (playback.Fast) first -= first % Math.Max(1, (playback.SubStream ? Sub : Main).Gop);   // previous key frame
 
         if (session.Playing == null) StartCounting(session, playback);
         await writer.RespondAsync(200, "OK", cseq,
@@ -141,14 +141,14 @@ public sealed partial class FakeRtspServer
 
         playback.Streaming = CancellationTokenSource.CreateLinkedTokenSource(session.Playing!.Token);
         var token = playback.Streaming.Token;
-        _log($"rtsp{id}: PLAY riproduzione CH{playback.Channel} da {from:F1} s (Range {(npt.HasValue ? npt.Value.ToString("F1", CultureInfo.InvariantCulture) : "assente")}; " +
-             $"riproduzioni in corso {ActivePlaybacks})");
+        _log($"rtsp{id}: PLAY playback CH{playback.Channel} from {from:F1} s (Range {(npt.HasValue ? npt.Value.ToString("F1", CultureInfo.InvariantCulture) : "missing")}; " +
+             $"playbacks in progress {ActivePlaybacks})");
         session.PlayTask = Task.Run(() => playback.Fast
             ? StreamCombAsync(session, playback, writer, first, token)
             : StreamRealTimeAsync(session, playback, writer, first, token));
     }
 
-    /// <summary>Dal primo PLAY la sessione conta fra quelle aperte e fra le riproduzioni in corso.</summary>
+    /// <summary>From the first PLAY the session counts among the open ones and among the playbacks in progress.</summary>
     private void StartCounting(Session session, FakePlayback playback)
     {
         session.Playing = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
@@ -157,19 +157,19 @@ public sealed partial class FakeRtspServer
         int peak;
         while (active > (peak = Volatile.Read(ref _peakPlaybacks)) && Interlocked.CompareExchange(ref _peakPlaybacks, active, peak) != peak)
         {
-            // Un altro collegamento ha aggiornato il massimo nel frattempo: si riprova
+            // Another connection updated the maximum in the meantime: try again
         }
         playback.Opened = _uptime.Elapsed;
     }
 
-    /// <summary>Chiamato da StopPlayingAsync: la sessione non è più in riproduzione.</summary>
+    /// <summary>Called by StopPlayingAsync: the session is no longer playing.</summary>
     private void PlaybackStopped(FakePlayback playback)
     {
         Interlocked.Decrement(ref _activePlaybacks);
         playback.Closed = _uptime.Elapsed;
     }
 
-    /// <summary>Ferma l'invio dei fotogrammi senza chiudere la sessione (pausa, salto).</summary>
+    /// <summary>Stops sending frames without closing the session (pause, seek).</summary>
     private static async Task StopStreamingAsync(Session session)
     {
         var playback = session.Playback!;
@@ -196,9 +196,9 @@ public sealed partial class FakeRtspServer
         }
         catch (Exception ex) when (playback is { Fast: true } && ex is IOException or SocketException or ObjectDisposedException)
         {
-            // Il client ha già chiuso: con dati in arrivo la chiusura è un RESET
+            // The client has already closed: with data arriving the closing is a RESET
             playback.Ended(FakePlaybackEnd.ResetAfterTeardown);
-            _log($"rtsp{id}: ATTENZIONE collegamento chiuso dal client prima della risposta al TEARDOWN ({ex.GetType().Name})");
+            _log($"rtsp{id}: WARNING connection closed by the client before the answer to the TEARDOWN ({ex.GetType().Name})");
             return new Session { Id = "closed", Playback = playback };
         }
         if (playback is { Fast: true }) await SendTailAsync(playback, writer, id);
@@ -206,8 +206,8 @@ public sealed partial class FakeRtspServer
     }
 
     /// <summary>
-    /// Il registratore vero, sul formato veloce, ha ancora dati in viaggio quando risponde al
-    /// TEARDOWN: qui li si imita con qualche pacchetto di riempitivo.
+    /// The real recorder, on the fast format, still has data in flight when it answers the
+    /// TEARDOWN: here they are imitated with a few filler packets.
     /// </summary>
     private async Task SendTailAsync(FakePlayback playback, Writer writer, int id)
     {
@@ -220,47 +220,47 @@ public sealed partial class FakeRtspServer
         catch (Exception ex) when (ex is IOException or SocketException or ObjectDisposedException)
         {
             playback.Ended(FakePlaybackEnd.ResetAfterTeardown);
-            _log($"rtsp{id}: ATTENZIONE dati dopo il TEARDOWN rifiutati: il client ha chiuso senza leggere ({ex.GetType().Name})");
+            _log($"rtsp{id}: WARNING data after the TEARDOWN refused: the client closed without reading ({ex.GetType().Name})");
         }
     }
 
     /// <summary>
-    /// Dopo il TEARDOWN di una riproduzione veloce aspetta che il client chiuda: con garbo (ha letto
-    /// tutto, poi ha chiuso) o con un RESET (ha chiuso con dati ancora da leggere).
+    /// After the TEARDOWN of a fast playback it waits for the client to close: gracefully (it read
+    /// everything, then closed) or with a RESET (it closed with data still to read).
     /// </summary>
     private async Task<string> AwaitCloseAfterTeardownAsync(Stream reader, FakePlayback playback)
     {
-        if (playback.End == FakePlaybackEnd.ResetAfterTeardown) return "RESET dopo il TEARDOWN";
+        if (playback.End == FakePlaybackEnd.ResetAfterTeardown) return "RESET after the TEARDOWN";
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(4));
         var scratch = new byte[4096];
         try
         {
             while (await reader.ReadAsync(scratch, timeout.Token) > 0)
             {
-                // Il client non dovrebbe mandare altro: lo si legge e si aspetta la chiusura
+                // The client should not send anything else: it is read and the closing is awaited
             }
             playback.Ended(FakePlaybackEnd.TeardownAndDrained);
-            return "chiuso dal client dopo il TEARDOWN, letto fino in fondo";
+            return "closed by the client after the TEARDOWN, read to the end";
         }
         catch (OperationCanceledException)
         {
             playback.Ended(FakePlaybackEnd.LeftOpenAfterTeardown);
-            _log($"rtsp{playback.Connection}: ATTENZIONE collegamento non chiuso dal client dopo il TEARDOWN");
-            return "chiuso dal finto registratore: il client non chiudeva";
+            _log($"rtsp{playback.Connection}: WARNING connection not closed by the client after the TEARDOWN");
+            return "closed by the fake recorder: the client was not closing";
         }
         catch (Exception ex) when (ex is IOException or SocketException or ObjectDisposedException)
         {
             playback.Ended(FakePlaybackEnd.ResetAfterTeardown);
-            _log($"rtsp{playback.Connection}: ATTENZIONE RESET dopo il TEARDOWN: il client ha chiuso senza leggere fino al silenzio");
-            return "RESET dopo il TEARDOWN";
+            _log($"rtsp{playback.Connection}: WARNING RESET after the TEARDOWN: the client closed without reading up to the silence");
+            return "RESET after the TEARDOWN";
         }
     }
 
-    // ------------------------------------------------------------------ invio
+    // ------------------------------------------------------------------ sending
 
     private uint Timestamp(long frame) => unchecked((uint)(frame * (90000L / Fps)));
 
-    /// <summary>A tempo reale: un fotogramma ogni 1/fps secondi fino alla fine dell'intervallo, poi silenzio.</summary>
+    /// <summary>Real time: one frame every 1/fps seconds up to the end of the interval, then silence.</summary>
     private async Task StreamRealTimeAsync(Session s, FakePlayback p, Writer writer, long first, CancellationToken token)
     {
         var frames = new FrameSource(p, p.SubStream ? Sub : Main, Fps, first);
@@ -273,8 +273,8 @@ public sealed partial class FakeRtspServer
                 long wait = (f - first) * 1000 / Fps - clock.ElapsedMilliseconds;
                 if (wait > 0) await Task.Delay((int)wait, token);
                 var nals = frames.Nals(f);
-                // Senza gettone sulla scrittura: un pacchetto interrotto a metà rovinerebbe il
-                // collegamento, che dopo una pausa o un salto continua a servire
+                // No token on the write: a packet interrupted halfway would ruin the
+                // connection, which after a pause or a seek is still needed
                 for (int i = 0; i < nals.Count; i++)
                     foreach (var payload in Packetize(nals[i], 1400))
                         await writer.PacketAsync(s.VideoRtp ?? 0, Rtp(96, i == nals.Count - 1 && payload.Last, p.Seq++, Timestamp(f), p.Ssrc, payload.Data), CancellationToken.None);
@@ -283,15 +283,15 @@ public sealed partial class FakeRtspServer
         }
         catch (OperationCanceledException)
         {
-            // Pausa, salto o TEARDOWN
+            // Pause, seek or TEARDOWN
         }
         catch (Exception ex) when (ex is IOException or SocketException or ObjectDisposedException)
         {
-            // Collegamento chiuso dal client
+            // Connection closed by the client
         }
     }
 
-    /// <summary>Formato veloce: tutti i fotogrammi di fila, al ritmo a cui il client legge, poi silenzio.</summary>
+    /// <summary>Fast format: all the frames in a row, at the pace at which the client reads, then silence.</summary>
     private async Task StreamCombAsync(Session s, FakePlayback p, Writer writer, long first, CancellationToken token)
     {
         var spec = p.SubStream ? Sub : Main;
@@ -318,7 +318,7 @@ public sealed partial class FakeRtspServer
         }
         catch (Exception ex) when (ex is IOException or SocketException or ObjectDisposedException)
         {
-            // Collegamento chiuso dal client
+            // Connection closed by the client
         }
     }
 
@@ -335,7 +335,7 @@ public sealed partial class FakeRtspServer
         return data;
     }
 
-    /// <summary>Un record AntsComb: intestazione di 36 byte little-endian e i dati del fotogramma.</summary>
+    /// <summary>An AntsComb record: 36-byte little-endian header and the frame data.</summary>
     private static byte[] CombRecord(FakePlayback p, StreamSpec spec, long frame, bool key, byte[] data)
     {
         uint type = p.SubStream ? (key ? 18u : 19u) : (key ? 1u : 9u);
@@ -356,7 +356,7 @@ public sealed partial class FakeRtspServer
         return r;
     }
 
-    /// <summary>Pacchetto RTP del formato veloce: estensione C4DB di 4 parole, tipo 110, tempo 0.</summary>
+    /// <summary>RTP packet of the fast format: C4DB extension of 4 words, type 110, timestamp 0.</summary>
     private static byte[] CombRtp(ReadOnlySpan<byte> payload, bool firstOfFrame, bool lastOfFrame, ushort seq)
     {
         var p = new byte[12 + 20 + payload.Length];
@@ -385,9 +385,9 @@ public sealed partial class FakeRtspServer
     }
 
     /// <summary>
-    /// I fotogrammi sintetici di una riproduzione: chiave ogni <see cref="StreamSpec.Gop"/>
-    /// fotogrammi a partire dal primo mandato (dopo un salto si riparte da un fotogramma chiave),
-    /// predetti in mezzo; il contenuto dipende solo dal numero dalla mezzanotte.
+    /// The synthetic frames of a playback: a key frame every <see cref="StreamSpec.Gop"/>
+    /// frames starting from the first one sent (after a seek it restarts from a key frame),
+    /// predicted in between; the content depends only on the number counted from midnight.
     /// </summary>
     private sealed class FrameSource(FakePlayback playback, StreamSpec spec, int fps, long first)
     {

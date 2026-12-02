@@ -5,9 +5,9 @@ using System.Text.RegularExpressions;
 namespace CamelotView.UiTests;
 
 /// <summary>
-/// Il registro del programma, dalla riga in cui è partita la prova. Il programma scrive sempre in
-/// %LocalAppData%\CamelotView\logs, un file al giorno, anche con --config: si ricorda dove finiva
-/// il file all'avvio e si legge solo ciò che è stato aggiunto dopo.
+/// The program's log, from the line where the test started. The program always writes to
+/// %LocalAppData%\CamelotView\logs, one file a day, even with --config: where the file ended at
+/// start-up is remembered and only what was added afterwards is read.
 /// </summary>
 public sealed class AppLog
 {
@@ -21,17 +21,17 @@ public sealed class AppLog
     }
 
     /// <summary>
-    /// Segna il punto da cui leggere: va chiamato prima di avviare il programma.
+    /// Marks the point to read from: it must be called before starting the program.
     /// </summary>
-    /// <param name="directory">La cartella del registro passata al programma con <c>--log-dir</c>:
-    /// una per prova, così nel registro dell'utente non finisce niente.</param>
+    /// <param name="directory">The log folder passed to the program with <c>--log-dir</c>:
+    /// one per test, so nothing ends up in the user's log.</param>
     public static AppLog MarkStart(string directory)
     {
         var path = Path.Combine(directory, $"camelotview-{DateTime.Now:yyyyMMdd}.log");
         return new AppLog(path, File.Exists(path) ? new FileInfo(path).Length : 0);
     }
 
-    /// <summary>Il testo scritto dal programma dall'avvio della prova.</summary>
+    /// <summary>The text written by the program since the test started.</summary>
     public string Text()
     {
         if (!File.Exists(_path)) return string.Empty;
@@ -44,15 +44,15 @@ public sealed class AppLog
 
     public string[] Lines() => Text().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-    /// <summary>Le righe che corrispondono al modello.</summary>
+    /// <summary>The lines that match the pattern.</summary>
     public List<string> Matching(Regex pattern) => Lines().Where(l => pattern.IsMatch(l)).ToList();
 
-    /// <summary>Quante righe ci sono adesso: serve a guardare solo quelle scritte dopo un'azione.</summary>
+    /// <summary>How many lines there are now: it serves to look only at those written after an action.</summary>
     public int LineCount => Lines().Length;
 
-    /// <summary>Le righe scritte dopo la riga numero <paramref name="from"/> che corrispondono al modello.</summary>
+    /// <summary>The lines written after line number <paramref name="from"/> that match the pattern.</summary>
     public List<string> MatchingSince(int from, Regex pattern) => Lines().Skip(from).Where(l => pattern.IsMatch(l)).ToList();
 
-    /// <summary>Le ultime righe, per allegarle a un esito negativo.</summary>
+    /// <summary>The last lines, to attach to a failed outcome.</summary>
     public string Tail(int lines = 60) => string.Join(Environment.NewLine, Lines().TakeLast(lines));
 }

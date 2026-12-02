@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Prove dell'interfaccia: avviano il programma vero contro un finto registratore che gira
-       dentro il processo dei test, solo su 127.0.0.1, e lo guidano con UI Automation.
-       Sono a richiesta: senza CAMELOTVIEW_UI_TESTS=1 vengono saltate e non aprono finestre.
-       Si lanciano con: dotnet test CamelotView.UiTests (dalla cartella della soluzione). -->
+  <!-- UI tests: they start the real program against a fake recorder that runs inside the
+       test process, on 127.0.0.1 only, and drive it with UI Automation.
+       They run on request: without CAMELOTVIEW_UI_TESTS=1 they are skipped and open no windows.
+       Run them with: dotnet test CamelotView.UiTests (from the solution folder). -->
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
@@ -15,8 +15,8 @@
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
 
-    <!-- Le librerie native di LibVLC arrivano con il pacchetto del programma: alle prove non
-         servono (300 MB in meno nella cartella di uscita) -->
+    <!-- The native LibVLC libraries come with the program's package: the tests do not
+         need them (300 MB less in the output folder) -->
     <VlcWindowsX64Enabled>false</VlcWindowsX64Enabled>
     <VlcWindowsX86Enabled>false</VlcWindowsX86Enabled>
     <VlcWindowsArm64Enabled>false</VlcWindowsArm64Enabled>
@@ -28,10 +28,10 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
   </ItemGroup>
 
-  <!-- Il programma da provare: si compila prima dei test, ma il suo assembly non entra fra i
-       riferimenti (le prove parlano con l'eseguibile, non con il codice). Il percorso del suo
-       eseguibile viene scritto nell'assembly delle prove (target qui sotto), così vale anche
-       compilando con artifacts-path. -->
+  <!-- The program under test: it is built before the tests, but its assembly is not among the
+       references (the tests talk to the executable, not to the code). The path of its
+       executable is written into the test assembly (target below), so it holds also when
+       building with artifacts-path. -->
   <ItemGroup>
     <ProjectReference Include="..\CamelotView\CamelotView.csproj" ReferenceOutputAssembly="false" Private="false" OutputItemType="AppUnderTestOutput" />
   </ItemGroup>
@@ -40,7 +40,7 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
-  <!-- Le stesse soglie di complessità dell'applicazione -->
+  <!-- The same complexity thresholds as the application -->
   <ItemGroup>
     <AdditionalFiles Include="..\CamelotView\CodeMetricsConfig.txt" Link="CodeMetricsConfig.txt" />
   </ItemGroup>

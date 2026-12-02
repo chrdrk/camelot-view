@@ -7,34 +7,34 @@ using Xunit.Abstractions;
 namespace CamelotView.UiTests;
 
 /// <summary>
-/// La vista Impostazioni: i campi mostrano la configurazione, «Annulla» non tocca il file, «Salva»
-/// cambia solo ciò che è stato toccato, le convalide fermano il salvataggio, e i comandi che
-/// leggono dal registratore (un accesso per comando, uno alla volta).
+/// The Settings view: the fields show the configuration, "Cancel" does not touch the file, "Save"
+/// changes only what was touched, the validations stop the save, and the commands that
+/// read from the recorder (one login per command, one at a time).
 /// </summary>
 public sealed class SettingsTests(ITestOutputHelper output)
 {
     private static void OpenSettings(AppSession app)
     {
         app.Find("NavSettings").Select();
-        Wait.For(() => app.IsShown("SaveButton"), TimeSpan.FromSeconds(10), () => "la vista Impostazioni non è comparsa");
+        Wait.For(() => app.IsShown("SaveButton"), TimeSpan.FromSeconds(10), () => "the Settings view did not appear");
     }
 
     private static void Tab(AppSession app, string tabId)
     {
         app.Find(tabId).Select();
-        Wait.For(() => app.Find(tabId).IsSelected(), TimeSpan.FromSeconds(5), () => $"la scheda {tabId} non si è aperta");
-        app.Note($"scheda {tabId}");
+        Wait.For(() => app.Find(tabId).IsSelected(), TimeSpan.FromSeconds(5), () => $"the tab {tabId} did not open");
+        app.Note($"tab {tabId}");
     }
 
     private static void BackToLive(AppSession app, string buttonId, int streams)
     {
         app.Find(buttonId).Invoke();
-        Wait.For(() => app.IsShown("LayoutGridButton"), TimeSpan.FromSeconds(10), () => $"dopo {buttonId} il programma non è tornato al dal vivo");
+        Wait.For(() => app.IsShown("LayoutGridButton"), TimeSpan.FromSeconds(10), () => $"after {buttonId} the program did not go back to the live view");
         app.WaitForStreams(streams);
     }
 
     [UiFact]
-    public void I_campi_mostrano_la_configurazione_e_Annulla_lascia_il_file_identico()
+    public void The_fields_show_the_configuration_and_Cancel_leaves_the_file_identical()
     {
         using var recorder = new FakeRecorder();
         using var app = AppSession.Start(output, recorder, TestConfig.For(recorder));
@@ -63,15 +63,15 @@ public sealed class SettingsTests(ITestOutputHelper output)
         Assert.False(app.Find("ScheduledExitCheck").IsOn());
         Assert.Equal("23:00", app.Text("ScheduledExitTimeBox"));
 
-        // Campi dipendenti: orario e spegnimento si possono toccare solo con la chiusura programmata attiva
+        // Dependent fields: time and shutdown can be touched only with the scheduled exit enabled
         Assert.False(app.Find("ScheduledExitTimeBox").IsEnabled());
         Assert.False(app.Find("ShutdownPcCheck").IsEnabled());
         Assert.Equal(app.Find("AutostartCheck").IsOn(), app.Find("AutostartDelayBox").IsEnabled());
         app.Find("ScheduledExitCheck").Toggle();
         Wait.For(() => app.Find("ScheduledExitTimeBox").IsEnabled() && app.Find("ShutdownPcCheck").IsEnabled(), TimeSpan.FromSeconds(5),
-            () => "orario e spegnimento restano disattivati con la chiusura programmata attiva");
+            () => "time and shutdown stay disabled with the scheduled exit enabled");
 
-        // Modifiche, poi «Annulla»: il file non cambia di un byte
+        // Changes, then "Cancel": the file does not change by one byte
         var before = File.ReadAllBytes(app.ConfigPath);
         app.Find("TitleBarAtBottomCheck").Toggle();
         Tab(app, "NvrTab");
@@ -79,7 +79,7 @@ public sealed class SettingsTests(ITestOutputHelper output)
         BackToLive(app, "CancelButton", 4);
         Assert.Equal(before, File.ReadAllBytes(app.ConfigPath));
 
-        // E riaprendo, i campi sono quelli di prima
+        // And when reopening, the fields are the ones from before
         OpenSettings(app);
         Tab(app, "NvrTab");
         Assert.Equal("prova", app.Text("NvrUserBox"));
@@ -92,7 +92,7 @@ public sealed class SettingsTests(ITestOutputHelper output)
     }
 
     [UiFact]
-    public void Salva_cambia_solo_i_campi_toccati_e_le_convalide_fermano_il_salvataggio()
+    public void Save_changes_only_the_fields_touched_and_the_validations_stop_the_save()
     {
         var startup = StartupShortcut();
         using var recorder = new FakeRecorder();
@@ -100,7 +100,7 @@ public sealed class SettingsTests(ITestOutputHelper output)
         app.WaitForMainWindow();
         app.WaitForStreams(4);
 
-        // Un primo «Salva» senza modifiche porta il file nella forma del programma: è il riferimento
+        // A first "Save" without changes brings the file into the program's form: it is the reference
         OpenSettings(app);
         BackToLive(app, "SaveButton", 4);
         var reference = TestConfig.Read(app.ConfigPath);
@@ -111,42 +111,42 @@ public sealed class SettingsTests(ITestOutputHelper output)
         app.Find("TitleBarAtBottomCheck").Toggle();
         app.Find("ScheduledExitCheck").Toggle();
 
-        // Orario non valido: errore a video, «Salva» non esce dalle impostazioni
+        // Invalid time: error on screen, "Save" does not leave the Settings
         app.Find("ScheduledExitTimeBox").SetValue("25:99");
-        Wait.For(() => app.IsShown("ScheduledExitError"), TimeSpan.FromSeconds(5), () => "nessun errore per l'orario «25:99»");
+        Wait.For(() => app.IsShown("ScheduledExitError"), TimeSpan.FromSeconds(5), () => "no error for the time «25:99»");
         Tab(app, "NvrTab");
         app.Find("SaveButton").Invoke();
-        Wait.For(() => app.Find("StartupTab").IsSelected(), TimeSpan.FromSeconds(5), () => "«Salva» con l'orario sbagliato non riporta alla scheda dell'orario");
+        Wait.For(() => app.Find("StartupTab").IsSelected(), TimeSpan.FromSeconds(5), () => "«Save» with the wrong time does not bring back to the tab of the time");
         Assert.True(app.IsShown("SaveButton"));
         Assert.True(app.IsShown("ScheduledExitError"));
 
-        // Un orario lontano dodici ore: la chiusura non può scattare durante la prova
+        // A time twelve hours away: the exit cannot fire during the test
         var time = DateTime.Now.AddHours(12).ToString("HH:mm", CultureInfo.InvariantCulture);
         app.Find("ScheduledExitTimeBox").SetValue(time);
-        Wait.For(() => !app.IsShown("ScheduledExitError"), TimeSpan.FromSeconds(5), () => "l'errore resta con un orario valido");
+        Wait.For(() => !app.IsShown("ScheduledExitError"), TimeSpan.FromSeconds(5), () => "the error stays with a valid time");
 
-        // Ritardo dell'avvio automatico fuori intervallo: si salva il massimo (600). La casella
-        // dell'avvio automatico torna com'era prima del salvataggio: il collegamento in Esecuzione
-        // automatica di Windows non viene toccato
+        // Start with Windows delay out of range: the maximum (600) is saved. The start with
+        // Windows check box goes back to how it was before the save: the shortcut in the Windows
+        // Startup folder is not touched
         var autostart = app.Find("AutostartCheck");
         bool wasOn = autostart.IsOn();
         autostart.SetChecked(true);
-        Wait.For(() => app.Find("AutostartDelayBox").IsEnabled(), TimeSpan.FromSeconds(5), () => "il ritardo resta disattivato con l'avvio automatico spuntato");
+        Wait.For(() => app.Find("AutostartDelayBox").IsEnabled(), TimeSpan.FromSeconds(5), () => "the delay stays disabled with start with Windows checked");
         app.Find("AutostartDelayBox").SetValue("999");
         app.Find("AutostartCheck").SetChecked(wasOn);
 
-        // Indirizzo diretto non valido: errore nella scheda Telecamere
+        // Invalid direct address: error in the Cameras tab
         Tab(app, "CamerasTab");
         app.Find("DirectIp2").SetValue("non è un indirizzo");
         app.Find("SaveButton").Invoke();
-        Wait.For(() => app.IsShown("CameraDirectError"), TimeSpan.FromSeconds(5), () => "nessun errore per l'indirizzo diretto non valido");
+        Wait.For(() => app.IsShown("CameraDirectError"), TimeSpan.FromSeconds(5), () => "no error for the invalid direct address");
         Assert.Contains("CH2", app.Text("CameraDirectError"), StringComparison.Ordinal);
         Assert.True(app.Find("CamerasTab").IsSelected());
         app.Find("DirectIp2").SetValue("");
 
         BackToLive(app, "SaveButton", 4);
         var saved = TestConfig.Read(app.ConfigPath);
-        // La password cifrata cambia a ogni salvataggio (DPAPI aggiunge un valore casuale)
+        // The encrypted password changes at every save (DPAPI adds a random value)
         var differences = TestConfig.Differences(reference, saved, "window", "nvr.passwordProtected");
         Assert.Equal(
             [
@@ -161,7 +161,7 @@ public sealed class SettingsTests(ITestOutputHelper output)
         app.CloseAndVerify();
     }
 
-    /// <summary>Il collegamento dell'avvio automatico di Windows: le prove non devono mai cambiarlo.</summary>
+    /// <summary>The Windows start-up shortcut: the tests must never change it.</summary>
     private static (bool Exists, DateTime Written) StartupShortcut()
     {
         var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "CamelotView.lnk");
@@ -169,8 +169,8 @@ public sealed class SettingsTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Registratore con cinque canali, tre con telecamera; il programma ne conosce tre, di cui uno
-    /// non c'è più sul registratore, uno con il nome di serie e uno con un nome scelto a mano.
+    /// Recorder with five channels, three with a camera; the program knows three of them, of which one
+    /// is no longer on the recorder, one with the default name and one with a name chosen by hand.
     /// </summary>
     private static (FakeRecorder Recorder, JsonObject Config) RecorderAndOutdatedList()
     {
@@ -193,7 +193,7 @@ public sealed class SettingsTests(ITestOutputHelper output)
         [.. (TestConfig.Read(app.ConfigPath)["cameras"]?.AsArray() ?? []).Select(c => (c!["channel"]!.GetValue<int>(), c["name"]!.GetValue<string>()))];
 
     [UiFact]
-    public void Test_connessione_e_Aggiorna_dal_registratore_riallineano_l_elenco_con_un_accesso_ciascuno()
+    public void Test_connection_and_Refresh_from_recorder_resync_the_list_with_one_login_each()
     {
         var (recorder, config) = RecorderAndOutdatedList();
         using var fake = recorder;
@@ -203,17 +203,17 @@ public sealed class SettingsTests(ITestOutputHelper output)
         OpenSettings(app);
         Tab(app, "NvrTab");
 
-        // Un comando alla volta: mentre la prova è in corso i comandi verso il registratore sono spenti
+        // One command at a time: while the test is running the commands towards the recorder are disabled
         recorder.Web.ResponseDelay = TimeSpan.FromMilliseconds(300);
         app.Find("TestConnectionButton").Invoke();
-        Wait.For(() => !app.Find("TestConnectionButton").IsEnabled(), TimeSpan.FromSeconds(5), () => "«Test connessione» resta attivo durante la prova");
+        Wait.For(() => !app.Find("TestConnectionButton").IsEnabled(), TimeSpan.FromSeconds(5), () => "«Test connection» stays enabled during the test");
         Assert.False(app.Find("DiagnosticsButton").IsEnabled());
         Wait.For(() => app.Find("TestConnectionButton").IsEnabled() && app.Text("TestResultText").Contains("Video del canale", StringComparison.Ordinal),
-            TimeSpan.FromSeconds(30), () => $"esito della prova: «{app.Text("TestResultText")}»");
+            TimeSpan.FromSeconds(30), () => $"outcome of the test: «{app.Text("TestResultText")}»");
         recorder.Web.ResponseDelay = TimeSpan.Zero;
 
         var result = app.Text("TestResultText");
-        app.Note($"Test connessione: {result}");
+        app.Note($"Test connection: {result}");
         Assert.StartsWith("Connesso", result, StringComparison.Ordinal);
         Assert.Contains("5 canali, 3 con telecamera", result, StringComparison.Ordinal);
         Assert.Contains("Aggiunte: CH4 «Garage»", result, StringComparison.Ordinal);
@@ -231,7 +231,7 @@ public sealed class SettingsTests(ITestOutputHelper output)
         BackToLive(app, "SaveButton", 3);
         Assert.Equal([(1, "Ingresso"), (2, "Il mio cortile"), (4, "Garage")], Cameras(app));
 
-        // Sul registratore cambia qualcosa: un nome e una telecamera in più
+        // Something changes on the recorder: a name, and one more camera
         recorder.Model.SetChannels(
         [
             new FakeChannel(1, "Ingresso", FakeRecorderModel.DocumentationAddress(11)),
@@ -245,19 +245,19 @@ public sealed class SettingsTests(ITestOutputHelper output)
         Tab(app, "CamerasTab");
         recorder.Web.ResponseDelay = TimeSpan.FromMilliseconds(300);
         app.Find("SyncFromRecorderButton").Invoke();
-        Wait.For(() => !app.Find("SyncFromRecorderButton").IsEnabled(), TimeSpan.FromSeconds(5), () => "«Aggiorna dal registratore» resta attivo durante la lettura");
+        Wait.For(() => !app.Find("SyncFromRecorderButton").IsEnabled(), TimeSpan.FromSeconds(5), () => "«Refresh from recorder» stays enabled during the read");
         Wait.For(() => app.Find("SyncFromRecorderButton").IsEnabled() && app.Text("CameraDirectInfo").Contains("Aggiunte", StringComparison.Ordinal),
-            TimeSpan.FromSeconds(30), () => $"esito: «{app.Text("CameraDirectInfo")}»");
+            TimeSpan.FromSeconds(30), () => $"outcome: «{app.Text("CameraDirectInfo")}»");
         recorder.Web.ResponseDelay = TimeSpan.Zero;
         var sync = app.Text("CameraDirectInfo");
-        app.Note($"Aggiorna dal registratore: {sync}");
+        app.Note($"Refresh from recorder: {sync}");
         Assert.Contains("Aggiunte: CH5 «Retro»", sync, StringComparison.Ordinal);
         Assert.Contains("Nomi aggiornati: CH4 «Garage nuovo»", sync, StringComparison.Ordinal);
         Assert.Contains("Vale da «Salva»", sync, StringComparison.Ordinal);
         Assert.NotNull(app.TryFind("DirectIp5"));
         Assert.Equal(2, recorder.Web.Logins);
 
-        // «Annulla»: niente di quello che è stato letto entra nella configurazione
+        // "Cancel": nothing of what was read enters the configuration
         BackToLive(app, "CancelButton", 3);
         Assert.Equal([(1, "Ingresso"), (2, "Il mio cortile"), (4, "Garage")], Cameras(app));
 

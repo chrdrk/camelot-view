@@ -6,17 +6,17 @@ using CamelotView.UiTests.Fakes;
 namespace CamelotView.UiTests;
 
 /// <summary>
-/// La configurazione di prova, scritta da zero con dati inventati: punta al finto registratore,
-/// mette la finestra non ingrandita in un rettangolo dello schermo principale e non attiva nulla
-/// che tocchi il PC (spegnimento, avvio automatico, suoni). La password è in chiaro, come nelle
-/// configurazioni di prima della cifratura: il programma la cifra al primo salvataggio.
+/// The test configuration, written from scratch with invented data: it points to the fake recorder,
+/// puts the window, not maximized, in a rectangle of the primary screen and enables nothing
+/// that touches the PC (shutdown, start with Windows, sounds). The password is in clear text, as in
+/// the configurations from before encryption: the program encrypts it at the first save.
 /// </summary>
 public static class TestConfig
 {
     /// <summary>
-    /// Una telecamera per canale del finto registratore che ha una telecamera, con il nome del
-    /// registratore, qualità «Main» (niente cambi di flusso che dipendono dallo schermo) e le
-    /// risoluzioni già rilevate (niente sonde dopo 20 s).
+    /// One camera per channel of the fake recorder that has a camera, with the recorder's
+    /// name, "Main" quality (no stream changes that depend on the screen) and the
+    /// resolutions already detected (no probes after 20 s).
     /// </summary>
     public static JsonObject For(FakeRecorder recorder, string layout = "grid", int focusCamera = 1)
     {
@@ -45,7 +45,7 @@ public static class TestConfig
         ["titleBarAtBottom"] = false,
         ["autostartDelaySeconds"] = 30,
         ["scheduledExit"] = new JsonObject { ["enabled"] = false, ["time"] = "23:00", ["shutdownPc"] = false },
-        // Pixel reali, sullo schermo principale: la finestra non copre tutto lo schermo di chi lavora
+        // Physical pixels, on the primary screen: the window does not cover the whole screen of whoever is working
         ["window"] = new JsonObject { ["left"] = 40, ["top"] = 40, ["width"] = 1280, ["height"] = 800, ["maximized"] = false },
     };
 
@@ -66,13 +66,13 @@ public static class TestConfig
 
     public static void Write(string path, JsonObject config) => File.WriteAllText(path, config.ToJsonString(Indented));
 
-    /// <summary>La configurazione come l'ha lasciata il programma.</summary>
+    /// <summary>The configuration as the program left it.</summary>
     public static JsonObject Read(string path) =>
-        JsonNode.Parse(File.ReadAllText(path))?.AsObject() ?? throw new InvalidDataException($"{path}: non è un oggetto JSON");
+        JsonNode.Parse(File.ReadAllText(path))?.AsObject() ?? throw new InvalidDataException($"{path}: not a JSON object");
 
     /// <summary>
-    /// Le differenze fra due configurazioni, come percorsi «sezione.campo: prima → dopo». Le
-    /// chiavi in <paramref name="ignore"/> (percorsi completi) non contano.
+    /// The differences between two configurations, as paths "section.field: before → after". The
+    /// keys in <paramref name="ignore"/> (full paths) do not count.
     /// </summary>
     public static List<string> Differences(JsonNode? before, JsonNode? after, params string[] ignore)
     {
@@ -96,6 +96,6 @@ public static class TestConfig
             return;
         }
         if (!JsonNode.DeepEquals(a, b))
-            found.Add($"{path}: {a?.ToJsonString() ?? "(assente)"} → {b?.ToJsonString() ?? "(assente)"}");
+            found.Add($"{path}: {a?.ToJsonString() ?? "(missing)"} → {b?.ToJsonString() ?? "(missing)"}");
     }
 }

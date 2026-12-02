@@ -6,19 +6,19 @@ using Xunit.Abstractions;
 
 namespace CamelotView.UiTests;
 
-/// <summary>La configurazione iniziale: il file di configurazione non esiste ancora.</summary>
+/// <summary>The first-run wizard: the configuration file does not exist yet.</summary>
 public sealed class FirstRunTests(ITestOutputHelper output)
 {
     private const string WizardTitle = "Benvenuto in Camelot View 101";
 
     private static void WaitForWizard(AppSession app)
     {
-        Wait.For(() => app.TopWindows().Any(w => w.Current.Name == WizardTitle), TimeSpan.FromSeconds(20), () => "la configurazione iniziale non è comparsa");
+        Wait.For(() => app.TopWindows().Any(w => w.Current.Name == WizardTitle), TimeSpan.FromSeconds(20), () => "the first-run wizard did not appear");
         app.Find("IpBox");
     }
 
     [UiFact]
-    public void Configura_piu_tardi_porta_all_invito_senza_aprire_connessioni()
+    public void Set_up_later_leads_to_the_prompt_without_opening_connections()
     {
         using var app = AppSession.Start(output, recorder: null, config: null);
         WaitForWizard(app);
@@ -28,18 +28,18 @@ public sealed class FirstRunTests(ITestOutputHelper output)
 
         app.Find("SkipButton").Invoke();
         app.WaitForMainWindow();
-        Wait.For(() => app.IsShown("OpenSettingsButton"), TimeSpan.FromSeconds(10), () => "l'invito «Nessun registratore configurato» non è comparso");
+        Wait.For(() => app.IsShown("OpenSettingsButton"), TimeSpan.FromSeconds(10), () => "the «No recorder configured» prompt did not appear");
         Assert.Equal("Nessun dispositivo configurato", app.Text("ConnectionInfo"));
         Assert.Empty(app.TileNames());
 
-        // Qualche secondo dopo: ancora nessun flusso aperto
+        // A few seconds later: still no stream open
         Thread.Sleep(3000);
         Assert.Empty(app.Log.Matching(new Regex(@"StartStream CH\d+ \(")));
         Assert.Empty(app.Log.Matching(new Regex("sessione metadata attiva")));
 
-        // «Apri Impostazioni» porta alle impostazioni, con l'indirizzo vuoto
+        // "Open Settings" leads to the Settings, with the address empty
         app.Find("OpenSettingsButton").Invoke();
-        Wait.For(() => app.IsShown("NvrIpBox"), TimeSpan.FromSeconds(10), () => "«Apri Impostazioni» non ha aperto le impostazioni");
+        Wait.For(() => app.IsShown("NvrIpBox"), TimeSpan.FromSeconds(10), () => "«Open Settings» did not open the Settings");
         Assert.Equal("", app.Text("NvrIpBox"));
 
         app.CloseAndVerify();
@@ -48,7 +48,7 @@ public sealed class FirstRunTests(ITestOutputHelper output)
     }
 
     [UiFact]
-    public void Indirizzo_vuoto_rifiutato_poi_prova_di_connessione_e_salvataggio()
+    public void Empty_address_refused_then_connection_test_and_save()
     {
         using var recorder = new FakeRecorder(new FakeRecorderModel(
         [
@@ -61,31 +61,31 @@ public sealed class FirstRunTests(ITestOutputHelper output)
         using var app = AppSession.Start(output, recorder, config: null);
         WaitForWizard(app);
 
-        // Senza indirizzo non si salva
+        // Without an address nothing is saved
         app.Find("StartButton").Invoke();
         var message = app.AnswerMessageBox("2", "1");
-        app.Note($"messaggio: {message}");
+        app.Note($"message: {message}");
         Assert.Contains("Inserire l'indirizzo IP", message, StringComparison.Ordinal);
         Assert.NotNull(app.TryFind("IpBox"));
 
-        // Prova senza indirizzo: lo dice e non si collega a nessuno
+        // Test without an address: it says so and connects to nobody
         app.Find("TestButton").Invoke();
-        Wait.For(() => app.Text("TestResultText") == "Inserire un indirizzo IP", TimeSpan.FromSeconds(5), () => $"esito: «{app.Text("TestResultText")}»");
+        Wait.For(() => app.Text("TestResultText") == "Inserire un indirizzo IP", TimeSpan.FromSeconds(5), () => $"outcome: «{app.Text("TestResultText")}»");
 
-        app.Note("prova senza indirizzo rifiutata");
+        app.Note("test without address refused");
         app.Find("IpBox").SetValue("127.0.0.1");
         app.Find("RtspPortBox").SetValue(recorder.Rtsp.Port.ToString(CultureInfo.InvariantCulture));
         app.Find("HttpPortBox").SetValue(recorder.Web.Port.ToString(CultureInfo.InvariantCulture));
         app.Find("UserBox").SetValue(recorder.UserName);
-        app.Note("campi scritti");
+        app.Note("fields written");
         app.Find("PasswordBox").SetValue(recorder.Password);
-        app.Note("password scritta");
+        app.Note("password written");
 
         app.Find("TestButton").Invoke();
         Wait.For(() => app.Text("TestResultText").Contains("Video del canale", StringComparison.Ordinal), TimeSpan.FromSeconds(30),
-            () => $"esito: «{app.Text("TestResultText")}»");
+            () => $"outcome: «{app.Text("TestResultText")}»");
         var result = app.Text("TestResultText");
-        app.Note($"prova di connessione: {result}");
+        app.Note($"connection test: {result}");
         Assert.StartsWith("Connesso", result, StringComparison.Ordinal);
         Assert.Contains("verranno configurati 3 canali (su 5)", result, StringComparison.Ordinal);
         Assert.Contains("il flusso principale risponde (H264) e anche il secondario", result, StringComparison.Ordinal);

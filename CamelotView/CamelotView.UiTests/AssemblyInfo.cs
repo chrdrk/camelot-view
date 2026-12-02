@@ -1,2 +1,2 @@
-// Le prove avviano tutte lo stesso programma, che è a istanza singola: una alla volta
+// The tests all start the same program, which is single-instance: one at a time
 [assembly: CollectionBehavior(DisableTestParallelization = true)]

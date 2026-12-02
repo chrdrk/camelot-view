@@ -6,11 +6,11 @@ using Xunit.Abstractions;
 namespace CamelotView.UiTests;
 
 /// <summary>
-/// Le disposizioni scelte dall'utente: la pagina «Disposizioni» (personalizzata creata dalle
-/// caselle dei posti, messa nella barra), «Altre ▾» con le disposizioni fuori dalla barra, un file
-/// di configurazione di prima che parte con la barra di sempre. Scambi dei riquadri e ritorno dalla
-/// vista singola si fanno solo con il mouse (trascinamento, menu del tasto destro, doppio clic):
-/// li provano i test del modello.
+/// The layouts chosen by the user: the "Layouts" page (custom layout created from the
+/// slot combo boxes, put in the bar), "More ▾" with the layouts outside the bar, a configuration
+/// file from before that starts with the usual bar. Tile swaps and going back from the
+/// single view are done only with the mouse (drag, right-click menu, double click):
+/// the view model tests cover them.
 /// </summary>
 public sealed partial class LayoutsTests(ITestOutputHelper output)
 {
@@ -19,20 +19,20 @@ public sealed partial class LayoutsTests(ITestOutputHelper output)
 
     private static readonly string[] Automatics = ["LayoutGridButton", "LayoutWideButton", "LayoutFocusButton", "LayoutFullscreenButton"];
 
-    /// <summary>Aspetta la riga del registro della disposizione portata a video da quella riga in poi.</summary>
+    /// <summary>Waits for the log line of the layout brought on screen, from that line on.</summary>
     private static string WaitForLayoutLine(AppSession app, int fromLine) =>
         Wait.ForValue(() => app.Log.MatchingSince(fromLine, LayoutLine()).LastOrDefault(), TimeSpan.FromSeconds(10))
-        ?? throw new InvalidOperationException("nessuna riga «Disposizione …» nel registro");
+        ?? throw new InvalidOperationException("no «Disposizione …» line in the log");
 
     [UiFact]
-    public void Una_personalizzata_creata_dalle_caselle_va_nella_barra_e_mostra_i_riquadri_nell_ordine_dei_posti()
+    public void A_custom_layout_created_from_the_combo_boxes_goes_in_the_bar_and_shows_the_tiles_in_slot_order()
     {
         using var recorder = new FakeRecorder();
         using var app = AppSession.Start(output, recorder, TestConfig.For(recorder));
         app.WaitForMainWindow();
         app.WaitForStreams(4);
 
-        // Nuova: forma 2×2, telecamere al contrario scelte dalle caselle dei posti
+        // New: shape 2×2, cameras in reverse order chosen from the slot combo boxes
         LayoutsPage.Open(app);
         app.Find("NewLayoutButton").Invoke();
         app.Find("LayoutNameBox").SetValue("Prova 2x2");
@@ -52,13 +52,13 @@ public sealed partial class LayoutsTests(ITestOutputHelper output)
         var key = "custom:" + custom["id"]!.GetValue<string>();
         Assert.Null(LayoutsPage.Bar(app));
 
-        // Nella barra, in fondo
+        // In the bar, at the end
         app.Find("LayoutInBar:" + key).Toggle();
-        Wait.For(() => LayoutsPage.Bar(app) is { } bar && bar.Contains(key), TimeSpan.FromSeconds(5), () => "la personalizzata non è nella barra del file");
+        Wait.For(() => LayoutsPage.Bar(app) is { } bar && bar.Contains(key), TimeSpan.FromSeconds(5), () => "the custom layout is not in the file's bar");
         Assert.Equal(["grid", "wide", "focus", "fullscreen", key], LayoutsPage.Bar(app));
         Assert.True(app.Find("LayoutInBar:" + key).IsOn());
 
-        // Nel dal vivo ha il suo pulsante; sceglierla tiene i quattro flussi aperti e mette i riquadri nei posti
+        // In the live view it has its own button; choosing it keeps the four streams open and puts the tiles in the slots
         LayoutsPage.BackToLive(app, 4);
         Assert.Equal([.. Automatics, "LayoutButton:" + key], LayoutsPage.ShownLeftToRight(app, [.. Automatics, "LayoutButton:" + key]));
         Assert.Null(app.TryFind("LayoutMoreButton"));
@@ -72,22 +72,22 @@ public sealed partial class LayoutsTests(ITestOutputHelper output)
         Assert.False(app.Find("LayoutGridButton").IsSelected());
         Assert.False(app.IsShown("FocusCameraCombo"));
         Wait.For(() => LayoutsPage.TilesInReadingOrder(app).SequenceEqual(["Finta 4", "Finta 3", "Finta 2", "Finta 1"]), TimeSpan.FromSeconds(5),
-            () => $"riquadri: {string.Join(", ", LayoutsPage.TilesInReadingOrder(app))}");
-        Wait.For(() => LayoutsPage.Current(app) == key, TimeSpan.FromSeconds(5), () => "la personalizzata non è la disposizione salvata");
+            () => $"tiles: {string.Join(", ", LayoutsPage.TilesInReadingOrder(app))}");
+        Wait.For(() => LayoutsPage.Current(app) == key, TimeSpan.FromSeconds(5), () => "the custom layout is not the saved layout");
 
-        // E ritorno alla griglia, sempre senza riaprire i flussi
+        // And back to the grid, still without reopening the streams
         fromLine = app.Log.LineCount;
         app.Find("LayoutGridButton").Select();
         Assert.Contains("Disposizione Grid: 4 riquadri, 4 tenuti", WaitForLayoutLine(app, fromLine), StringComparison.Ordinal);
         Wait.For(() => LayoutsPage.TilesInReadingOrder(app).SequenceEqual(["Finta 1", "Finta 2", "Finta 3", "Finta 4"]), TimeSpan.FromSeconds(5),
-            () => $"riquadri: {string.Join(", ", LayoutsPage.TilesInReadingOrder(app))}");
+            () => $"tiles: {string.Join(", ", LayoutsPage.TilesInReadingOrder(app))}");
         Assert.Equal(plays, recorder.Rtsp.VideoPlays.Count);
 
         app.CloseAndVerify();
     }
 
     [UiFact]
-    public void Altre_porta_a_video_una_personalizzata_fuori_dalla_barra()
+    public void More_brings_on_screen_a_custom_layout_outside_the_bar()
     {
         using var recorder = new FakeRecorder();
         var config = TestConfig.For(recorder);
@@ -103,7 +103,7 @@ public sealed partial class LayoutsTests(ITestOutputHelper output)
         app.WaitForMainWindow();
         app.WaitForStreams(4);
 
-        // Nella barra solo le due scelte, nell'ordine; il resto in «Altre»
+        // In the bar only the two chosen ones, in order; the rest under "More"
         Assert.Equal(["LayoutGridButton", "LayoutFocusButton", "LayoutMoreButton"],
             LayoutsPage.ShownLeftToRight(app, [.. Automatics, "LayoutMoreButton"]));
         Assert.Equal("Altre ▾", app.Find("LayoutMoreButton").Name());
@@ -114,19 +114,19 @@ public sealed partial class LayoutsTests(ITestOutputHelper output)
         Assert.Contains("Disposizione Personalizzata: 2 riquadri, 2 tenuti", WaitForLayoutLine(app, fromLine), StringComparison.Ordinal);
         app.WaitForStreams(2);
         Wait.For(() => app.Find("LayoutMoreButton").Name() == "Altre: Fuori barra ▾", TimeSpan.FromSeconds(5),
-            () => $"pulsante «Altre»: «{app.Find("LayoutMoreButton").Name()}»");
+            () => $"«More» button: «{app.Find("LayoutMoreButton").Name()}»");
         Assert.False(app.Find("LayoutGridButton").IsSelected());
         Assert.Equal(["Finta 3", "Finta 1"], LayoutsPage.TilesInReadingOrder(app));
-        // I due flussi usciti si chiudono con il TEARDOWN (si mettono da parte solo entrando nella vista singola)
+        // The two streams that left are closed with the TEARDOWN (they are set aside only when entering the single view)
         Wait.For(() => recorder.Rtsp.Count("TEARDOWN ricevuti") - teardowns >= 2, TimeSpan.FromSeconds(10),
-            () => "i flussi usciti dalla disposizione non sono stati chiusi");
-        Wait.For(() => LayoutsPage.Current(app) == "custom:k1", TimeSpan.FromSeconds(5), () => "la personalizzata non è la disposizione salvata");
+            () => "the streams that left the layout were not closed");
+        Wait.For(() => LayoutsPage.Current(app) == "custom:k1", TimeSpan.FromSeconds(5), () => "the custom layout is not the saved layout");
 
         app.CloseAndVerify();
     }
 
     [UiFact]
-    public void Un_file_di_configurazione_di_prima_parte_con_la_barra_di_sempre()
+    public void A_configuration_file_from_before_starts_with_the_usual_bar()
     {
         using var recorder = new FakeRecorder();
         var config = TestConfig.For(recorder, layout: "wide");
@@ -149,19 +149,19 @@ public sealed partial class LayoutsTests(ITestOutputHelper output)
         Assert.True(app.Find("LayoutWideButton").IsSelected());
         Assert.Equal(["Griglia", "Due file", "Principale + altre", "Singola"], Automatics.Select(id => app.Find(id).Name()));
 
-        // La disposizione con nome di prima si applica da «Altre» come prima dalla casella
+        // The named layout from before is applied from "More" as it was before from the combo box
         LayoutsPage.ChooseOther(app, "preset:Notte");
-        Wait.For(() => app.Text("StatusText") == "Disposizione «Notte» applicata", TimeSpan.FromSeconds(5), () => $"stato: «{app.Text("StatusText")}»");
+        Wait.For(() => app.Text("StatusText") == "Disposizione «Notte» applicata", TimeSpan.FromSeconds(5), () => $"status: «{app.Text("StatusText")}»");
         app.WaitForStreams(4);
         Assert.True(app.IsShown("FocusCameraCombo"));
         Assert.Equal("CH2: Finta 2", app.Find("FocusCameraCombo").SelectedText());
 
         app.CloseAndVerify();
 
-        // Il file riscritto non ha la barra (vale quella di sempre) e la disposizione con nome è intatta
+        // The rewritten file has no bar (the usual one applies) and the named layout is intact
         var after = TestConfig.Read(app.ConfigPath);
         Assert.Null(after["layoutBar"]);
         Assert.Empty(after["customLayouts"]!.AsArray());
-        Assert.True(JsonNode.DeepEquals(preset, after["layoutPresets"]), $"disposizioni con nome cambiate: {after["layoutPresets"]}");
+        Assert.True(JsonNode.DeepEquals(preset, after["layoutPresets"]), $"named layouts changed: {after["layoutPresets"]}");
     }
 }

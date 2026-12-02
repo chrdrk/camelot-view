@@ -4,9 +4,9 @@ using System.IO;
 namespace CamelotView.UiTests;
 
 /// <summary>
-/// Quale eseguibile provare e se si può provare adesso. Di serie quello compilato insieme alle
-/// prove (il percorso lo scrive la compilazione); la variabile CAMELOTVIEW_UI_TESTS_EXE indica
-/// un altro eseguibile, per esempio una copia di riferimento, senza toccare il codice.
+/// Which executable to test and whether it can be tested now. By default the one built together
+/// with the tests (the build writes its path); the variable CAMELOTVIEW_UI_TESTS_EXE names
+/// another executable, for example a reference copy, without touching the code.
 /// </summary>
 public static class AppUnderTest
 {
@@ -14,7 +14,7 @@ public static class AppUnderTest
     public const string ExeVariable = "CAMELOTVIEW_UI_TESTS_EXE";
     public const string ProcessName = "CamelotView";
 
-    /// <summary>Il percorso dell'eseguibile da avviare.</summary>
+    /// <summary>The path of the executable to start.</summary>
     public static string ExePath
     {
         get
@@ -25,15 +25,15 @@ public static class AppUnderTest
         }
     }
 
-    /// <summary>Il motivo per cui le prove vanno saltate adesso, o null se si possono fare.</summary>
+    /// <summary>The reason why the tests must be skipped now, or null if they can run.</summary>
     public static string? SkipReason()
     {
         if (Environment.GetEnvironmentVariable(EnableVariable) != "1")
-            return $"Prove dell'interfaccia: aprono finestre, si lanciano solo con {EnableVariable}=1";
+            return $"UI tests: they open windows, run them only with {EnableVariable}=1";
         if (IsRunning())
-            return "CamelotView è già in esecuzione: il programma è a istanza singola e le prove non chiudono un'istanza che non hanno avviato";
+            return "CamelotView is already running: the program is single-instance and the tests do not close an instance they did not start";
         if (IsSessionLocked())
-            return "Sessione di Windows bloccata: UI Automation non vede le finestre";
+            return "Windows session locked: UI Automation does not see the windows";
         return null;
     }
 

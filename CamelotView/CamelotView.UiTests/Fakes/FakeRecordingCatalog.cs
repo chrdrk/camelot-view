@@ -3,8 +3,8 @@ using System.Collections.Concurrent;
 namespace CamelotView.UiTests.Fakes;
 
 /// <summary>
-/// Un intervallo registrato come lo descrive la ricerca del registratore: maschera del tipo
-/// (1 continua, 2 movimento, 4 allarme, 3 continua e movimento) e inizio e fine nel giorno.
+/// A recorded interval as the recorder's search describes it: type mask
+/// (1 continuous, 2 motion, 4 alarm, 3 continuous and motion) and start and end within the day.
 /// </summary>
 public sealed record FakeSegment(int Type, TimeSpan Start, TimeSpan End)
 {
@@ -18,12 +18,12 @@ public sealed record FakeSegment(int Type, TimeSpan Start, TimeSpan End)
 }
 
 /// <summary>
-/// Le registrazioni del finto registratore, cioè ciò che risponde la ricerca
-/// (<c>frmFlashVideoQuery</c>). Di serie: oggi, su ogni canale con una telecamera, un'ora di
-/// registrazione continua (01:00-02:00) e un minuto di movimento (10:00-10:01); gli altri giorni
-/// niente. Una prova cambia un giorno con <see cref="Set"/>: da quel momento quel giorno ha solo
-/// ciò che è stato dato. La riproduzione RTSP invece serve video sintetico per qualunque
-/// intervallo chiesto, come un registratore a cui non si controlla l'indice.
+/// The fake recorder's recordings, that is what the search answers
+/// (<c>frmFlashVideoQuery</c>). By default: today, on every channel with a camera, one hour of
+/// continuous recording (01:00-02:00) and one minute of motion (10:00-10:01); on the other days
+/// nothing. A test changes a day with <see cref="Set"/>: from then on that day has only
+/// what was given. RTSP playback instead serves synthetic video for any interval
+/// requested, like a recorder whose index is not checked.
 /// </summary>
 public sealed class FakeRecordingCatalog
 {
@@ -33,12 +33,12 @@ public sealed class FakeRecordingCatalog
     private readonly object _lock = new();
     private readonly Dictionary<DateOnly, Dictionary<int, FakeSegment[]>> _days = [];
 
-    /// <summary>Le ricerche ricevute: giorno e canali chiesti (da 1), in ordine.</summary>
+    /// <summary>The searches received: day and channels requested (from 1), in order.</summary>
     public ConcurrentQueue<(DateOnly Day, int[] Channels)> Queries { get; } = new();
 
     public static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
 
-    /// <summary>Le registrazioni di un canale in un giorno. Chiamate successive per lo stesso giorno si sommano canale per canale.</summary>
+    /// <summary>The recordings of a channel on a day. Later calls for the same day add up channel by channel.</summary>
     public void Set(DateOnly day, int channel, params FakeSegment[] segments)
     {
         lock (_lock)
@@ -48,13 +48,13 @@ public sealed class FakeRecordingCatalog
         }
     }
 
-    /// <summary>Un giorno senza nessuna registrazione, oggi compreso.</summary>
+    /// <summary>A day without any recording, today included.</summary>
     public void SetEmpty(DateOnly day)
     {
         lock (_lock) _days[day] = [];
     }
 
-    /// <summary>Le registrazioni di un canale in un giorno, secondo le regole descritte sopra.</summary>
+    /// <summary>The recordings of a channel on a day, according to the rules described above.</summary>
     public IReadOnlyList<FakeSegment> For(DateOnly day, int channel, bool hasCamera)
     {
         lock (_lock)

@@ -13,18 +13,18 @@ using System.Text.RegularExpressions;
 namespace CamelotView.UiTests.Fakes;
 
 /// <summary>
-/// L'interfaccia web del finto registratore, in ascolto solo su 127.0.0.1: un server HTTP/1.1
-/// minimo (niente HttpListener, che per un indirizzo numerico vorrebbe permessi di sistema).
-/// Accesso con la sfida Digest (MD5, qop=auth) verificata davvero, poi le letture
-/// <c>/digest/frm…</c> che il programma fa, con risposte nella forma osservata sui dispositivi.
-/// Tiene il conto degli accessi e segnala ogni chiamata che non è una lettura nota: il programma
-/// dal registratore deve soltanto leggere.
+/// The web interface of the fake recorder, listening on 127.0.0.1 only: a minimal HTTP/1.1
+/// server (no HttpListener, which for a numeric address would want system permissions).
+/// Login with the Digest challenge (MD5, qop=auth) really verified, then the
+/// <c>/digest/frm…</c> reads the program makes, with answers in the shape observed on the devices.
+/// It counts the logins and reports every call that is not a known read: the program
+/// must only read from the recorder.
 /// </summary>
 public sealed partial class FakeWebInterface : IDisposable
 {
     private const string Realm = "FakeNvr";
 
-    /// <summary>Le chiamate che il programma può fare: le letture dell'elenco chiuso più accesso e allarmi.</summary>
+    /// <summary>The calls the program may make: the reads of the closed list plus login and alarms.</summary>
     private static readonly HashSet<string> KnownReads =
     [
         "frmUserLogin", "GetFactoryInfo", "formGetAlarmInfo",
@@ -60,16 +60,16 @@ public sealed partial class FakeWebInterface : IDisposable
 
     public FakeWebMode Mode { get; set; } = FakeWebMode.Normal;
 
-    /// <summary>Attesa prima di ogni risposta: serve a vedere lo stato «in corso» dell'interfaccia.</summary>
+    /// <summary>Delay before every answer: it serves to see the "in progress" state of the interface.</summary>
     public TimeSpan ResponseDelay { get; set; }
 
-    /// <summary>Accessi riusciti (ognuno, sul registratore vero, resta fra gli utenti collegati).</summary>
+    /// <summary>Successful logins (each one, on the real recorder, stays among the online users).</summary>
     public int Logins => Volatile.Read(ref _logins);
 
-    /// <summary>Le chiamate ricevute, in ordine (il nome dopo /digest/).</summary>
+    /// <summary>The calls received, in order (the name after /digest/).</summary>
     public ConcurrentQueue<string> Calls { get; } = new();
 
-    /// <summary>Chiamate che non sono letture note, o con un tipo diverso da 0 (scrittura).</summary>
+    /// <summary>Calls that are not known reads, or with a type other than 0 (write).</summary>
     public ConcurrentQueue<string> Violations { get; } = new();
 
     private async Task AcceptAsync()
@@ -85,7 +85,7 @@ public sealed partial class FakeWebInterface : IDisposable
         }
         catch (Exception ex) when (ex is OperationCanceledException or SocketException or ObjectDisposedException)
         {
-            // Arresto del finto registratore
+            // Shutdown of the fake recorder
         }
     }
 
@@ -112,7 +112,7 @@ public sealed partial class FakeWebInterface : IDisposable
         }
         catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException or ObjectDisposedException)
         {
-            // Collegamento chiuso dal client o arresto
+            // Connection closed by the client, or shutdown
         }
     }
 
@@ -144,7 +144,7 @@ public sealed partial class FakeWebInterface : IDisposable
     {
         if (!KnownReads.Contains(call))
         {
-            Violations.Enqueue($"chiamata non prevista: {call}");
+            Violations.Enqueue($"unexpected call: {call}");
             return;
         }
         if (body.Length == 0 || call == "frmUserLogin") return;
@@ -153,11 +153,11 @@ public sealed partial class FakeWebInterface : IDisposable
             var node = JsonNode.Parse(body);
             var type = node?["Type"] ?? node?["type"];
             if (type != null && type.GetValueKind() == JsonValueKind.Number && type.GetValue<int>() != 0)
-                Violations.Enqueue($"{call} con tipo {type.GetValue<int>()} (non è una lettura)");
+                Violations.Enqueue($"{call} with type {type.GetValue<int>()} (not a read)");
         }
         catch (JsonException)
         {
-            Violations.Enqueue($"{call}: corpo non JSON");
+            Violations.Enqueue($"{call}: body is not JSON");
         }
     }
 
@@ -193,7 +193,7 @@ public sealed partial class FakeWebInterface : IDisposable
     [GeneratedRegex(@"(\w+)=(?:""([^""]*)""|([^,\s]*))", RegexOptions.CultureInvariant)]
     private static partial Regex DigestField();
 
-    /// <summary>Verifica la risposta Digest (RFC 2617) con le credenziali del modello.</summary>
+    /// <summary>Verifies the Digest response (RFC 2617) with the model's credentials.</summary>
     private bool IsValidDigest(string authorization, string method)
     {
         if (!authorization.StartsWith("Digest ", StringComparison.OrdinalIgnoreCase)) return false;
@@ -211,7 +211,7 @@ public sealed partial class FakeWebInterface : IDisposable
     }
 
     [SuppressMessage("Security", "CA5351:Do Not Use Broken Cryptographic Algorithms",
-        Justification = "MD5 è imposto dall'autenticazione HTTP Digest che il finto registratore deve imitare")]
+        Justification = "MD5 is imposed by the HTTP Digest authentication that the fake recorder must imitate")]
     private static string Md5(string input) => Convert.ToHexStringLower(MD5.HashData(Encoding.UTF8.GetBytes(input)));
 
     private static async Task<HttpRequest?> ReadRequestAsync(Stream stream, CancellationToken token)
@@ -246,7 +246,7 @@ public sealed partial class FakeWebInterface : IDisposable
         }
         catch (AggregateException)
         {
-            // Collegamenti interrotti dall'arresto
+            // Connections interrupted by the shutdown
         }
         _cts.Dispose();
     }

@@ -1,15 +1,15 @@
 namespace CamelotView.UiTests.Fakes;
 
 /// <summary>
-/// Codificatore H.264 minimo, scritto a mano: profilo Baseline, fotogrammi IDR fatti solo di
-/// macroblocchi I_PCM (i campioni viaggiano così come sono, senza compressione) e fotogrammi P
-/// in cui tutti i macroblocchi sono «saltati» (copia del precedente). Nessun file di dati,
-/// nessuna libreria: l'uscita dipende solo da canale, numero di fotogramma e dimensioni, quindi
-/// è sempre la stessa e un decodificatore deve restituire esattamente i campioni scritti.
+/// Minimal hand-written H.264 encoder: Baseline profile, IDR frames made only of
+/// I_PCM macroblocks (the samples travel as they are, without compression) and P frames
+/// in which all the macroblocks are "skipped" (copy of the previous one). No data file,
+/// no library: the output depends only on channel, frame number and size, so
+/// it is always the same and a decoder must return exactly the samples written.
 ///
-/// Il disegno: sfondo del colore del canale; riga di macroblocchi 0 = numero del fotogramma
-/// in 16 bit (bianco = 1, nero = 0), riga 1 = tanti macroblocchi bianchi quanto il canale;
-/// sotto, una barra verticale chiara che si sposta di 8 pixel a fotogramma.
+/// The drawing: background in the channel's color; macroblock row 0 = frame number
+/// in 16 bits (white = 1, black = 0), row 1 = as many white macroblocks as the channel number;
+/// below, a light vertical bar that moves by 8 pixels per frame.
 /// </summary>
 public sealed class H264Synth
 {
@@ -26,7 +26,7 @@ public sealed class H264Synth
     public H264Synth(int width, int height, int fps, int channel)
     {
         if (width < 256 || width % 2 != 0 || height < 64 || height % 2 != 0)
-            throw new ArgumentException("larghezza >= 256 e altezza >= 64, entrambe pari");
+            throw new ArgumentException("width >= 256 and height >= 64, both even");
         Width = width; Height = height; Fps = fps; Channel = channel;
         MbWidth = (width + 15) / 16;
         MbHeight = (height + 15) / 16;
@@ -34,15 +34,15 @@ public sealed class H264Synth
         Pps = Nal(3, 8, BuildPps());
     }
 
-    // ---------------------------------------------------------------- disegno
+    // ---------------------------------------------------------------- drawing
 
     public const int BarWidth = 16;
 
-    /// <summary>Piani Y, U, V (4:2:0) del fotogramma, alla dimensione in macroblocchi.</summary>
+    /// <summary>Y, U, V planes (4:2:0) of the frame, at the size in macroblocks.</summary>
     public (byte[] Y, byte[] U, byte[] V) Draw(int frameIndex)
     {
-        // I fotogrammi predetti ridisegnano l'ultimo fotogramma chiave: l'ultimo disegno si tiene
-        // (la riproduzione veloce ne produce centinaia al secondo)
+        // Predicted frames redraw the last key frame: the last drawing is kept
+        // (fast playback produces hundreds of them per second)
         var cached = _lastDraw;
         if (cached != null && cached.Value.Index == frameIndex) return cached.Value.Planes;
         var planes = DrawPlanes(frameIndex);
@@ -77,7 +77,7 @@ public sealed class H264Synth
         return (y, u, v);
     }
 
-    /// <summary>Luminanza di un pixel: riga 0 = numero del fotogramma, riga 1 = canale, sotto la barra mobile.</summary>
+    /// <summary>Luminance of a pixel: row 0 = frame number, row 1 = channel, below the moving bar.</summary>
     private byte Luma(int row, int col, int bits, int barX, byte background)
     {
         int mbx = col / 16, mby = row / 16;
@@ -86,34 +86,34 @@ public sealed class H264Synth
         return col >= barX && col < barX + BarWidth ? (byte)210 : background;
     }
 
-    /// <summary>Colore di sfondo del canale (Y, U, V), sempre fra 16 e 235.</summary>
+    /// <summary>Background color of the channel (Y, U, V), always between 16 and 235.</summary>
     public static (byte Y, byte U, byte V) Background(int channel) => (channel % 6) switch
     {
-        1 => (82, 90, 240),    // rosso
-        2 => (145, 54, 34),    // verde
-        3 => (41, 240, 110),   // blu
-        4 => (170, 166, 16),   // ciano
+        1 => (82, 90, 240),    // red
+        2 => (145, 54, 34),    // green
+        3 => (41, 240, 110),   // blue
+        4 => (170, 166, 16),   // cyan
         5 => (106, 202, 222),  // magenta
         _ => (128, 100, 140),
     };
 
-    // ---------------------------------------------------------------- fotogrammi
+    // ---------------------------------------------------------------- frames
 
-    /// <summary>Le unità NAL di un fotogramma IDR, con SPS e PPS davanti.</summary>
+    /// <summary>The NAL units of an IDR frame, with SPS and PPS in front.</summary>
     public List<byte[]> IdrFrame(int frameIndex, int idrPicId)
     {
         var (py, pu, pv) = Draw(frameIndex);
         int pw = MbWidth * 16;
         var w = new BitWriter(MbWidth * MbHeight * 390 + 64);
         w.Ue(0);            // first_mb_in_slice
-        w.Ue(7);            // slice_type: I (tutte le slice del fotogramma)
+        w.Ue(7);            // slice_type: I (all the slices of the frame)
         w.Ue(0);            // pic_parameter_set_id
         w.Bits(0, 4);       // frame_num
-        w.Ue(idrPicId & 1); // idr_pic_id: due IDR consecutivi devono differire
+        w.Ue(idrPicId & 1); // idr_pic_id: two consecutive IDRs must differ
         w.Bit(0);           // no_output_of_prior_pics_flag
         w.Bit(0);           // long_term_reference_flag
         w.Se(0);            // slice_qp_delta
-        w.Ue(1);            // disable_deblocking_filter_idc: filtro spento
+        w.Ue(1);            // disable_deblocking_filter_idc: filter off
         for (int mby = 0; mby < MbHeight; mby++)
             for (int mbx = 0; mbx < MbWidth; mbx++)
             {
@@ -130,7 +130,7 @@ public sealed class H264Synth
         return [Sps, Pps, Nal(3, 5, w.ToArray())];
     }
 
-    /// <summary>Un fotogramma P con tutti i macroblocchi saltati: ripete il precedente.</summary>
+    /// <summary>A P frame with all the macroblocks skipped: it repeats the previous one.</summary>
     public List<byte[]> SkipFrame(int frameNum)
     {
         var w = new BitWriter(32);
@@ -143,17 +143,17 @@ public sealed class H264Synth
         w.Bit(0);                // adaptive_ref_pic_marking_mode_flag
         w.Se(0);                 // slice_qp_delta
         w.Ue(1);                 // disable_deblocking_filter_idc
-        w.Ue(MbWidth * MbHeight); // mb_skip_run: tutti
+        w.Ue(MbWidth * MbHeight); // mb_skip_run: all
         w.Trailing();
         return [Nal(2, 1, w.ToArray())];
     }
 
     /// <summary>
-    /// Un fotogramma P che ritrasmette in I_PCM una riga di macroblocchi con lo stesso contenuto
-    /// dell'ultimo IDR (<paramref name="contentIndex"/>) e salta tutti gli altri: l'immagine non
-    /// cambia, ma i byte si distribuiscono su tutti i fotogrammi come in un flusso vero, invece di
-    /// stare tutti nell'IDR (i contatori al secondo della «Prova prestazioni» altrimenti vedono
-    /// secondi quasi vuoti).
+    /// A P frame that retransmits in I_PCM one row of macroblocks with the same content
+    /// as the last IDR (<paramref name="contentIndex"/>) and skips all the others: the image does not
+    /// change, but the bytes spread over all the frames as in a real stream, instead of
+    /// all sitting in the IDR (the per-second counters of the "Performance test" would otherwise see
+    /// almost empty seconds).
     /// </summary>
     public List<byte[]> RefreshFrame(int frameNum, int contentIndex, int row)
     {
@@ -166,11 +166,11 @@ public sealed class H264Synth
         w.Bit(0); w.Bit(0); w.Bit(0);
         w.Se(0);
         w.Ue(1);
-        w.Ue(row * MbWidth);                 // mb_skip_run fino alla riga
+        w.Ue(row * MbWidth);                 // mb_skip_run up to the row
         for (int mbx = 0; mbx < MbWidth; mbx++)
         {
-            if (mbx > 0) w.Ue(0);            // mb_skip_run fra due macroblocchi codificati
-            w.Ue(30);                        // mb_type in una slice P: 5 + 25 = I_PCM
+            if (mbx > 0) w.Ue(0);            // mb_skip_run between two coded macroblocks
+            w.Ue(30);                        // mb_type in a P slice: 5 + 25 = I_PCM
             w.AlignZero();
             for (int r = 0; r < 16; r++) w.Bytes(py, (row * 16 + r) * pw + mbx * 16, 16);
             for (int r = 0; r < 8; r++) w.Bytes(pu, (row * 8 + r) * (pw / 2) + mbx * 8, 8);
@@ -182,17 +182,17 @@ public sealed class H264Synth
         return [Nal(2, 1, w.ToArray())];
     }
 
-    // ---------------------------------------------------------------- parametri
+    // ---------------------------------------------------------------- parameters
 
     private byte[] BuildSps()
     {
         var w = new BitWriter(64);
         w.Bits(66, 8);      // profile_idc: Baseline
-        w.Bits(0xC0, 8);    // constraint_set0 e set1 (Constrained Baseline)
-        w.Bits(40, 8);      // level_idc 4.0: basta fino a 1920x1088
+        w.Bits(0xC0, 8);    // constraint_set0 and set1 (Constrained Baseline)
+        w.Bits(40, 8);      // level_idc 4.0: enough up to 1920x1088
         w.Ue(0);            // seq_parameter_set_id
-        w.Ue(0);            // log2_max_frame_num_minus4: frame_num su 4 bit
-        w.Ue(2);            // pic_order_cnt_type 2: ordine = ordine di decodifica
+        w.Ue(0);            // log2_max_frame_num_minus4: frame_num in 4 bits
+        w.Ue(2);            // pic_order_cnt_type 2: order = decoding order
         w.Ue(1);            // max_num_ref_frames
         w.Bit(0);           // gaps_in_frame_num_value_allowed_flag
         w.Ue(MbWidth - 1);
@@ -213,7 +213,7 @@ public sealed class H264Synth
         w.Bit(1);           // fixed_frame_rate_flag
         w.Bit(0); w.Bit(0); // nal/vcl hrd
         w.Bit(0);           // pic_struct_present_flag
-        w.Bit(1);           // bitstream_restriction_flag: niente riordino, uscita immediata
+        w.Bit(1);           // bitstream_restriction_flag: no reordering, immediate output
         w.Bit(1);           // motion_vectors_over_pic_boundaries_flag
         w.Ue(0); w.Ue(0);   // max_bytes_per_pic_denom, max_bits_per_mb_denom
         w.Ue(16); w.Ue(16); // log2_max_mv_length_horizontal/vertical
@@ -245,7 +245,7 @@ public sealed class H264Synth
         return w.ToArray();
     }
 
-    /// <summary>Intestazione NAL e byte di prevenzione dell'emulazione (00 00 0x -> 00 00 03 0x).</summary>
+    /// <summary>NAL header and emulation prevention bytes (00 00 0x -> 00 00 03 0x).</summary>
     private static byte[] Nal(int refIdc, int type, byte[] rbsp)
     {
         var o = new List<byte>(rbsp.Length + rbsp.Length / 64 + 8) { (byte)((refIdc << 5) | type) };
@@ -278,7 +278,7 @@ public sealed class H264Synth
         public void AlignZero() { while (_n != 0) Bit(0); }
         public void Bytes(byte[] src, int offset, int count)
         {
-            if (_n != 0) throw new InvalidOperationException("non allineato");
+            if (_n != 0) throw new InvalidOperationException("not aligned");
             for (int i = 0; i < count; i++) _bytes.Add(src[offset + i]);
         }
         public void Trailing() { Bit(1); AlignZero(); }

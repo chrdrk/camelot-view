@@ -1,13 +1,13 @@
 namespace CamelotView.UiTests;
 
 /// <summary>
-/// Un avvio del programma alla volta su questo PC, anche fra processi diversi (più agenti o più
-/// terminali che lanciano le prove insieme): il programma è a istanza singola e una seconda
-/// istanza si chiuderebbe con un avviso. Il mutex con nome è di sistema e, se il processo che lo
-/// tiene muore, Windows lo libera da solo (abbandonato).
+/// One start of the program at a time on this PC, also across different processes (several
+/// agents or terminals running the tests together): the program is single-instance and a second
+/// instance would close with a warning. The named mutex is system-wide and, if the process that
+/// holds it dies, Windows releases it by itself (abandoned).
 ///
-/// Un mutex appartiene al thread che lo prende: le prove sono sincrone e lo prendono e lo
-/// rilasciano sullo stesso thread.
+/// A mutex belongs to the thread that takes it: the tests are synchronous and take it and
+/// release it on the same thread.
 /// </summary>
 public sealed class LaunchLock : IDisposable
 {
@@ -21,7 +21,7 @@ public sealed class LaunchLock : IDisposable
         _held = true;
     }
 
-    /// <summary>Aspetta il proprio turno, fino alla scadenza.</summary>
+    /// <summary>Waits for its turn, up to the timeout.</summary>
     public static LaunchLock Acquire(TimeSpan timeout)
     {
         var mutex = new Mutex(false, Name);
@@ -30,12 +30,12 @@ public sealed class LaunchLock : IDisposable
             if (!mutex.WaitOne(timeout))
             {
                 mutex.Dispose();
-                throw new TimeoutException($"Un'altra prova dell'interfaccia tiene il programma da più di {timeout.TotalMinutes:0} minuti ({Name})");
+                throw new TimeoutException($"Another UI test has held the program for more than {timeout.TotalMinutes:0} minutes ({Name})");
             }
         }
         catch (AbandonedMutexException)
         {
-            // Chi lo teneva è morto senza rilasciarlo: ora è nostro
+            // Whoever held it died without releasing it: now it is ours
         }
         return new LaunchLock(mutex);
     }

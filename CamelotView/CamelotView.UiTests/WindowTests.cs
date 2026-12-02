@@ -5,14 +5,14 @@ using Xunit.Abstractions;
 
 namespace CamelotView.UiTests;
 
-/// <summary>Tutto schermo e chiusura programmata.</summary>
+/// <summary>Full screen and scheduled exit.</summary>
 public sealed class WindowTests(ITestOutputHelper output)
 {
     private const int VkEscape = 0x1B;
     private const int VkF11 = 0x7A;
 
     [UiFact]
-    public void Tutto_schermo_si_apre_dal_pulsante_e_da_F11_si_chiude_con_Esc_e_F11_senza_riaprire_i_flussi()
+    public void Full_screen_opens_from_the_button_and_from_F11_and_closes_with_Esc_and_F11_without_reopening_the_streams()
     {
         using var recorder = new FakeRecorder();
         using var app = AppSession.Start(output, recorder, TestConfig.For(recorder));
@@ -36,22 +36,22 @@ public sealed class WindowTests(ITestOutputHelper output)
         app.CloseAndVerify();
     }
 
-    /// <summary>A tutto schermo barre e comandi spariscono; restano solo i riquadri.</summary>
+    /// <summary>In full screen bars and commands disappear; only the tiles remain.</summary>
     private static void ExpectFullscreen(AppSession app, bool on)
     {
         Wait.For(() => app.IsShown("LayoutGridButton") != on && app.IsShown("ConnectionInfo") != on && app.IsShown("NavLive") != on,
-            TimeSpan.FromSeconds(5), () => on ? "le barre restano a video" : "le barre non sono tornate");
+            TimeSpan.FromSeconds(5), () => on ? "the bars stay on screen" : "the bars did not come back");
         Assert.Equal(4, app.TileNames().Count);
-        app.Note(on ? "tutto schermo" : "finestra normale");
+        app.Note(on ? "full screen" : "normal window");
     }
 
     [UiFact]
-    public void La_chiusura_programmata_avvisa_e_poi_chiude_il_programma_con_tutti_i_TEARDOWN()
+    public void The_scheduled_exit_warns_and_then_closes_the_program_with_all_the_TEARDOWNs()
     {
         using var recorder = new FakeRecorder();
         var config = TestConfig.For(recorder);
-        // Il minuto pieno successivo, ad almeno 40 s: il programma controlla ogni 30 s, e al primo
-        // controllo l'orario deve essere ancora nel futuro perché compaia l'avviso
+        // The next full minute, at least 40 s away: the program checks every 30 s, and at the first
+        // check the time must still be in the future for the warning to appear
         var now = DateTime.Now;
         var target = now.Date.AddHours(now.Hour).AddMinutes(now.Minute + 1);
         if (target - now < TimeSpan.FromSeconds(40)) target = target.AddMinutes(1);
@@ -62,7 +62,7 @@ public sealed class WindowTests(ITestOutputHelper output)
         using var app = AppSession.Start(output, recorder, config);
         app.WaitForMainWindow();
         app.WaitForStreams(4);
-        app.Note($"chiusura programmata alle {time}");
+        app.Note($"scheduled exit at {time}");
 
         app.VerifyExitedByItself(target - DateTime.Now + TimeSpan.FromSeconds(45));
         Assert.Single(app.Log.Matching(new Regex($"Avviso: chiusura programmata alle {time}")));

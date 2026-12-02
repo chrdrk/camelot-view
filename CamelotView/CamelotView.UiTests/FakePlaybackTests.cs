@@ -6,17 +6,17 @@ using CamelotView.UiTests.Fakes;
 namespace CamelotView.UiTests;
 
 /// <summary>
-/// Il finto registratore stesso, senza il programma (prove normali, non aprono finestre): la
-/// regola «dopo il TEARDOWN si legge finché il registratore tace» le prove della vista la
-/// verificano solo se il finto distingue davvero un client che legge fino in fondo da uno che
-/// chiude subito.
+/// The fake recorder itself, without the program (ordinary tests, they open no windows): the
+/// rule "after the TEARDOWN read until the recorder goes silent" is verified by the view tests
+/// only if the fake really tells a client that reads to the end from one that
+/// closes at once.
 /// </summary>
 public sealed class FakePlaybackTests
 {
     private const string Path = "/recording_comb?ch=1&stream=0&start=20260102010000&stop=20260102011000&rec_inquiry_type=32767";
 
     [Fact]
-    public void Un_client_che_legge_fino_al_silenzio_dopo_il_TEARDOWN_chiude_con_garbo()
+    public void A_client_that_reads_up_to_the_silence_after_the_TEARDOWN_closes_gracefully()
     {
         using var recorder = new FakeRecorder();
         var playback = Play(recorder, out var client, out var stream);
@@ -29,12 +29,12 @@ public sealed class FakePlaybackTests
             {
                 while (stream.Read(scratch, 0, scratch.Length) > 0)
                 {
-                    // Si scarta tutto fino al silenzio, come FastPlaybackSession
+                    // Everything is discarded up to the silence, like FastPlaybackSession
                 }
             }
             catch (IOException ex) when (ex.InnerException is SocketException { SocketErrorCode: SocketError.TimedOut })
             {
-                // Silenzio: il registratore ha smesso di mandare
+                // Silence: the recorder has stopped sending
             }
             client.Client.Shutdown(SocketShutdown.Both);
         }
@@ -43,19 +43,19 @@ public sealed class FakePlaybackTests
     }
 
     [Fact]
-    public void Un_client_che_chiude_subito_dopo_il_TEARDOWN_viene_segnalato()
+    public void A_client_that_closes_right_after_the_TEARDOWN_is_reported()
     {
         using var recorder = new FakeRecorder();
         var playback = Play(recorder, out var client, out var stream);
         using (client)
         {
             Send(stream, recorder, "TEARDOWN", 4);
-            Thread.Sleep(100);              // dati in arrivo non letti: la chiusura diventa un RESET
+            Thread.Sleep(100);              // incoming data not read: the closing becomes a RESET
         }
         Assert.True(Wait.Until(() => playback.End == FakePlaybackEnd.ResetAfterTeardown, TimeSpan.FromSeconds(5)), playback.ToString());
     }
 
-    /// <summary>DESCRIBE, SETUP e PLAY sul formato veloce; aspetta che arrivino dati.</summary>
+    /// <summary>DESCRIBE, SETUP and PLAY on the fast format; waits until data arrives.</summary>
     private static FakePlayback Play(FakeRecorder recorder, out TcpClient client, out NetworkStream stream)
     {
         client = new TcpClient("127.0.0.1", recorder.Rtsp.Port) { ReceiveBufferSize = 1 << 20 };
@@ -69,7 +69,7 @@ public sealed class FakePlaybackTests
         return playback;
     }
 
-    /// <summary>Manda una richiesta; prima del PLAY legge anche la risposta (dopo arrivano i dati e la si salta).</summary>
+    /// <summary>Sends a request; before the PLAY it also reads the answer (afterwards the data arrives and the answer is skipped).</summary>
     private static void Send(NetworkStream stream, FakeRecorder recorder, string method, int cseq, string extra = "", string suffix = "")
     {
         var auth = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{recorder.UserName}:{recorder.Password}"));
@@ -85,7 +85,7 @@ public sealed class FakePlaybackTests
         var one = new byte[1];
         while (!(head.Count >= 4 && head[^4] == 13 && head[^3] == 10 && head[^2] == 13 && head[^1] == 10))
         {
-            if (stream.Read(one, 0, 1) == 0) throw new IOException("collegamento chiuso");
+            if (stream.Read(one, 0, 1) == 0) throw new IOException("connection closed");
             head.Add(one[0]);
         }
         var text = Encoding.ASCII.GetString([.. head]);

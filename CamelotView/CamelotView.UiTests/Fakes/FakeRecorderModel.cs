@@ -2,23 +2,23 @@ using System.Globalization;
 
 namespace CamelotView.UiTests.Fakes;
 
-/// <summary>Un canale del finto registratore: nome e, se c'è una telecamera associata, il suo indirizzo.</summary>
+/// <summary>A channel of the fake recorder: name and, if a camera is assigned, its address.</summary>
 public sealed record FakeChannel(int Number, string Name, string? CameraAddress);
 
-/// <summary>Come risponde l'interfaccia web del finto registratore.</summary>
+/// <summary>How the fake recorder's web interface answers.</summary>
 public enum FakeWebMode
 {
-    /// <summary>L'interfaccia dei registratori serie 100 dal 2017: accesso Digest e risposte JSON.</summary>
+    /// <summary>The interface of the 100 series recorders from 2017 on: Digest login and JSON answers.</summary>
     Normal,
 
-    /// <summary>Come i registratori 2015-2016: l'indirizzo /digest/... non esiste (404).</summary>
+    /// <summary>Like the 2015-2016 recorders: the /digest/... address does not exist (404).</summary>
     NotSupported
 }
 
 /// <summary>
-/// Ciò che il finto registratore dichiara di sé: canali, nomi, telecamere associate, firmware.
-/// Solo dati inventati: gli indirizzi delle telecamere sono quelli riservati alla documentazione
-/// (192.0.2.x) e gli indirizzi fisici si compongono a partire da numeri.
+/// What the fake recorder declares about itself: channels, names, assigned cameras, firmware.
+/// Invented data only: the camera addresses are the ones reserved for documentation
+/// (192.0.2.x) and the hardware addresses are built from numbers.
 /// </summary>
 public sealed class FakeRecorderModel
 {
@@ -27,7 +27,7 @@ public sealed class FakeRecorderModel
 
     public FakeRecorderModel(IEnumerable<FakeChannel> channels) => SetChannels(channels);
 
-    /// <summary>Quattro canali, tutti con una telecamera: «Finta 1» … «Finta 4».</summary>
+    /// <summary>Four channels, all with a camera: "Finta 1" … "Finta 4".</summary>
     public static FakeRecorderModel FourCameras() =>
         new(Enumerable.Range(1, 4).Select(n => new FakeChannel(n, $"Finta {n}", DocumentationAddress(10 + n))));
 
@@ -39,13 +39,13 @@ public sealed class FakeRecorderModel
         }
     }
 
-    /// <summary>Cambia l'elenco dei canali, come se qualcuno l'avesse modificato sul registratore.</summary>
+    /// <summary>Changes the channel list, as if someone had modified it on the recorder.</summary>
     public void SetChannels(IEnumerable<FakeChannel> channels)
     {
         lock (_lock) _channels = [.. channels.OrderBy(c => c.Number)];
     }
 
-    /// <summary>Le registrazioni che la ricerca restituisce, giorno per giorno.</summary>
+    /// <summary>The recordings the search returns, day by day.</summary>
     public FakeRecordingCatalog Recordings { get; } = new();
 
     public string FirmwareVersion { get; set; } = "1.2.2 2017-09-27";
@@ -54,12 +54,12 @@ public sealed class FakeRecorderModel
 
     public string Password { get; set; } = "finta";
 
-    /// <summary>Un indirizzo della rete riservata alla documentazione (RFC 5737).</summary>
+    /// <summary>An address of the network reserved for documentation (RFC 5737).</summary>
     public static string DocumentationAddress(int last) => string.Create(CultureInfo.InvariantCulture, $"192.0.2.{last}");
 
     /// <summary>
-    /// Un indirizzo fisico inventato: prefisso «amministrato localmente» (02) e il numero in fondo.
-    /// Composto qui perché nei file del repository non deve comparire scritto per intero.
+    /// An invented hardware address: "locally administered" prefix (02) and the number at the end.
+    /// Built here because in the repository files it must not appear written out in full.
     /// </summary>
     public static string MadeUpHardwareAddress(int n)
     {
