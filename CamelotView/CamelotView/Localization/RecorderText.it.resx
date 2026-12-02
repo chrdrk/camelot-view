@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="LoginUnreachable" xml:space="preserve">
+    <value>Il registratore non risponde all'indirizzo {0}: controlla indirizzo, porta HTTP e che sia acceso e in rete.</value>
+  </data>
+  <data name="LoginNotSupported" xml:space="preserve">
+    <value>Questo registratore non ha l'interfaccia web che il programma conosce (quella dei Comelit serie 100 dal 2017 in poi). Il video dal vivo funziona lo stesso; registrazioni e pagina Dispositivo non sono disponibili.</value>
+  </data>
+  <data name="LoginWrongCredentials" xml:space="preserve">
+    <value>Il registratore non accetta nome utente o password: correggili nelle Impostazioni.</value>
+  </data>
+  <data name="LoginFailed" xml:space="preserve">
+    <value>Accesso al registratore non riuscito: verifica indirizzo, porta HTTP e credenziali.</value>
+  </data>
+  <data name="ClientNotInitialized" xml:space="preserve">
+    <value>Client non inizializzato</value>
+  </data>
+  <data name="Connected" xml:space="preserve">
+    <value>Connesso ({0}). {1}</value>
+  </data>
+  <data name="GenericDevice" xml:space="preserve">
+    <value>dispositivo</value>
+  </data>
+  <data name="DeviceTypeIpCamera" xml:space="preserve">
+    <value>Telecamera IP</value>
+  </data>
+  <data name="DeviceTypeNumber" xml:space="preserve">
+    <value>Dispositivo tipo {0}</value>
+  </data>
+  <data name="FirmwareUndeclared" xml:space="preserve">
+    <value>Il registratore non dichiara la versione del firmware: non si sa se è fra quelle provate.</value>
+  </data>
+  <data name="FirmwareTested" xml:space="preserve">
+    <value>Firmware {0}: è la versione su cui il programma è stato provato.</value>
+  </data>
+  <data name="FirmwareSameInterface" xml:space="preserve">
+    <value>Firmware {0}: non provato su un apparecchio, ma della stessa linea di quello provato ({1}), con la stessa interfaccia. Se qualcosa non funziona, segnalalo indicando questa versione.</value>
+  </data>
+  <data name="FirmwareUntested" xml:space="preserve">
+    <value>Firmware {0}: mai provato con questo programma. Alcune funzioni potrebbero non andare: se funziona (o no), segnalalo indicando questa versione.</value>
+  </data>
+  <data name="DiscoverySubnetUnknown" xml:space="preserve">
+    <value>Impossibile rilevare la subnet locale</value>
+  </data>
+  <data name="DiscoveryScanning" xml:space="preserve">
+    <value>Scansione {0}.0/24...</value>
+  </data>
+  <data name="DiscoveryCompleted" xml:space="preserve">
+    <value>Scansione completata</value>
+  </data>
+  <data name="DiscoveredDeviceName" xml:space="preserve">
+    <value>Dispositivo RTSP {0}</value>
+  </data>
+  <data name="RtspStreamNotRecognized" xml:space="preserve">
+    <value>Flusso RTSP non riconosciuto</value>
+  </data>
+  <data name="RtspConnectionClosed" xml:space="preserve">
+    <value>Connessione chiusa dal dispositivo</value>
+  </data>
+</root>

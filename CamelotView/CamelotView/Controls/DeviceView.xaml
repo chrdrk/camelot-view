@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:local="clr-namespace:CamelotView.Controls"
              xmlns:vm="clr-namespace:CamelotView.ViewModels"
+             xmlns:loc="clr-namespace:CamelotView.Localization"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:DeviceViewModel}"
              Background="{StaticResource Brush.Bg.Window}">
@@ -39,13 +40,13 @@
                     <TextBlock x:Name="GlobalStatusText" DataContext="{Binding GlobalStatus}" Text="{Binding Text}"
                                Style="{StaticResource Text.Status}"
                                VerticalAlignment="Center" Margin="0,0,12,0" MaxWidth="420"/>
-                    <Button x:Name="RefreshButton" Content="Aggiorna" Style="{StaticResource Button.Accent}"
-                            ToolTip="Rilegge tutti i dati dall'NVR riusando la stessa sessione"
+                    <Button x:Name="RefreshButton" Content="{x:Static loc:DeviceText.RefreshButton}" Style="{StaticResource Button.Accent}"
+                            ToolTip="{x:Static loc:DeviceText.RefreshTooltip}"
                             Command="{Binding RefreshCommand}"/>
                 </StackPanel>
                 <StackPanel>
-                    <TextBlock Text="Dispositivo" Style="{StaticResource Text.Title}"/>
-                    <TextBlock Text="Stato e configurazione dell'NVR. Sola lettura: l'app non scrive nulla sul dispositivo."
+                    <TextBlock Text="{x:Static loc:DeviceText.PageTitle}" Style="{StaticResource Text.Title}"/>
+                    <TextBlock Text="{x:Static loc:DeviceText.PageDescription}"
                                Style="{StaticResource Text.Help}" Margin="0,2,0,0"/>
                 </StackPanel>
             </DockPanel>
@@ -71,7 +72,7 @@
                                 <TextBlock x:Name="DeviceStatusText" DockPanel.Dock="Right" DataContext="{Binding DeviceStatus}" Text="{Binding Text}"
                                            Style="{StaticResource Text.Status}" TextAlignment="Right"
                                            VerticalAlignment="Center" Margin="8,0,0,10"/>
-                                <TextBlock Text="Dispositivo" Style="{StaticResource Text.Section}"/>
+                                <TextBlock Text="{x:Static loc:DeviceText.SectionDevice}" Style="{StaticResource Text.Section}"/>
                             </DockPanel>
                             <ItemsControl x:Name="DeviceList" ItemsSource="{Binding DeviceRows}" ItemTemplate="{StaticResource InfoRowTemplate}"/>
                         </StackPanel>
@@ -84,7 +85,7 @@
                                 <TextBlock x:Name="NetworkStatusText" DockPanel.Dock="Right" DataContext="{Binding NetworkStatus}" Text="{Binding Text}"
                                            Style="{StaticResource Text.Status}" TextAlignment="Right"
                                            VerticalAlignment="Center" Margin="8,0,0,10"/>
-                                <TextBlock Text="Rete e ora" Style="{StaticResource Text.Section}"/>
+                                <TextBlock Text="{x:Static loc:DeviceText.SectionNetwork}" Style="{StaticResource Text.Section}"/>
                             </DockPanel>
                             <ItemsControl x:Name="NetworkList" ItemsSource="{Binding NetworkRows}" ItemTemplate="{StaticResource InfoRowTemplate}"/>
                         </StackPanel>
@@ -98,7 +99,7 @@
                             <TextBlock x:Name="DisksStatusText" DockPanel.Dock="Right" DataContext="{Binding DisksStatus}" Text="{Binding Text}"
                                        Style="{StaticResource Text.Status}" TextAlignment="Right"
                                        VerticalAlignment="Center" Margin="8,0,0,10"/>
-                            <TextBlock Text="Dischi" Style="{StaticResource Text.Section}"/>
+                            <TextBlock Text="{x:Static loc:DeviceText.SectionDisks}" Style="{StaticResource Text.Section}"/>
                         </DockPanel>
                         <ItemsControl x:Name="DiskList" ItemsSource="{Binding DiskRows}">
                             <ItemsControl.ItemTemplate>
@@ -148,15 +149,15 @@
                             <TextBlock x:Name="ChannelsStatusText" DockPanel.Dock="Right" DataContext="{Binding ChannelsStatus}" Text="{Binding Text}"
                                        Style="{StaticResource Text.Status}" TextAlignment="Right"
                                        VerticalAlignment="Center" Margin="8,0,0,10"/>
-                            <TextBlock Text="Canali e telecamere" Style="{StaticResource Text.Section}"/>
+                            <TextBlock Text="{x:Static loc:DeviceText.SectionChannels}" Style="{StaticResource Text.Section}"/>
                         </DockPanel>
                         <DataGrid x:Name="ChannelsGrid" ItemsSource="{Binding ChannelRows}" Style="{StaticResource List.DataGrid}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Canale" Binding="{Binding Channel}" Width="70"/>
-                                <DataGridTextColumn Header="Nome" Binding="{Binding Name}" Width="2*"/>
-                                <DataGridTextColumn Header="IP telecamera" Binding="{Binding Ip}" Width="140"/>
-                                <DataGridTextColumn Header="Porta" Binding="{Binding Port}" Width="70"/>
-                                <DataGridTextColumn Header="Protocollo" Binding="{Binding Protocol}" Width="110"/>
+                                <DataGridTextColumn Header="{x:Static loc:DeviceText.ColumnChannel}" Binding="{Binding Channel}" Width="70"/>
+                                <DataGridTextColumn Header="{x:Static loc:DeviceText.ColumnName}" Binding="{Binding Name}" Width="2*"/>
+                                <DataGridTextColumn Header="{x:Static loc:DeviceText.ColumnCameraIp}" Binding="{Binding Ip}" Width="140"/>
+                                <DataGridTextColumn Header="{x:Static loc:DeviceText.ColumnPort}" Binding="{Binding Port}" Width="70"/>
+                                <DataGridTextColumn Header="{x:Static loc:DeviceText.ColumnProtocol}" Binding="{Binding Protocol}" Width="110"/>
                                 <DataGridTextColumn Header="MAC" Binding="{Binding Mac}" Width="150"/>
                             </DataGrid.Columns>
                         </DataGrid>
@@ -170,15 +171,15 @@
                             <TextBlock x:Name="PlansStatusText" DockPanel.Dock="Right" DataContext="{Binding PlansStatus}" Text="{Binding Text}"
                                        Style="{StaticResource Text.Status}" TextAlignment="Right"
                                        VerticalAlignment="Center" Margin="8,0,0,10"/>
-                            <TextBlock Text="Piano di registrazione" Style="{StaticResource Text.Section}"/>
+                            <TextBlock Text="{x:Static loc:DeviceText.SectionPlans}" Style="{StaticResource Text.Section}"/>
                         </DockPanel>
                         <DataGrid x:Name="PlansGrid" ItemsSource="{Binding PlanRows}" Style="{StaticResource List.DataGrid}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Canale" Binding="{Binding Channel}" Width="70"/>
-                                <DataGridTextColumn Header="Nome" Binding="{Binding Name}" Width="2*"/>
-                                <DataGridTextColumn Header="Modalità" Binding="{Binding Mode}" Width="190"/>
-                                <DataGridTextColumn Header="Fasce orarie" Binding="{Binding Schedule}" Width="3*"/>
-                                <DataGridTextColumn Header="Pre/post allarme" Binding="{Binding PrePost}" Width="130"/>
+                                <DataGridTextColumn Header="{x:Static loc:DeviceText.ColumnChannel}" Binding="{Binding Channel}" Width="70"/>
+                                <DataGridTextColumn Header="{x:Static loc:DeviceText.ColumnName}" Binding="{Binding Name}" Width="2*"/>
+                                <DataGridTextColumn Header="{x:Static loc:DeviceText.ColumnMode}" Binding="{Binding Mode}" Width="190"/>
+                                <DataGridTextColumn Header="{x:Static loc:DeviceText.ColumnSchedule}" Binding="{Binding Schedule}" Width="3*"/>
+                                <DataGridTextColumn Header="{x:Static loc:DeviceText.ColumnPrePost}" Binding="{Binding PrePost}" Width="130"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>
@@ -191,15 +192,15 @@
                             <TextBlock x:Name="MotionStatusTextBlock" DockPanel.Dock="Right" DataContext="{Binding MotionStatus}" Text="{Binding Text}"
                                        Style="{StaticResource Text.Status}" TextAlignment="Right"
                                        VerticalAlignment="Center" Margin="8,0,0,10"/>
-                            <TextBlock Text="Rilevamento movimento" Style="{StaticResource Text.Section}"/>
+                            <TextBlock Text="{x:Static loc:DeviceText.SectionMotion}" Style="{StaticResource Text.Section}"/>
                         </DockPanel>
                         <DataGrid x:Name="MotionGrid" ItemsSource="{Binding MotionRows}" Style="{StaticResource List.DataGrid}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Canale" Binding="{Binding Channel}" Width="70"/>
-                                <DataGridTextColumn Header="Nome" Binding="{Binding Name}" Width="2*"/>
-                                <DataGridTextColumn Header="Stato" Binding="{Binding Enabled}" Width="110"/>
-                                <DataGridTextColumn Header="Sensibilità" Binding="{Binding Sensitivity}" Width="110"/>
-                                <DataGridTextColumn Header="Area sorvegliata" Binding="{Binding Area}" Width="3*"/>
+                                <DataGridTextColumn Header="{x:Static loc:DeviceText.ColumnChannel}" Binding="{Binding Channel}" Width="70"/>
+                                <DataGridTextColumn Header="{x:Static loc:DeviceText.ColumnName}" Binding="{Binding Name}" Width="2*"/>
+                                <DataGridTextColumn Header="{x:Static loc:DeviceText.ColumnState}" Binding="{Binding Enabled}" Width="110"/>
+                                <DataGridTextColumn Header="{x:Static loc:DeviceText.ColumnSensitivity}" Binding="{Binding Sensitivity}" Width="110"/>
+                                <DataGridTextColumn Header="{x:Static loc:DeviceText.ColumnArea}" Binding="{Binding Area}" Width="3*"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>
@@ -219,15 +220,15 @@
                                 <TextBlock x:Name="UsersStatusText" DockPanel.Dock="Right" DataContext="{Binding UsersStatus}" Text="{Binding Text}"
                                            Style="{StaticResource Text.Status}" TextAlignment="Right"
                                            VerticalAlignment="Center" Margin="8,0,0,10"/>
-                                <TextBlock Text="Utenti configurati" Style="{StaticResource Text.Section}"/>
+                                <TextBlock Text="{x:Static loc:DeviceText.SectionUsers}" Style="{StaticResource Text.Section}"/>
                             </DockPanel>
                             <DataGrid x:Name="UsersGrid" ItemsSource="{Binding UserRows}" Style="{StaticResource List.DataGrid}">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Utente" Binding="{Binding UserName}" Width="*"/>
-                                    <DataGridTextColumn Header="Ruolo" Binding="{Binding Role}" Width="*"/>
+                                    <DataGridTextColumn Header="{x:Static loc:DeviceText.ColumnUser}" Binding="{Binding UserName}" Width="*"/>
+                                    <DataGridTextColumn Header="{x:Static loc:DeviceText.ColumnRole}" Binding="{Binding Role}" Width="*"/>
                                 </DataGrid.Columns>
                             </DataGrid>
-                            <TextBlock Text="Le password non sono esposte dall'API del dispositivo e non vengono mostrate."
+                            <TextBlock Text="{x:Static loc:DeviceText.UsersPasswordsNote}"
                                        Style="{StaticResource Text.Help}" Margin="0,8,0,0"/>
                         </StackPanel>
                     </Border>
@@ -239,17 +240,17 @@
                                 <TextBlock x:Name="SessionsStatusText" DockPanel.Dock="Right" DataContext="{Binding SessionsStatus}" Text="{Binding Text}"
                                            Style="{StaticResource Text.Status}" TextAlignment="Right"
                                            VerticalAlignment="Center" Margin="8,0,0,10"/>
-                                <TextBlock Text="Sessioni sull'NVR" Style="{StaticResource Text.Section}"/>
+                                <TextBlock Text="{x:Static loc:DeviceText.SectionSessions}" Style="{StaticResource Text.Section}"/>
                             </DockPanel>
                             <DataGrid x:Name="SessionsGrid" ItemsSource="{Binding SessionRows}" Style="{StaticResource List.DataGrid}">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Origine" Binding="{Binding Origin}" Width="*"/>
-                                    <DataGridTextColumn Header="Sessioni" Binding="{Binding Count}" Width="80"/>
-                                    <DataGridTextColumn Header="Utenti" Binding="{Binding Users}" Width="*"/>
-                                    <DataGridTextColumn Header="Ultimo accesso" Binding="{Binding LastLogin}" Width="160"/>
+                                    <DataGridTextColumn Header="{x:Static loc:DeviceText.ColumnOrigin}" Binding="{Binding Origin}" Width="*"/>
+                                    <DataGridTextColumn Header="{x:Static loc:DeviceText.ColumnSessions}" Binding="{Binding Count}" Width="80"/>
+                                    <DataGridTextColumn Header="{x:Static loc:DeviceText.ColumnUsers}" Binding="{Binding Users}" Width="*"/>
+                                    <DataGridTextColumn Header="{x:Static loc:DeviceText.ColumnLastLogin}" Binding="{Binding LastLogin}" Width="160"/>
                                 </DataGrid.Columns>
                             </DataGrid>
-                            <TextBlock Text="L'NVR non espone un logout funzionante: ogni accesso resta in elenco finché il dispositivo non viene riavviato. Per questo l'app fa un solo login per visita."
+                            <TextBlock Text="{x:Static loc:DeviceText.SessionsNote}"
                                        Style="{StaticResource Text.Help}" Margin="0,8,0,0"/>
                         </StackPanel>
                     </Border>

@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using CamelotView.Localization;
 using CamelotView.Models;
 using static CamelotView.Services.NvrJson;
 
@@ -72,14 +73,10 @@ public sealed class NvrApiService : IDisposable
     /// <summary>Il motivo dell'ultimo accesso fallito, in parole per l'utente.</summary>
     public string DescribeLoginFailure() => LastLoginFailure switch
     {
-        NvrLoginFailure.Unreachable =>
-            $"Il registratore non risponde all'indirizzo {HostAndPort()}: controlla indirizzo, porta HTTP e che sia acceso e in rete.",
-        NvrLoginFailure.NotSupported =>
-            "Questo registratore non ha l'interfaccia web che il programma conosce (quella dei Comelit serie 100 dal 2017 in poi). " +
-            "Il video dal vivo funziona lo stesso; registrazioni e pagina Dispositivo non sono disponibili.",
-        NvrLoginFailure.WrongCredentials =>
-            "Il registratore non accetta nome utente o password: correggili nelle Impostazioni.",
-        _ => "Accesso al registratore non riuscito: verifica indirizzo, porta HTTP e credenziali."
+        NvrLoginFailure.Unreachable => TextLookup.Format(RecorderText.LoginUnreachable, HostAndPort()),
+        NvrLoginFailure.NotSupported => RecorderText.LoginNotSupported,
+        NvrLoginFailure.WrongCredentials => RecorderText.LoginWrongCredentials,
+        _ => RecorderText.LoginFailed
     };
 
     private string HostAndPort() =>
@@ -379,17 +376,17 @@ public sealed class NvrApiService : IDisposable
     public async Task<(bool Success, string Message)> TestConnectionAsync()
     {
         if (_httpClient == null)
-            return (false, "Client non inizializzato");
+            return (false, RecorderText.ClientNotInitialized);
 
         if (_isLoggedIn || await LoginAsync())
         {
             var info = _deviceInfo;
-            var desc = info != null ? $"{info.DeviceType}, SN {info.SerialNumber}" : "dispositivo";
+            var desc = info != null ? $"{info.DeviceType}, SN {info.SerialNumber}" : RecorderText.GenericDevice;
 
             // Stessa sessione, nessun accesso in più: la versione del firmware decide
             // quale interfaccia c'è, e l'utente deve sapere se è fra quelle provate
             var verdict = await GetFirmwareVerdictAsync();
-            return (true, $"Connesso ({desc}). {verdict.Message}");
+            return (true, TextLookup.Format(RecorderText.Connected, desc, verdict.Message));
         }
 
         return (false, DescribeLoginFailure());

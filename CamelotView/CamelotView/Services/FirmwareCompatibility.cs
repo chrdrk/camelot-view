@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using CamelotView.Localization;
 
 namespace CamelotView.Services;
 
@@ -56,26 +57,21 @@ public static partial class FirmwareCompatibility
         var version = ParseVersion(declaredVersion);
         if (version == null)
         {
-            return new FirmwareVerdict(FirmwareSupport.Untested, string.Empty,
-                "Il registratore non dichiara la versione del firmware: non si sa se è fra quelle provate.");
+            return new FirmwareVerdict(FirmwareSupport.Untested, string.Empty, RecorderText.FirmwareUndeclared);
         }
 
         var text = version.ToString(3);
         if (version == TestedVersion)
         {
-            return new FirmwareVerdict(FirmwareSupport.Tested, text,
-                $"Firmware {text}: è la versione su cui il programma è stato provato.");
+            return new FirmwareVerdict(FirmwareSupport.Tested, text, TextLookup.Format(RecorderText.FirmwareTested, text));
         }
 
         if (version.Major == 1 && version.Minor is 2 or 3)
         {
             return new FirmwareVerdict(FirmwareSupport.SameInterface, text,
-                $"Firmware {text}: non provato su un apparecchio, ma della stessa linea di quello provato ({TestedVersion}), " +
-                "con la stessa interfaccia. Se qualcosa non funziona, segnalalo indicando questa versione.");
+                TextLookup.Format(RecorderText.FirmwareSameInterface, text, TestedVersion));
         }
 
-        return new FirmwareVerdict(FirmwareSupport.Untested, text,
-            $"Firmware {text}: mai provato con questo programma. Alcune funzioni potrebbero non andare: " +
-            "se funziona (o no), segnalalo indicando questa versione.");
+        return new FirmwareVerdict(FirmwareSupport.Untested, text, TextLookup.Format(RecorderText.FirmwareUntested, text));
     }
 }

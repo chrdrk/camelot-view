@@ -1,0 +1,429 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="PageTitle" xml:space="preserve">
+    <value>Dispositivo</value>
+  </data>
+  <data name="PageDescription" xml:space="preserve">
+    <value>Stato e configurazione dell'NVR. Sola lettura: l'app non scrive nulla sul dispositivo.</value>
+  </data>
+  <data name="RefreshButton" xml:space="preserve">
+    <value>Aggiorna</value>
+  </data>
+  <data name="RefreshTooltip" xml:space="preserve">
+    <value>Rilegge tutti i dati dall'NVR riusando la stessa sessione</value>
+  </data>
+  <data name="SectionDevice" xml:space="preserve">
+    <value>Dispositivo</value>
+  </data>
+  <data name="SectionNetwork" xml:space="preserve">
+    <value>Rete e ora</value>
+  </data>
+  <data name="SectionDisks" xml:space="preserve">
+    <value>Dischi</value>
+  </data>
+  <data name="SectionChannels" xml:space="preserve">
+    <value>Canali e telecamere</value>
+  </data>
+  <data name="SectionPlans" xml:space="preserve">
+    <value>Piano di registrazione</value>
+  </data>
+  <data name="SectionMotion" xml:space="preserve">
+    <value>Rilevamento movimento</value>
+  </data>
+  <data name="SectionUsers" xml:space="preserve">
+    <value>Utenti configurati</value>
+  </data>
+  <data name="SectionSessions" xml:space="preserve">
+    <value>Sessioni sull'NVR</value>
+  </data>
+  <data name="ColumnChannel" xml:space="preserve">
+    <value>Canale</value>
+  </data>
+  <data name="ColumnName" xml:space="preserve">
+    <value>Nome</value>
+  </data>
+  <data name="ColumnCameraIp" xml:space="preserve">
+    <value>IP telecamera</value>
+  </data>
+  <data name="ColumnPort" xml:space="preserve">
+    <value>Porta</value>
+  </data>
+  <data name="ColumnProtocol" xml:space="preserve">
+    <value>Protocollo</value>
+  </data>
+  <data name="ColumnMode" xml:space="preserve">
+    <value>Modalità</value>
+  </data>
+  <data name="ColumnSchedule" xml:space="preserve">
+    <value>Fasce orarie</value>
+  </data>
+  <data name="ColumnPrePost" xml:space="preserve">
+    <value>Pre/post allarme</value>
+  </data>
+  <data name="ColumnState" xml:space="preserve">
+    <value>Stato</value>
+  </data>
+  <data name="ColumnSensitivity" xml:space="preserve">
+    <value>Sensibilità</value>
+  </data>
+  <data name="ColumnArea" xml:space="preserve">
+    <value>Area sorvegliata</value>
+  </data>
+  <data name="ColumnUser" xml:space="preserve">
+    <value>Utente</value>
+  </data>
+  <data name="ColumnRole" xml:space="preserve">
+    <value>Ruolo</value>
+  </data>
+  <data name="ColumnOrigin" xml:space="preserve">
+    <value>Origine</value>
+  </data>
+  <data name="ColumnSessions" xml:space="preserve">
+    <value>Sessioni</value>
+  </data>
+  <data name="ColumnUsers" xml:space="preserve">
+    <value>Utenti</value>
+  </data>
+  <data name="ColumnLastLogin" xml:space="preserve">
+    <value>Ultimo accesso</value>
+  </data>
+  <data name="UsersPasswordsNote" xml:space="preserve">
+    <value>Le password non sono esposte dall'API del dispositivo e non vengono mostrate.</value>
+  </data>
+  <data name="SessionsNote" xml:space="preserve">
+    <value>L'NVR non espone un logout funzionante: ogni accesso resta in elenco finché il dispositivo non viene riavviato. Per questo l'app fa un solo login per visita.</value>
+  </data>
+  <data name="StatusNotConfigured" xml:space="preserve">
+    <value>NVR non configurato</value>
+  </data>
+  <data name="GlobalNotConfigured" xml:space="preserve">
+    <value>NVR non configurato: aprire Impostazioni</value>
+  </data>
+  <data name="StatusLoading" xml:space="preserve">
+    <value>Caricamento…</value>
+  </data>
+  <data name="GlobalReading" xml:space="preserve">
+    <value>Lettura da {0}…</value>
+  </data>
+  <data name="GlobalError" xml:space="preserve">
+    <value>Errore: {0}</value>
+  </data>
+  <data name="GlobalUpdated" xml:space="preserve">
+    <value>Aggiornato alle {0:HH:mm:ss} ({1:F1} s)</value>
+  </data>
+  <data name="StatusNotAvailable" xml:space="preserve">
+    <value>Non disponibile</value>
+  </data>
+  <data name="UsersNotAvailable" xml:space="preserve">
+    <value>Elenco utenti non disponibile</value>
+  </data>
+  <data name="UsersCount" xml:space="preserve">
+    <value>{0} account</value>
+  </data>
+  <data name="DisksNotReported" xml:space="preserve">
+    <value>Nessun disco riportato dall'NVR</value>
+  </data>
+  <data name="DiskTitle" xml:space="preserve">
+    <value>Disco {0}</value>
+  </data>
+  <data name="ChannelsNotAvailable" xml:space="preserve">
+    <value>Elenco canali non disponibile</value>
+  </data>
+  <data name="CamerasOnChannels" xml:space="preserve">
+    <value>{0} telecamere su {1} canali</value>
+  </data>
+  <data name="NoChannelWithCamera" xml:space="preserve">
+    <value>Nessun canale con telecamera</value>
+  </data>
+  <data name="ChannelProgress" xml:space="preserve">
+    <value>Canale {0} di {1}…</value>
+  </data>
+  <data name="NotRead" xml:space="preserve">
+    <value>non letto</value>
+  </data>
+  <data name="NoSessionsReported" xml:space="preserve">
+    <value>Nessuna sessione riportata</value>
+  </data>
+  <data name="SessionsFromOrigins" xml:space="preserve">
+    <value>{0} sessioni da {1} origini</value>
+  </data>
+  <data name="RowAddress" xml:space="preserve">
+    <value>Indirizzo</value>
+  </data>
+  <data name="RowDeviceName" xml:space="preserve">
+    <value>Nome dispositivo</value>
+  </data>
+  <data name="RowType" xml:space="preserve">
+    <value>Tipo</value>
+  </data>
+  <data name="RowSerialNumber" xml:space="preserve">
+    <value>Numero di serie</value>
+  </data>
+  <data name="RowFirmwareVersion" xml:space="preserve">
+    <value>Versione firmware</value>
+  </data>
+  <data name="RowCompatibility" xml:space="preserve">
+    <value>Compatibilità</value>
+  </data>
+  <data name="RowHardwareVersion" xml:space="preserve">
+    <value>Versione hardware</value>
+  </data>
+  <data name="RowChannels" xml:space="preserve">
+    <value>Canali</value>
+  </data>
+  <data name="RowPorts" xml:space="preserve">
+    <value>Porte</value>
+  </data>
+  <data name="RowAlarmInputsOutputs" xml:space="preserve">
+    <value>Ingressi/uscite allarme</value>
+  </data>
+  <data name="AlarmInputOne" xml:space="preserve">
+    <value>{0} ingresso</value>
+  </data>
+  <data name="AlarmInputMany" xml:space="preserve">
+    <value>{0} ingressi</value>
+  </data>
+  <data name="AlarmOutputOne" xml:space="preserve">
+    <value>{0} uscita</value>
+  </data>
+  <data name="AlarmOutputMany" xml:space="preserve">
+    <value>{0} uscite</value>
+  </data>
+  <data name="RowLocalVideoOutput" xml:space="preserve">
+    <value>Uscita video locale</value>
+  </data>
+  <data name="RowSmartAnalysis" xml:space="preserve">
+    <value>Analisi smart</value>
+  </data>
+  <data name="SmartSupported" xml:space="preserve">
+    <value>supportata</value>
+  </data>
+  <data name="SmartNotSupported" xml:space="preserve">
+    <value>non supportata</value>
+  </data>
+  <data name="RowDeclaredIps" xml:space="preserve">
+    <value>IP dichiarati</value>
+  </data>
+  <data name="NetworkDataNotAvailable" xml:space="preserve">
+    <value>Dati di rete non disponibili</value>
+  </data>
+  <data name="NetworkSettingsNotRead" xml:space="preserve">
+    <value>Parametri di rete non letti</value>
+  </data>
+  <data name="DateTimeNotRead" xml:space="preserve">
+    <value>Data/ora non lette</value>
+  </data>
+  <data name="DriftMinutes" xml:space="preserve">
+    <value>({0:+0;-0} min rispetto al PC)</value>
+  </data>
+  <data name="DriftHours" xml:space="preserve">
+    <value>({0:+0.0;-0.0} h rispetto al PC)</value>
+  </data>
+  <data name="RowInterface" xml:space="preserve">
+    <value>Interfaccia</value>
+  </data>
+  <data name="RowIpAddress" xml:space="preserve">
+    <value>Indirizzo IP</value>
+  </data>
+  <data name="IpStatic" xml:space="preserve">
+    <value>(statico)</value>
+  </data>
+  <data name="DnsAutomatic" xml:space="preserve">
+    <value>automatico</value>
+  </data>
+  <data name="DnsManual" xml:space="preserve">
+    <value>manuale</value>
+  </data>
+  <data name="DnsNone" xml:space="preserve">
+    <value>nessuno</value>
+  </data>
+  <data name="RowDevicePorts" xml:space="preserve">
+    <value>Porte del dispositivo</value>
+  </data>
+  <data name="Enabled" xml:space="preserve">
+    <value>attivo</value>
+  </data>
+  <data name="Disabled" xml:space="preserve">
+    <value>disattivo</value>
+  </data>
+  <data name="DdnsEnabled" xml:space="preserve">
+    <value>attivo — {0}</value>
+  </data>
+  <data name="DdnsDomain" xml:space="preserve">
+    <value>dominio {0}</value>
+  </data>
+  <data name="DdnsUser" xml:space="preserve">
+    <value>utente {0}</value>
+  </data>
+  <data name="DdnsDisabled" xml:space="preserve">
+    <value>disattivo (servizio impostato: {0})</value>
+  </data>
+  <data name="RowEmail" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="EmailConfigured" xml:space="preserve">
+    <value>configurata — SMTP {0}:{1}</value>
+  </data>
+  <data name="EmailSender" xml:space="preserve">
+    <value>mittente {0}</value>
+  </data>
+  <data name="EmailRecipients" xml:space="preserve">
+    <value>destinatari: {0}</value>
+  </data>
+  <data name="EmailNotConfigured" xml:space="preserve">
+    <value>non configurata</value>
+  </data>
+  <data name="RowDeviceTime" xml:space="preserve">
+    <value>Ora del dispositivo</value>
+  </data>
+  <data name="ValueNotAvailable" xml:space="preserve">
+    <value>non disponibile</value>
+  </data>
+  <data name="RowTimeZone" xml:space="preserve">
+    <value>Fuso orario</value>
+  </data>
+  <data name="TypeNumber" xml:space="preserve">
+    <value>tipo {0}</value>
+  </data>
+  <data name="TimeZoneOffset" xml:space="preserve">
+    <value>(scostamento {0} min)</value>
+  </data>
+  <data name="NtpEnabled" xml:space="preserve">
+    <value>attivo — server {0}</value>
+  </data>
+  <data name="NtpServerNotSet" xml:space="preserve">
+    <value>non impostato</value>
+  </data>
+  <data name="NtpInterval" xml:space="preserve">
+    <value>ogni {0} h</value>
+  </data>
+  <data name="RowDaylightSaving" xml:space="preserve">
+    <value>Ora legale</value>
+  </data>
+  <data name="DaylightSavingEnabled" xml:space="preserve">
+    <value>attiva (+{0} min)</value>
+  </data>
+  <data name="DaylightSavingDisabled" xml:space="preserve">
+    <value>disattiva</value>
+  </data>
+  <data name="DiskSlotEmpty" xml:space="preserve">
+    <value>nessun disco nello slot</value>
+  </data>
+  <data name="DiskUsage" xml:space="preserve">
+    <value>{0} usati su {1} — {2} liberi</value>
+  </data>
+  <data name="DiskUsedPercent" xml:space="preserve">
+    <value>({0:P0} occupato)</value>
+  </data>
+  <data name="DiskAbsent" xml:space="preserve">
+    <value>assente</value>
+  </data>
+  <data name="DiskRecording" xml:space="preserve">
+    <value>in registrazione</value>
+  </data>
+  <data name="DiskNotInitialized" xml:space="preserve">
+    <value>non inizializzato</value>
+  </data>
+  <data name="DiskNormal" xml:space="preserve">
+    <value>normale</value>
+  </data>
+  <data name="DiskStatusCode" xml:space="preserve">
+    <value>stato {0}</value>
+  </data>
+  <data name="DisksNonePresent" xml:space="preserve">
+    <value>{0} alloggiamenti, nessun disco presente</value>
+  </data>
+  <data name="DisksSummary" xml:space="preserve">
+    <value>{0} disco/i su {1} alloggiamenti — {2} liberi su {3}</value>
+  </data>
+  <data name="ChannelsAll" xml:space="preserve">
+    <value>{0} canali</value>
+  </data>
+  <data name="ChannelsPartial" xml:space="preserve">
+    <value>{0} canali letti, {1} non disponibili</value>
+  </data>
+  <data name="DayMonday" xml:space="preserve">
+    <value>Lun</value>
+  </data>
+  <data name="DayTuesday" xml:space="preserve">
+    <value>Mar</value>
+  </data>
+  <data name="DayWednesday" xml:space="preserve">
+    <value>Mer</value>
+  </data>
+  <data name="DayThursday" xml:space="preserve">
+    <value>Gio</value>
+  </data>
+  <data name="DayFriday" xml:space="preserve">
+    <value>Ven</value>
+  </data>
+  <data name="DaySaturday" xml:space="preserve">
+    <value>Sab</value>
+  </data>
+  <data name="DaySunday" xml:space="preserve">
+    <value>Dom</value>
+  </data>
+  <data name="DayNumber" xml:space="preserve">
+    <value>g{0}</value>
+  </data>
+  <data name="NoTimeSlot" xml:space="preserve">
+    <value>nessuna fascia</value>
+  </data>
+  <data name="MotionGridNotAvailable" xml:space="preserve">
+    <value>griglia non disponibile</value>
+  </data>
+  <data name="MotionWholeImage" xml:space="preserve">
+    <value>tutta l'immagine ({0}×{1} celle)</value>
+  </data>
+  <data name="MotionCells" xml:space="preserve">
+    <value>{0} celle su {1} ({2}×{3}, {4:P0})</value>
+  </data>
+  <data name="RecordModeNone" xml:space="preserve">
+    <value>Nessuna registrazione</value>
+  </data>
+  <data name="RecordModeScheduled" xml:space="preserve">
+    <value>Programmata</value>
+  </data>
+  <data name="RecordModeAlarm" xml:space="preserve">
+    <value>Su allarme</value>
+  </data>
+  <data name="RecordModeScheduledAndAlarm" xml:space="preserve">
+    <value>Programmata + allarme</value>
+  </data>
+  <data name="RecordModeNumber" xml:space="preserve">
+    <value>Modalità {0}</value>
+  </data>
+  <data name="RoleAdministrator" xml:space="preserve">
+    <value>Amministratore</value>
+  </data>
+  <data name="RoleDefault" xml:space="preserve">
+    <value>Predefinito</value>
+  </data>
+  <data name="RoleOperator" xml:space="preserve">
+    <value>Operatore</value>
+  </data>
+  <data name="RoleNormalUser" xml:space="preserve">
+    <value>Utente normale</value>
+  </data>
+  <data name="RoleNone" xml:space="preserve">
+    <value>Nessun permesso</value>
+  </data>
+  <data name="RoleLevel" xml:space="preserve">
+    <value>Livello {0}</value>
+  </data>
+  <data name="SessionOriginLocal" xml:space="preserve">
+    <value>Locale (davanti all'NVR)</value>
+  </data>
+</root>

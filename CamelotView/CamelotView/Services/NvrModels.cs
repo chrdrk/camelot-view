@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using CamelotView.Localization;
 using CamelotView.Models;
 
 namespace CamelotView.Services;
@@ -44,9 +45,9 @@ public class NvrDeviceInfo
         info.DeviceType = info.DvrType switch
         {
             5 => "NVR",
-            3 => "Telecamera IP",
+            3 => RecorderText.DeviceTypeIpCamera,
             1 => "DVR",
-            _ => $"Dispositivo tipo {info.DvrType}"
+            _ => TextLookup.Format(RecorderText.DeviceTypeNumber, info.DvrType)
         };
         info.SerialNumber = Str(d, "SerialNumber");
         info.ChannelCount = Int(d, "ChanNum");
@@ -130,11 +131,11 @@ public class RecordPlanInfo
 
     public string ModeName => RecordMode switch
     {
-        0 => "Nessuna registrazione",
-        1 => "Programmata",
-        2 => "Su allarme",
-        3 => "Programmata + allarme",
-        _ => $"Modalità {RecordMode}"
+        0 => DeviceText.RecordModeNone,
+        1 => DeviceText.RecordModeScheduled,
+        2 => DeviceText.RecordModeAlarm,
+        3 => DeviceText.RecordModeScheduledAndAlarm,
+        _ => TextLookup.Format(DeviceText.RecordModeNumber, RecordMode)
     };
 }
 
@@ -207,12 +208,12 @@ public class NvrUserAccount
 
     public string RoleName => Priority switch
     {
-        0 => "Amministratore",
-        1 => "Predefinito",
-        2 => "Operatore",
-        3 => "Utente normale",
-        4 => "Nessun permesso",
-        _ => $"Livello {Priority}"
+        0 => DeviceText.RoleAdministrator,
+        1 => DeviceText.RoleDefault,
+        2 => DeviceText.RoleOperator,
+        3 => DeviceText.RoleNormalUser,
+        4 => DeviceText.RoleNone,
+        _ => TextLookup.Format(DeviceText.RoleLevel, Priority)
     };
 }
 

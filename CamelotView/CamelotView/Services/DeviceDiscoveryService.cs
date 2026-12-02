@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using CamelotView.Localization;
 using CamelotView.Models;
 
 namespace CamelotView.Services;
@@ -64,12 +65,12 @@ public class DeviceDiscoveryService
         var subnetInfo = GetLocalSubnet();
         if (subnetInfo == null)
         {
-            OnStatusChanged("Impossibile rilevare la subnet locale");
+            OnStatusChanged(RecorderText.DiscoverySubnetUnknown);
             return;
         }
 
         var (subnet, localIp) = subnetInfo.Value;
-        OnStatusChanged($"Scansione {subnet}.0/24...");
+        OnStatusChanged(TextLookup.Format(RecorderText.DiscoveryScanning, subnet));
 
         var tasks = new List<Task>();
         var scannedCount = 0;
@@ -122,7 +123,7 @@ public class DeviceDiscoveryService
         }
 
         await Task.WhenAll(tasks);
-        OnStatusChanged("Scansione completata");
+        OnStatusChanged(RecorderText.DiscoveryCompleted);
         OnProgressChanged(100);
     }
 
@@ -166,7 +167,7 @@ public class DeviceDiscoveryService
             Ip = ip,
             IsOnline = true,
             Type = DeviceType.Unknown,
-            Name = $"Dispositivo RTSP {ip}"
+            Name = TextLookup.Format(RecorderText.DiscoveredDeviceName, ip)
         };
 
         return Task.FromResult<DeviceInfo?>(device);

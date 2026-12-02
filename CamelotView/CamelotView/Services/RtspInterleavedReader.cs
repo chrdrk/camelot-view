@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
+using CamelotView.Localization;
 
 namespace CamelotView.Services;
 
@@ -33,7 +34,7 @@ public sealed class RtspInterleavedReader
         if (_start > 0 && _start == _end) _start = _end = 0;
         if (_end == _buf.Length)
         {
-            if (_start == 0) throw new IOException("Flusso RTSP non riconosciuto");
+            if (_start == 0) throw new IOException(RecorderText.RtspStreamNotRecognized);
             Buffer.BlockCopy(_buf, _start, _buf, 0, _end - _start);
             _end -= _start;
             _start = 0;
@@ -54,7 +55,7 @@ public sealed class RtspInterleavedReader
         {
             if (_end - _start >= 4 && _buf[_start] == (byte)'$')
             {
-                if (ReadPacket(out _) == null) throw new IOException("Connessione chiusa dal dispositivo");
+                if (ReadPacket(out _) == null) throw new IOException(RecorderText.RtspConnectionClosed);
                 continue;
             }
             int headerEnd = IndexOfHeaderEnd();
@@ -65,12 +66,12 @@ public sealed class RtspInterleavedReader
                 int bodyLength = cl.Success && int.TryParse(cl.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var v) && v < 65536 ? v : 0;
                 int total = headerEnd - _start + 4 + bodyLength;
                 while (_end - _start < total)
-                    if (!Fill()) throw new IOException("Connessione chiusa dal dispositivo");
+                    if (!Fill()) throw new IOException(RecorderText.RtspConnectionClosed);
                 var text = Encoding.ASCII.GetString(_buf, _start, total);
                 _start += total;
                 return text;
             }
-            if (!Fill()) throw new IOException("Connessione chiusa dal dispositivo");
+            if (!Fill()) throw new IOException(RecorderText.RtspConnectionClosed);
         }
     }
 
@@ -103,7 +104,7 @@ public sealed class RtspInterleavedReader
                     continue;
                 }
                 if (_end - _start > MaxUnrecognized)
-                    throw new IOException("Flusso RTSP non riconosciuto");
+                    throw new IOException(RecorderText.RtspStreamNotRecognized);
             }
             if (!Fill()) return null;
         }

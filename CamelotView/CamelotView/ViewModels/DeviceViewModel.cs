@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using CamelotView.Localization;
 using CamelotView.Models;
 using CamelotView.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -109,8 +110,8 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
 
         if (string.IsNullOrWhiteSpace(_config.Nvr.Ip))
         {
-            foreach (var status in CardStatuses) status.Set("NVR non configurato", error: true);
-            GlobalStatus.Set("NVR non configurato: aprire Impostazioni", error: true);
+            foreach (var status in CardStatuses) status.Set(DeviceText.StatusNotConfigured, error: true);
+            GlobalStatus.Set(DeviceText.GlobalNotConfigured, error: true);
             return;
         }
 
@@ -118,8 +119,8 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
         var cts = _cts = new CancellationTokenSource();
         IsLoading = true;
 
-        foreach (var status in CardStatuses) status.Set("Caricamento…");
-        GlobalStatus.Set($"Lettura da {_config.Nvr.Ip}…");
+        foreach (var status in CardStatuses) status.Set(DeviceText.StatusLoading);
+        GlobalStatus.Set(TextLookup.Format(DeviceText.GlobalReading, _config.Nvr.Ip));
 
         // Un solo accesso per visita: l'NVR accumula le sessioni e non ha logout
         var api = _api ??= _openSession(_config);
@@ -134,7 +135,7 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
             // scrivere sopra lo stato di quello nuovo
             if (!IsCurrent(cts)) { Log.Debug("Device", $"Caricamento superato, interrotto: {ex.Message}"); return; }
             Log.Error("Device", "Caricamento fallito", ex);
-            GlobalStatus.Set($"Errore: {ex.Message}", error: true);
+            GlobalStatus.Set(TextLookup.Format(DeviceText.GlobalError, ex.Message), error: true);
         }
         finally
         {
@@ -170,7 +171,7 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
         if (ct.IsCancellationRequested) return;
 
         var seconds = _clock.GetElapsedTime(started).TotalSeconds;
-        GlobalStatus.Set($"Aggiornato alle {_clock.GetLocalNow():HH:mm:ss} ({seconds:F1} s)");
+        GlobalStatus.Set(TextLookup.Format(DeviceText.GlobalUpdated, _clock.GetLocalNow(), seconds));
         Trace($"Caricamento completato in {seconds:F1} s");
     }
 
@@ -182,7 +183,7 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
 
         if (info == null)
         {
-            foreach (var status in CardStatuses) status.Set("Non disponibile", error: true);
+            foreach (var status in CardStatuses) status.Set(DeviceText.StatusNotAvailable, error: true);
             GlobalStatus.Set(api.DescribeLoginFailure(), error: true);
             Trace("Login fallito: nessun dato disponibile");
             return false;
@@ -222,13 +223,13 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
         UserRows.Clear();
         if (users == null)
         {
-            UsersStatus.Set("Elenco utenti non disponibile", error: true);
+            UsersStatus.Set(DeviceText.UsersNotAvailable, error: true);
             return;
         }
 
         foreach (var u in users)
             UserRows.Add(new UserRow { UserName = u.UserName, Role = u.RoleName });
-        UsersStatus.Set($"{users.Count} account");
+        UsersStatus.Set(TextLookup.Format(DeviceText.UsersCount, users.Count));
     }
 
     private async Task LoadDisksCardAsync(NvrApiService api, CancellationToken ct)
@@ -239,7 +240,7 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
         DiskRows.Clear();
         if (disks.Count == 0)
         {
-            DisksStatus.Set("Nessun disco riportato dall'NVR", error: true);
+            DisksStatus.Set(DeviceText.DisksNotReported, error: true);
             return;
         }
 
@@ -250,7 +251,7 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
             {
                 // HDNo non è affidabile come numero di slot (vale 0 anche sul secondo
                 // alloggiamento): si numera per posizione nell'elenco
-                Title = $"Disco {++slot}",
+                Title = TextLookup.Format(DeviceText.DiskTitle, ++slot),
                 Detail = DeviceSummary.DiskDetail(d),
                 StateText = DeviceSummary.DiskState(d),
                 UsedMb = DeviceSummary.UsedMb(d),
@@ -277,9 +278,9 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
         }));
 
         if (channels.Count == 0)
-            ChannelsStatus.Set("Elenco canali non disponibile", error: true);
+            ChannelsStatus.Set(DeviceText.ChannelsNotAvailable, error: true);
         else
-            ChannelsStatus.Set($"{bound.Count} telecamere su {channels.Count} canali");
+            ChannelsStatus.Set(TextLookup.Format(DeviceText.CamerasOnChannels, bound.Count, channels.Count));
         return channels;
     }
 
@@ -289,7 +290,7 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
         var bound = channels.Where(c => c.HasIpc).ToList();
         if (bound.Count == 0)
         {
-            PlansStatus.Set("Nessun canale con telecamera");
+            PlansStatus.Set(DeviceText.NoChannelWithCamera);
             return;
         }
 
@@ -297,7 +298,7 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
         foreach (var c in bound)
         {
             if (ct.IsCancellationRequested) return;
-            PlansStatus.Set($"Canale {c.Channel} di {bound.Count}…");
+            PlansStatus.Set(TextLookup.Format(DeviceText.ChannelProgress, c.Channel, bound.Count));
 
             var plan = await new NvrDeviceReader(api).GetRecordPlanAsync(c.Channel);
             if (ct.IsCancellationRequested) return;
@@ -307,7 +308,7 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
             {
                 Channel = c.Channel,
                 Name = c.Name,
-                Mode = plan?.ModeName ?? "non letto",
+                Mode = plan?.ModeName ?? DeviceText.NotRead,
                 Schedule = plan == null ? "—" : DeviceSummary.Schedule(plan),
                 PrePost = plan == null ? "—" : $"{plan.PreRecordTime} s / {plan.PostRecordTime} s"
             });
@@ -321,7 +322,7 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
         var bound = channels.Where(c => c.HasIpc).ToList();
         if (bound.Count == 0)
         {
-            MotionStatus.Set("Nessun canale con telecamera");
+            MotionStatus.Set(DeviceText.NoChannelWithCamera);
             return;
         }
 
@@ -329,7 +330,7 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
         foreach (var c in bound)
         {
             if (ct.IsCancellationRequested) return;
-            MotionStatus.Set($"Canale {c.Channel} di {bound.Count}…");
+            MotionStatus.Set(TextLookup.Format(DeviceText.ChannelProgress, c.Channel, bound.Count));
 
             var motion = await api.GetMotionParamsAsync(c.Channel);
             if (ct.IsCancellationRequested) return;
@@ -339,7 +340,7 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
             {
                 Channel = c.Channel,
                 Name = c.Name,
-                Enabled = motion == null ? "non letto" : motion.Enabled ? "attivo" : "disattivo",
+                Enabled = motion == null ? DeviceText.NotRead : motion.Enabled ? DeviceText.Enabled : DeviceText.Disabled,
                 Sensitivity = motion?.Sensitivity.ToString(CultureInfo.InvariantCulture) ?? "—",
                 Area = motion == null ? "—" : DeviceSummary.MotionArea(motion)
             });
@@ -355,13 +356,13 @@ public sealed partial class DeviceViewModel : ObservableObject, IDisposable
         SessionRows.Clear();
         if (users.Count == 0)
         {
-            SessionsStatus.Set("Nessuna sessione riportata");
+            SessionsStatus.Set(DeviceText.NoSessionsReported);
             return;
         }
 
         foreach (var (origin, count, names, lastLogin) in DeviceSummary.SessionGroups(users))
             SessionRows.Add(new SessionRow { Origin = origin, Count = count, Users = names, LastLogin = lastLogin });
-        SessionsStatus.Set($"{users.Count} sessioni da {SessionRows.Count} origini");
+        SessionsStatus.Set(TextLookup.Format(DeviceText.SessionsFromOrigins, users.Count, SessionRows.Count));
     }
 
     private static void Replace<T>(ObservableCollection<T> rows, IEnumerable<T> items)

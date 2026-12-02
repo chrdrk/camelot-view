@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="LoginUnreachable" xml:space="preserve">
+    <value>The recorder does not answer at {0}: check the address, the HTTP port and that it is on and connected to the network.</value>
+  </data>
+  <data name="LoginNotSupported" xml:space="preserve">
+    <value>This recorder does not have the web interface the program knows (that of the Comelit 100 series from 2017 onwards). Live video works anyway; recordings and the Device page are not available.</value>
+  </data>
+  <data name="LoginWrongCredentials" xml:space="preserve">
+    <value>The recorder does not accept the user name or password: correct them in Settings.</value>
+  </data>
+  <data name="LoginFailed" xml:space="preserve">
+    <value>Login to the recorder failed: check the address, the HTTP port and the credentials.</value>
+  </data>
+  <data name="ClientNotInitialized" xml:space="preserve">
+    <value>Client not initialized</value>
+  </data>
+  <data name="Connected" xml:space="preserve">
+    <value>Connected ({0}). {1}</value>
+  </data>
+  <data name="GenericDevice" xml:space="preserve">
+    <value>device</value>
+  </data>
+  <data name="DeviceTypeIpCamera" xml:space="preserve">
+    <value>IP camera</value>
+  </data>
+  <data name="DeviceTypeNumber" xml:space="preserve">
+    <value>Device type {0}</value>
+  </data>
+  <data name="FirmwareUndeclared" xml:space="preserve">
+    <value>The recorder does not declare its firmware version: there is no telling whether it is one of the tested ones.</value>
+  </data>
+  <data name="FirmwareTested" xml:space="preserve">
+    <value>Firmware {0}: this is the version the program was tested on.</value>
+  </data>
+  <data name="FirmwareSameInterface" xml:space="preserve">
+    <value>Firmware {0}: not tested on a device, but from the same line as the tested one ({1}), with the same interface. If something does not work, report it, stating this version.</value>
+  </data>
+  <data name="FirmwareUntested" xml:space="preserve">
+    <value>Firmware {0}: never tested with this program. Some functions may not work: whether it works or not, report it, stating this version.</value>
+  </data>
+  <data name="DiscoverySubnetUnknown" xml:space="preserve">
+    <value>Cannot detect the local subnet</value>
+  </data>
+  <data name="DiscoveryScanning" xml:space="preserve">
+    <value>Scanning {0}.0/24...</value>
+  </data>
+  <data name="DiscoveryCompleted" xml:space="preserve">
+    <value>Scan completed</value>
+  </data>
+  <data name="DiscoveredDeviceName" xml:space="preserve">
+    <value>RTSP device {0}</value>
+  </data>
+  <data name="RtspStreamNotRecognized" xml:space="preserve">
+    <value>RTSP stream not recognized</value>
+  </data>
+  <data name="RtspConnectionClosed" xml:space="preserve">
+    <value>Connection closed by the device</value>
+  </data>
+</root>
