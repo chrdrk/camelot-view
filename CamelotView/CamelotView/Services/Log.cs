@@ -24,8 +24,10 @@ public enum LogLevel
 
 /// <summary>
 /// Writes the log lines to a target: time, level, who writes, message.
-/// Removes from every line the credentials that appear in addresses (rtsp://user:password@…),
-/// so no call can write them by mistake. It stands on its own, without global state, so it can be tested.
+/// Removes from every line the credentials that appear in addresses (rtsp://user:password@…)
+/// and what identifies a device (serial numbers in the responses, physical addresses), so no
+/// call can write them by mistake and a log can be attached to a public report as it is.
+/// It stands on its own, without global state, so it can be tested.
 /// </summary>
 public sealed partial class LogWriter
 {
@@ -48,6 +50,22 @@ public sealed partial class LogWriter
     /// <summary>The address without the "user:password@" part.</summary>
     public static string MaskCredentials(string text) => Credentials().Replace(text, "$1***@");
 
+    // The value of a JSON field whose name contains "serial" ("SerialNumber":"…")
+    [GeneratedRegex(@"(""\w*serial\w*""\s*:\s*"")[^""]*("")", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex SerialNumbers();
+
+    [GeneratedRegex(@"\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b")]
+    private static partial Regex PhysicalAddresses();
+
+    /// <summary>
+    /// The text without what identifies a device: the serial numbers in the JSON of a
+    /// response and the physical addresses of the network cards.
+    /// </summary>
+    public static string MaskDeviceIdentifiers(string text) =>
+        PhysicalAddresses().Replace(SerialNumbers().Replace(text, "$1***$2"), "**:**:**:**:**:**");
+
+    private static string Masked(string text) => MaskDeviceIdentifiers(MaskCredentials(text));
+
     public void Write(LogLevel level, string source, string message, Exception? exception = null)
     {
         if (level < MinimumLevel) return;
@@ -61,9 +79,9 @@ public sealed partial class LogWriter
         };
         var text = new StringBuilder()
             .Append(CultureInfo.InvariantCulture, $"[{_now():HH:mm:ss.fff}] {label} [{source}] ")
-            .Append(MaskCredentials(message));
+            .Append(Masked(message));
         if (exception != null)
-            text.Append(Environment.NewLine).Append(MaskCredentials(exception.ToString()));
+            text.Append(Environment.NewLine).Append(Masked(exception.ToString()));
 
         var line = text.ToString();
         lock (_lock)

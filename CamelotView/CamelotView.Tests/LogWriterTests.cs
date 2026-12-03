@@ -71,6 +71,39 @@ public class LogWriterTests
         Assert.Equal(expected, LogWriter.MaskCredentials(message));
     }
 
+    [Theory]
+    [InlineData("""Login response: {"Result":0,"Data":{"ChanNum":4,"SerialNumber":"FINTO-0001","HttpPort":80}}""",
+                """Login response: {"Result":0,"Data":{"ChanNum":4,"SerialNumber":"***","HttpPort":80}}""")]
+    [InlineData("""{"serialNo" : "ABC123", "Name":"Gate"}""", """{"serialNo" : "***", "Name":"Gate"}""")]
+    [InlineData("""{"ChanNum":4,"Name":"Serial port"}""", """{"ChanNum":4,"Name":"Serial port"}""")]   // a value, not a field
+    [InlineData("Seek 348 s at 09:21:31", "Seek 348 s at 09:21:31")]                                    // a time is not an address
+    public void Serial_numbers_in_a_response_are_removed(string message, string expected)
+    {
+        Assert.Equal(expected, LogWriter.MaskDeviceIdentifiers(message));
+    }
+
+    [Theory]
+    [InlineData(":")]
+    [InlineData("-")]
+    public void Physical_addresses_are_removed(string separator)
+    {
+        // Built here: the repository holds no physical address, not even a made-up one
+        var address = string.Join(separator, "0A", "1b", "2C", "3d", "4E", "5f");
+
+        Assert.Equal("""{"Mac":"**:**:**:**:**:**"} ok""", LogWriter.MaskDeviceIdentifiers($$"""{"Mac":"{{address}}"} ok"""));
+    }
+
+    [Fact]
+    public void Device_identifiers_do_not_reach_the_log_not_even_inside_an_exception()
+    {
+        var (log, output) = Create();
+
+        log.Write(LogLevel.Warning, "NvrApi", """frmUserLogin: {"SerialNumber":"FINTO-0001"}""",
+            new IOException("""unexpected {"SerialNumber":"FINTO-0002"}"""));
+
+        Assert.DoesNotContain("FINTO", output.ToString(), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Credentials_do_not_reach_the_log_not_even_inside_an_exception()
     {

@@ -231,7 +231,7 @@ public sealed class NvrApiService : IDisposable
                 if (_deviceInfo.ChannelCount > 0)
                     _channelCount = _deviceInfo.ChannelCount;
 
-                Trace($"Login succeeded: {_deviceInfo.DeviceType} SN={_deviceInfo.SerialNumber} " +
+                Trace($"Login succeeded: {_deviceInfo.DeviceType} " +
                       $"channels={_channelCount} rtsp={_deviceInfo.RtspPort} hash={(_sHash != null ? "ok" : "missing")}");
                 return true;
             }
