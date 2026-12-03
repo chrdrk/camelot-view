@@ -6,6 +6,8 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-03
+
 First public version. What the program does at this point:
 
 ### Live view
@@ -69,10 +71,18 @@ First public version. What the program does at this point:
 ### Diagnostics
 - Performance test that tells apart frames lost on this PC from data that did not
   arrive from the recorder, cameras or network.
-- Log files, crash handler, recorder diagnostics report.
+- Log files, crash handler, recorder diagnostics report. The log holds no passwords, serial
+  numbers or physical addresses of the devices: it can be attached to a report as it is.
+
+### Package
+- A zip for 64-bit Windows with the .NET runtime and the video libraries inside: it is
+  extracted and started, nothing is installed. Settings live outside the program folder.
 
 ### Known limits
 - One recorder per configuration; cameras connected directly use the recorder's
   credentials.
 - No audio in recordings.
+- A clip is exported one row of the list at a time: an interval chosen by hand cannot be
+  exported yet.
+- The executable is not signed.
 - Developed and tested on a single installation: see "Tested hardware" in the README.

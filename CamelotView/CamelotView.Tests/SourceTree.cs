@@ -23,7 +23,7 @@ internal static partial class SourceTree
     /// <summary>The repository root: the folder above the solution folder.</summary>
     public static string RepositoryDir { get; } = Path.GetFullPath(Path.Combine(SolutionDir, ".."));
 
-    private static readonly string[] BuildFolders = ["bin", "obj", ".vs", ".git", "publish", "__pycache__", ".venv"];
+    private static readonly string[] BuildFolders = ["bin", "obj", ".vs", ".git", "publish", "artifacts", "__pycache__", ".venv"];
 
     /// <summary>The files with one of the given extensions under a folder, excluding build outputs.</summary>
     public static List<SourceFile> Files(string root, params string[] extensions)

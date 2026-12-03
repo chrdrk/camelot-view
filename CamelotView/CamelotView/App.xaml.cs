@@ -71,6 +71,13 @@ public partial class App : Application
         Log.Info("App", $"Interface language: {CultureInfo.CurrentUICulture.Name} ({language ?? "from Windows"})");
     }
 
+    /// <summary>
+    /// The released version with the commit it was built from ("0.1.0+3f2a…"). The assembly
+    /// version cannot be used: the project does not set it (see the WPF build rule).
+    /// </summary>
+    private static string ReleaseVersion() =>
+        Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "?";
+
     /// <summary>Warning to the user: another instance of the program is already open (or still closing).</summary>
     private static void ShowAlreadyRunning() =>
         MessageBox.Show(CommonText.AlreadyRunning, CommonText.AppTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -88,8 +95,7 @@ public partial class App : Application
         // --verbose: the detail too in the log (clicks, internal steps), to investigate a problem
         if (e.Args.Any(a => a.Equals("--verbose", StringComparison.OrdinalIgnoreCase)))
             Log.MinimumLevel = LogLevel.Debug;
-        var version = Assembly.GetExecutingAssembly().GetName().Version;
-        Log.Info("App", $"=== Camelot View 101 {version} started ===");
+        Log.Info("App", $"=== Camelot View 101 {ReleaseVersion()} started ===");
         // Wrong data bindings in the log, as [Binding] warnings: on its own WPF stays silent
         BindingErrorListener.Register();
 

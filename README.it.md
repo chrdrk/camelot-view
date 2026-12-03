@@ -116,14 +116,42 @@ indirizzi che gli indichi, sulla rete locale.
 
 ## Requisiti
 
-- Windows 11, dove è sviluppato e provato. Dovrebbe funzionare anche su Windows 10, ma
-  non è stato provato, e Microsoft non supporta più .NET su Windows 10.
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) per compilare.
+- Windows 11 a 64 bit, dove è sviluppato e provato. Dovrebbe funzionare anche su
+  Windows 10, ma non è stato provato, e Microsoft non supporta più .NET su Windows 10.
 - L'NVR raggiungibile sulla rete locale, con nome utente e password.
 
-Non ci sono ancora versioni già compilate: per ora l'app si compila dai sorgenti.
+## Scaricare e avviare
 
-## Compilare e avviare
+Scarica `CamelotView-<versione>-win-x64.zip` dalla pagina
+[Releases](https://github.com/chrdrk/camelot-view/releases), estrailo dove vuoi e
+avvia `CamelotView.exe` nella cartella `CamelotView`. Non si installa niente e non
+serve altro: il pacchetto contiene il runtime .NET e le librerie video.
+
+Al primo avvio una procedura guidata chiede indirizzo e credenziali dell'NVR.
+Le impostazioni stanno in `%LocalAppData%\CamelotView\config.json`, i log in
+`%LocalAppData%\CamelotView\logs`: sono fuori dalla cartella del programma, quindi
+una versione nuova estratta in qualunque posto le ritrova.
+
+- **Il programma non è firmato.** La prima volta Windows può mostrare «PC protetto
+  da Windows»: scegli «Ulteriori informazioni», poi «Esegui comunque». Per
+  controllare che il file sia quello pubblicato qui, confronta il risultato di
+  `certutil -hashfile CamelotView-<versione>-win-x64.zip SHA256` con il file
+  `.sha256` che sta accanto allo zip.
+- **Per toglierlo**: se hai attivato «Avvia Camelot View 101 all'accesso a Windows»,
+  disattivalo prima dalle Impostazioni (è un collegamento che punta alla cartella
+  del programma); poi cancella la cartella. Impostazioni e log spariscono
+  cancellando `%LocalAppData%\CamelotView`; istantanee e clip sono tue e restano in
+  `Immagini\CamelotView` e `Video\CamelotView`.
+- **Se sposti la cartella**, disattiva e riattiva quella stessa impostazione, così il
+  collegamento punta al posto nuovo.
+
+Le licenze delle librerie contenute nel pacchetto sono in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+## Compilare dai sorgenti
+
+Serve il [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) e
+nient'altro.
 
 ```
 git clone https://github.com/chrdrk/camelot-view.git
@@ -132,9 +160,9 @@ dotnet build CamelotView/CamelotView.sln -c Release
 CamelotView\CamelotView\bin\Release\net10.0-windows\CamelotView.exe
 ```
 
-Al primo avvio una procedura guidata chiede indirizzo e credenziali dell'NVR.
-Le impostazioni stanno in `%LocalAppData%\CamelotView\config.json`, i log in
-`%LocalAppData%\CamelotView\logs`.
+Il pacchetto della pagina Releases si produce con
+`dotnet publish CamelotView/CamelotView/CamelotView.csproj -p:PublishProfile=win-x64`,
+che scrive lo zip e il suo SHA-256 in `artifacts/release`.
 
 | Tasto | Azione |
 |---|---|

@@ -30,9 +30,51 @@
     <!-- CA1716/CA1720: naming rules for libraries consumed by other languages
          (VB: "Stop", "Object"). This is an application, not a library. -->
     <NoWarn>$(NoWarn);CA1716;CA1720</NoWarn>
-    <FileVersion>1.0.0</FileVersion>
-    <InformationalVersion>1.0.0</InformationalVersion>
+    <FileVersion>0.1.0</FileVersion>
+    <InformationalVersion>0.1.0</InformationalVersion>
+    <!-- The program's own texts are English and Italian: the other languages of the
+         framework's and the libraries' resources are not copied to the output -->
+    <SatelliteResourceLanguages>en;it</SatelliteResourceLanguages>
+    <!-- LibVLC only for 64-bit Windows: the package would otherwise copy three
+         architectures (about 300 MB) next to every build -->
+    <VlcWindowsX86Enabled>false</VlcWindowsX86Enabled>
+    <VlcWindowsArm64Enabled>false</VlcWindowsArm64Enabled>
   </PropertyGroup>
+
+  <!-- The LibVLC plugins the program uses, and only those: RTSP input, the input fed by the
+       app, H.264 decoding (processor and graphics card), audio, the video outputs, snapshots
+       and the remux to MP4/TS of the exports. The same set in every build, so that what the
+       tests exercise is what gets released. Everything left out is unrelated (discs, network
+       shares, streaming servers, subtitles, visualizations, Lua) and includes the few plugins
+       that declare the GPL: what is distributed is LGPL (see THIRD-PARTY-NOTICES.md).
+       A plugin that turns out to be missing shows up as a stream that does not start or an
+       export that fails: it is added here. "%2A" is "*", escaped as the package asks. -->
+  <ItemGroup>
+    <VlcWindowsX64IncludeFiles Include="libvlc.dll;libvlccore.dll" />
+    <VlcWindowsX64IncludeFiles Include="plugins\access\liblive555_plugin.dll;plugins\access\libaccess_imem_plugin.dll;plugins\access\libimem_plugin.dll;plugins\access\libfilesystem_plugin.dll;plugins\access\libidummy_plugin.dll" />
+    <VlcWindowsX64IncludeFiles Include="plugins\access_output\libaccess_output_file_plugin.dll;plugins\access_output\libaccess_output_dummy_plugin.dll" />
+    <VlcWindowsX64IncludeFiles Include="plugins\audio_filter\%2A;plugins\audio_mixer\%2A;plugins\audio_output\%2A" />
+    <VlcWindowsX64IncludeFiles Include="plugins\codec\libavcodec_plugin.dll;plugins\codec\libd3d11va_plugin.dll;plugins\codec\libdxva2_plugin.dll;plugins\codec\libpng_plugin.dll;plugins\codec\libjpeg_plugin.dll;plugins\codec\libg711_plugin.dll;plugins\codec\libaraw_plugin.dll;plugins\codec\liblpcm_plugin.dll;plugins\codec\libadpcm_plugin.dll;plugins\codec\librawvideo_plugin.dll;plugins\codec\libddummy_plugin.dll;plugins\codec\libedummy_plugin.dll" />
+    <VlcWindowsX64IncludeFiles Include="plugins\d3d11\%2A;plugins\d3d9\%2A" />
+    <VlcWindowsX64IncludeFiles Include="plugins\demux\libts_plugin.dll;plugins\demux\libh26x_plugin.dll;plugins\demux\libes_plugin.dll" />
+    <!-- Not used, but LibVLC looks for their options every time a player is created
+         (subtitle delay, text and logo overlays, stream recording) and logs an error
+         for each one it does not find -->
+    <VlcWindowsX64IncludeFiles Include="plugins\demux\libsubtitle_plugin.dll;plugins\spu\libmarq_plugin.dll;plugins\spu\liblogo_plugin.dll;plugins\stream_filter\librecord_plugin.dll" />
+    <VlcWindowsX64IncludeFiles Include="plugins\keystore\libmemory_keystore_plugin.dll;plugins\logger\%2A" />
+    <VlcWindowsX64IncludeFiles Include="plugins\mux\libmux_mp4_plugin.dll;plugins\mux\libmux_ts_plugin.dll;plugins\mux\libmux_dummy_plugin.dll" />
+    <VlcWindowsX64IncludeFiles Include="plugins\packetizer\%2A" />
+    <VlcWindowsX64IncludeFiles Include="plugins\stream_filter\libprefetch_plugin.dll;plugins\stream_filter\libcache_read_plugin.dll;plugins\stream_filter\libcache_block_plugin.dll" />
+    <VlcWindowsX64IncludeFiles Include="plugins\stream_out\libstream_out_standard_plugin.dll;plugins\stream_out\libstream_out_dummy_plugin.dll" />
+    <VlcWindowsX64IncludeFiles Include="plugins\text_renderer\libfreetype_plugin.dll;plugins\text_renderer\libtdummy_plugin.dll" />
+    <VlcWindowsX64IncludeFiles Include="plugins\video_chroma\%2A" />
+    <VlcWindowsX64IncludeFiles Include="plugins\video_filter\libblend_plugin.dll;plugins\video_filter\libdeinterlace_plugin.dll;plugins\video_filter\libscale_plugin.dll" />
+    <VlcWindowsX64IncludeFiles Include="plugins\video_output\%2A" />
+    <!-- GPL plugins, and two that only make sense elsewhere (surround rendering with its
+         data files, text-mode video output) -->
+    <VlcWindowsX64ExcludeFiles Include="plugins\audio_filter\libdolby_surround_decoder_plugin.dll;plugins\audio_filter\libheadphone_channel_mixer_plugin.dll;plugins\audio_filter\libspatialaudio_plugin.dll" />
+    <VlcWindowsX64ExcludeFiles Include="plugins\video_output\libcaca_plugin.dll;plugins\video_output\libflaschen_plugin.dll" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
@@ -45,6 +87,13 @@
     <None Update="Resources\config.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+  </ItemGroup>
+
+  <!-- License texts that travel with the released package (see the publish profile) -->
+  <ItemGroup>
+    <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\licenses\*.txt" Link="licenses\%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- The tests see the internal members: what only they need does not become public -->

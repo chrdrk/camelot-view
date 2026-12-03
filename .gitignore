@@ -5,6 +5,7 @@ obj/
 *.user
 *.suo
 publish/
+artifacts/
 
 # Private material: it must never enter the repository.
 # It lives outside the project folder; these lines are a second barrier.
