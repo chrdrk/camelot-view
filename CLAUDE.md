@@ -155,7 +155,9 @@ below come from failures actually observed, not from generic caution.
   each correction is a line in the log. The window is found from where the content is drawn
   (`PresentationSource`), not with `Window.GetWindow`: the content stays a logical child of
   the video control. A new control that draws over a video gets its own
-  `OverlayWindowAligner.Follow`.
+  `OverlayWindowAligner.Follow`. For the same reason a menu, a pop-up or a tooltip created in
+  code always has a `PlacementTarget`: without one WPF draws it at the scale of the main
+  monitor, whatever the monitor it opens on.
 - **Settings take effect on "Save"**: the model works on a copy (`Load` / `SaveTo`); with
   "Cancel" the configuration does not change; the round-trip and field-by-field tests prove
   it. A command to the recorder that finishes after the panel has been reloaded no longer
@@ -272,7 +274,7 @@ below come from failures actually observed, not from generic caution.
   computation of the window position; texts in both languages and their plural forms; evaluation of the performance test and of stream continuity; neutral configuration; reasons for a failed login to the recorder; verdict on the firmware; video check; resync of the list to the recorder; reading of motion events; reading of RTSP sessions; detection by frame comparison; recovery of a broken configuration; view models and main window models, and data bindings of the views that have them; log; project rules) and,
   against a fake RTSP recorder listening only on this PC (`FakeRtspRecorder`), the sessions
   opened by hand: fast playback, stream check, motion events, video check
-  (887 tests in all, about 4 seconds) with synthetic data: no real recordings enter the
+  (888 tests in all, about 4 seconds) with synthetic data: no real recordings enter the
   repo. They are run with `dotnet test` from the solution folder; if the program is open (it
   locks `bin\Debug`) add `-o <folder>`.
   Whoever touches those components adds or updates the tests. The real devices have no
@@ -352,6 +354,7 @@ the build, and fail if someone breaks a rule written in this file:
 | `async void` only in event handlers | `async void` methods with a signature other than `(object sender, …EventArgs e)`: an exception does not return to the caller and closes the program; elsewhere `async Task`. **Counted debt**: 1, can only go down |
 | No addresses of a real installation | local network addresses in the files, except the declared examples; in the tests only `192.0.2.x` |
 | No physical addresses of devices | MAC addresses in any text file |
+| Menus and pop-ups have a target | a file that creates a `ContextMenu`, `Popup` or `ToolTip` in code and never sets `PlacementTarget` |
 | Only the LibVLC that is needed, and none of it GPL | next to the build: the 64-bit folder only, every plugin states the LGPL, the plugins the program cannot do without are there |
 
 They are checks on the text of the code (comments excluded), not on its meaning: they

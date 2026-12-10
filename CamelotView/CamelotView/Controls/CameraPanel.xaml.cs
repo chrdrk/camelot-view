@@ -182,7 +182,14 @@ public partial class CameraPanel : UserControl
 
     private void ShowContextMenu(MouseButtonEventArgs e)
     {
-        var contextMenu = new ContextMenu();
+        // A menu without a target is drawn at the scale of the main monitor, whatever the
+        // monitor it opens on: one and a half times too large on a monitor at 100% next to one
+        // at 150%. With a target it takes the scale of the window of the target.
+        var contextMenu = new ContextMenu
+        {
+            PlacementTarget = OverlayGrid,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint
+        };
 
         var snapshotItem = new MenuItem { Header = LiveText.MenuSnapshot };
         snapshotItem.Click += Snapshot_Click;

@@ -80,6 +80,27 @@ public partial class ArchitectureRulesTests
         Assert.True(elsewhere.Count == 0, "Direct writes to the process output: use Log.Info/Warning/Error:" + Report(elsewhere));
     }
 
+    // ------------------------------------------------------------ Menus and pop-ups
+
+    [GeneratedRegex(@"\bnew\s+([\w.]+\.)?(ContextMenu|Popup|ToolTip)\b")]
+    private static partial Regex NewMenuOrPopUp();
+
+    /// <summary>
+    /// A menu, a pop-up or a tooltip created in code has a target: without one WPF draws it at
+    /// the scale of the main monitor, whatever the monitor it opens on (one and a half times too
+    /// large on a monitor at 100% next to one at 150%).
+    /// </summary>
+    [Fact]
+    public void Menus_and_pop_ups_created_in_code_have_a_target()
+    {
+        var without = SourceTree.AppCode()
+            .Where(f => NewMenuOrPopUp().IsMatch(Code(f)) && !Code(f).Contains("PlacementTarget", StringComparison.Ordinal))
+            .Select(f => f.Path).ToList();
+
+        Assert.True(without.Count == 0,
+            "A menu or pop-up is created without PlacementTarget (it would take the scale of the main monitor):" + Report(without));
+    }
+
     // ------------------------------------------------------- Recorder web interface
 
     [GeneratedRegex(@"""[^""\n]*(/digest/|/goform/|\bfrm[A-Z]\w+)[^""\n]*""")]

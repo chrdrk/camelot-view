@@ -10,6 +10,9 @@ All notable changes to this project are listed here. The format follows
 - With two monitors at different scales (for example 150% and 100%) the bar of a tile, with
   name, state and buttons, could be drawn in another point of the window or disappear, and
   take the clicks of what was under it. It now stays over its video.
+- On a monitor at a scale different from the main one, the menu of a tile (right click) was
+  drawn at the scale of the main monitor: one and a half times too large at 100% next to
+  150%, while its submenu had the right size.
 
 ## [0.1.0] - 2026-12-03
 
