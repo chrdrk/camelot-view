@@ -51,7 +51,8 @@ below come from failures actually observed, not from generic caution.
     ones are in the live view bar), `CameraListEditor` (saving the camera list from
     Settings), `DeviceSummary` (the rows of the Device page),
     `StreamEnumeration` (detection of the streams' resolutions), `SettingsInput` (tolerant
-    reading of the Settings fields)
+    reading of the Settings fields), `OverlayPlacement` (whether the bar over a video is
+    where the video is, and when to stop correcting it)
   - cross-cutting: `Log` (the log: levels, component, credentials stripped from URLs) and
     `ExpectedFailures` (the expected errors by type of operation, for the `catch` filters),
     `BindingErrorListener` (XAML data binding errors end up in the log as `[Binding]`
@@ -84,7 +85,8 @@ below come from failures actually observed, not from generic caution.
   `LayoutThumbnail` (thumbnail of a layout) and `SlotPanel` (the editor's slot diagram);
   `LayoutBar` (the layout buttons in the live view and "More ▾"); `TileGrid` (position of the
   tiles in the grid)
-  and `TileLifetime` (what happens to a tile that leaves the layout); converters for the XAML
+  and `TileLifetime` (what happens to a tile that leaves the layout); `OverlayWindowAligner`
+  (keeps the bar over a video where the video is); converters for the XAML
   (`StarLengthConverter`)
 - `Windows/` — `FirstRunDialog` (first-run wizard), `PerformanceTestWindow`, `PromptDialog`
 - `Models/` — `AppConfig`/`CameraConfig`, `LayoutDefinition`, `LayoutShape` (the catalog of
@@ -141,6 +143,19 @@ below come from failures actually observed, not from generic caution.
   without showing it (resolution measurement, frame capture) receives `VlcDiscardOutput` or
   its video callbacks before Play; left without one, LibVLC opens a window of its own on the
   desktop.
+- **The bar over a video is a window of its own**: what is drawn over a video (name, state,
+  buttons) lives in a floating window that LibVLCSharp creates and places in logical units,
+  converted with the scale that window has at that moment. With two monitors at different
+  scales it can be the scale of the other monitor: the position comes out multiplied by the
+  ratio (1.5 between 150% and 100%), the bar is drawn elsewhere or outside every monitor, and
+  it stays there, because asking again for the same logical position changes nothing. A bar
+  in the wrong place also takes the clicks of what is under it. `OverlayWindowAligner`
+  compares the two rectangles in physical pixels after every layout pass and every move of
+  that window, and moves it with Win32 when they differ (decisions in `OverlayPlacement`);
+  each correction is a line in the log. The window is found from where the content is drawn
+  (`PresentationSource`), not with `Window.GetWindow`: the content stays a logical child of
+  the video control. A new control that draws over a video gets its own
+  `OverlayWindowAligner.Follow`.
 - **Settings take effect on "Save"**: the model works on a copy (`Load` / `SaveTo`); with
   "Cancel" the configuration does not change; the round-trip and field-by-field tests prove
   it. A command to the recorder that finishes after the panel has been reloaded no longer
@@ -257,7 +272,7 @@ below come from failures actually observed, not from generic caution.
   computation of the window position; texts in both languages and their plural forms; evaluation of the performance test and of stream continuity; neutral configuration; reasons for a failed login to the recorder; verdict on the firmware; video check; resync of the list to the recorder; reading of motion events; reading of RTSP sessions; detection by frame comparison; recovery of a broken configuration; view models and main window models, and data bindings of the views that have them; log; project rules) and,
   against a fake RTSP recorder listening only on this PC (`FakeRtspRecorder`), the sessions
   opened by hand: fast playback, stream check, motion events, video check
-  (873 tests in all, about 4 seconds) with synthetic data: no real recordings enter the
+  (887 tests in all, about 4 seconds) with synthetic data: no real recordings enter the
   repo. They are run with `dotnet test` from the solution folder; if the program is open (it
   locks `bin\Debug`) add `-o <folder>`.
   Whoever touches those components adds or updates the tests. The real devices have no

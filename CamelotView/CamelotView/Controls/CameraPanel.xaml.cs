@@ -68,6 +68,9 @@ public partial class CameraPanel : UserControl
         OverlayGrid.DragEnter += OverlayGrid_DragEnter;
         OverlayGrid.DragOver += OverlayGrid_DragOver;
         OverlayGrid.Drop += OverlayGrid_Drop;
+
+        // The bar over the video stays where the video is, also between monitors at different scales
+        OverlayWindowAligner.Follow(VideoPlayer, OverlayGrid, () => $"CH{_channel}");
     }
 
     private void OverlayGrid_DragEnter(object sender, DragEventArgs e)

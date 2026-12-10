@@ -6,6 +6,11 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- With two monitors at different scales (for example 150% and 100%) the bar of a tile, with
+  name, state and buttons, could be drawn in another point of the window or disappear, and
+  take the clicks of what was under it. It now stays over its video.
+
 ## [0.1.0] - 2026-12-03
 
 First public version. What the program does at this point:
