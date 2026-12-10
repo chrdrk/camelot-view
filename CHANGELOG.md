@@ -6,6 +6,8 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-10
+
 ### Fixed
 - With two monitors at different scales (for example 150% and 100%) the bar of a tile, with
   name, state and buttons, could be drawn in another point of the window or disappear, and

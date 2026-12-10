@@ -30,8 +30,8 @@
     <!-- CA1716/CA1720: naming rules for libraries consumed by other languages
          (VB: "Stop", "Object"). This is an application, not a library. -->
     <NoWarn>$(NoWarn);CA1716;CA1720</NoWarn>
-    <FileVersion>0.1.0</FileVersion>
-    <InformationalVersion>0.1.0</InformationalVersion>
+    <FileVersion>0.1.1</FileVersion>
+    <InformationalVersion>0.1.1</InformationalVersion>
     <!-- The program's own texts are English and Italian: the other languages of the
          framework's and the libraries' resources are not copied to the output -->
     <SatelliteResourceLanguages>en;it</SatelliteResourceLanguages>
